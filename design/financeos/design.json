@@ -1,0 +1,98 @@
+{
+  "title": "FinanceOS · aplicación completa",
+  "brief": "Identidad, sistema de tokens y las 9 pantallas de FinanceOS (PWA de finanzas personales, es-CO, COP) más la librería de componentes. Deriva de financesOs-Design.md §2-§16 y de los módulos de financesOS.md.",
+  "feature": "odd/tasks/financeos-design.md",
+  "artboards": [
+    {
+      "file": "01-design-system.html",
+      "title": "Sistema de diseño",
+      "tradeoff": "Tokens, tipos, espacios y componentes con estados reales; no muestra ninguna pantalla del producto, así que no se puede juzgar un flujo completo aquí.",
+      "width": 1440,
+      "height": 1500
+    },
+    {
+      "file": "02-dashboard.html",
+      "title": "Panel · escritorio",
+      "tradeoff": "Una cifra ancla y una franja de valores alineados en vez de seis tarjetas KPI: gana jerarquía y densidad, pero exige más composición al añadir módulos nuevos.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-dashboard-mobile.html",
+      "title": "Panel · móvil",
+      "tradeoff": "Prioriza saldo y presupuesto sobre la tabla completa: el móvil no replica el escritorio, así que el detalle de movimientos queda a un toque.",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "file": "04-cuentas.html",
+      "title": "Cuentas",
+      "tradeoff": "Tarjetas por cuenta con panel de detalle lateral: se ve el saldo calculado y su historial sin salir de la pantalla, a cambio de menos cuentas visibles a la vez.",
+      "width": 1440,
+      "height": 1200
+    },
+    {
+      "file": "05-movimientos.html",
+      "title": "Movimientos",
+      "tradeoff": "Tabla densa con filtros y panel de asientos: máxima capacidad de auditoría, menor legibilidad en pantallas pequeñas.",
+      "width": 1440,
+      "height": 1200
+    },
+    {
+      "file": "06-presupuestos.html",
+      "title": "Presupuestos",
+      "tradeoff": "Progreso por estado con comparación histórica: hace visible el riesgo de sobregiro, pero exige más altura vertical que una lista simple.",
+      "width": 1440,
+      "height": 1200
+    },
+    {
+      "file": "07-deudas.html",
+      "title": "Deudas y créditos",
+      "tradeoff": "Desglose capital/interés y simulador en vivo: educa sobre el costo real, con más densidad numérica que una tarjeta de deuda genérica.",
+      "width": 1440,
+      "height": 1200
+    },
+    {
+      "file": "08-metas.html",
+      "title": "Metas de ahorro",
+      "tradeoff": "Anillos de progreso con vínculo explícito al movimiento que fondea cada aporte: evita el doble conteo, a costa de explicar más.",
+      "width": 1440,
+      "height": 1200
+    },
+    {
+      "file": "09-analitica.html",
+      "title": "Analítica",
+      "tradeoff": "Seis gráficas con alternativa tabular y descripción numérica: gana accesibilidad y rigor, pierde la inmediatez decorativa de un dashboard de tarjetas.",
+      "width": 1440,
+      "height": 1200
+    },
+    {
+      "file": "10-consultas.html",
+      "title": "Consultas en lenguaje natural",
+      "tradeoff": "Separa el dato calculado de la interpretación del asistente: más honesto y auditable, menos fluido que un chat único sin jerarquía.",
+      "width": 1440,
+      "height": 1200
+    },
+    {
+      "file": "11-reportes.html",
+      "title": "Reportes y exportaciones",
+      "tradeoff": "Previsualización con totales antes de descargar: evita exportaciones equivocadas, añade un paso frente a un botón ciego.",
+      "width": 1440,
+      "height": 1200
+    },
+    {
+      "file": "12-ajustes.html",
+      "title": "Ajustes",
+      "tradeoff": "Navegación interna por secciones con estado siempre declarado: preferible a un formulario único largo, pero agrega un nivel de navegación.",
+      "width": 1440,
+      "height": 1200
+    },
+    {
+      "file": "13-components.html",
+      "title": "Librería de componentes",
+      "tradeoff": "39 componentes con estados reales y controles que funcionan: sirve de contrato de implementación, aunque es una página larga de consulta y no de uso.",
+      "width": 1440,
+      "height": 3400
+    }
+  ]
+}

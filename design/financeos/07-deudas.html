@@ -1,0 +1,1241 @@
+<!doctype html>
+<!-- artboard: 1440 px @1x · diseño FinanceOS · tokens de design/system.md -->
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FinanceOS · Deudas y créditos</title>
+<style>
+  :root {
+    --font-sans: ui-sans-serif, -apple-system, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --radius-card: 12px;
+    --radius-input: 8px;
+    --radius-pill: 999px;
+    --dur: 180ms;
+    --ease: cubic-bezier(.2,.6,.2,1);
+  }
+  html[data-theme="dark"] {
+    --app:#0B0F14; --sidebar:#101720; --surface-1:#151D27; --surface-2:#1B2633; --surface-3:#202C39;
+    --input-bg:#111A24; --text-1:#F1F5F9; --text-2:#94A3B8; --text-3:#64748B; --border:#293646; --border-strong:#3A4A5E;
+    --accent:#10B981; --accent-hover:#059669; --accent-active:#047857; --accent-subtle:#0E3A2E; --accent-on:#04231B;
+    --success:#10B981; --warning:#F59E0B; --danger:#EF4444; --info:#3B82F6;
+    --chart-1:#10B981; --chart-2:#3B82F6; --chart-3:#A78BFA; --chart-4:#F59E0B; --chart-5:#64748B; --chart-6:#22D3EE;
+    --grid:#1E2937; --shadow-pop:0 20px 44px -20px rgba(0,0,0,.75);
+  }
+  html[data-theme="light"] {
+    --app:#F5F7FA; --sidebar:#FFFFFF; --surface-1:#FFFFFF; --surface-2:#F1F5F9; --surface-3:#FFFFFF;
+    --input-bg:#F8FAFC; --text-1:#0F172A; --text-2:#475569; --text-3:#94A3B8; --border:#E2E8F0; --border-strong:#CBD5E1;
+    --accent:#10B981; --accent-hover:#059669; --accent-active:#047857; --accent-subtle:#D1FAE5; --accent-on:#FFFFFF;
+    --success:#10B981; --warning:#F59E0B; --danger:#EF4444; --info:#3B82F6;
+    --chart-1:#059669; --chart-2:#2563EB; --chart-3:#7C3AED; --chart-4:#B45309; --chart-5:#64748B; --chart-6:#0891B2;
+    --grid:#E8EDF3; --shadow-pop:0 20px 44px -24px rgba(15,23,42,.3);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--app); color: var(--text-1);
+    font-family: var(--font-sans); font-size: 14px; line-height: 1.57;
+    -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 1;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .shell { display: grid; grid-template-columns: 248px minmax(0,1fr); min-height: 900px; }
+
+  /* ---------------- sidebar ---------------- */
+  .sidebar {
+    background: var(--sidebar); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 18px 12px 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; }
+  .brand-name { font-size: 15px; font-weight: 600; letter-spacing: -.02em; }
+  .brand-name span { color: var(--text-3); font-weight: 500; }
+  .brand-ws { font-size: 11.5px; color: var(--text-3); margin-top: 1px; }
+
+  .nav { display: grid; gap: 1px; }
+  .nav-item {
+    position: relative; display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: var(--radius-input);
+    color: var(--text-2); text-decoration: none; font-size: 13.5px;
+    transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+  }
+  .nav-item svg { flex: none; opacity: .85; }
+  .nav-item:hover { background: var(--surface-1); color: var(--text-1); }
+  .nav-item[aria-current="page"] { background: var(--surface-2); color: var(--text-1); font-weight: 500; }
+  .nav-item[aria-current="page"]::before {
+    content: ""; position: absolute; left: -12px; top: 7px; bottom: 7px; width: 2px;
+    background: var(--accent); border-radius: 0 2px 2px 0;
+  }
+  .nav-item[aria-current="page"] svg { opacity: 1; color: var(--accent); }
+  .nav-sep { height: 1px; background: var(--border); margin: 12px 8px; }
+
+  .sidebar-foot { margin-top: auto; display: grid; gap: 2px; padding-top: 14px; }
+  .user {
+    display: flex; align-items: center; gap: 10px; padding: 8px 8px 4px; margin-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+  .avatar {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--surface-2);
+    border: 1px solid var(--border); display: grid; place-items: center;
+    font-size: 11px; font-weight: 600; color: var(--text-2); flex: none;
+  }
+  .user-name { font-size: 12.5px; line-height: 1.3; }
+  .user-sub { font-size: 11px; color: var(--text-3); }
+
+  /* ---------------- main ---------------- */
+  .main { display: flex; flex-direction: column; min-width: 0; }
+
+  .topbar {
+    height: 64px; flex: none; display: flex; align-items: center; gap: 16px;
+    padding: 0 28px; border-bottom: 1px solid var(--border); background: var(--app);
+  }
+  .page-title { font-size: 15px; font-weight: 600; letter-spacing: -.012em; }
+  .crumbs { font-size: 11.5px; color: var(--text-3); }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+  .search {
+    display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px;
+    background: var(--input-bg); border: 1px solid var(--border); border-radius: var(--radius-input);
+    color: var(--text-3); font-size: 12.5px; width: 224px;
+    transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  }
+  .search:hover { border-color: var(--border-strong); }
+  .search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 20%, transparent); }
+  .search input {
+    flex: 1; min-width: 0; border: 0; background: transparent; font: inherit;
+    font-size: 12.5px; color: var(--text-1); padding: 0;
+  }
+  .search input::placeholder { color: var(--text-3); }
+  .search input:focus { outline: none; }
+  .search kbd {
+    margin-left: auto; font: inherit; font-size: 10.5px; color: var(--text-3);
+    border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px;
+  }
+  .period, .select {
+    appearance: none; height: 32px; padding: 0 26px 0 10px; font: inherit; font-size: 12.5px;
+    color: var(--text-1); background: var(--input-bg); border: 1px solid var(--border);
+    border-radius: var(--radius-input); cursor: pointer; width: 100%;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none' stroke='%2364748B' stroke-width='1.6'><path d='M4 6.5 8 10.5 12 6.5'/></svg>");
+    background-repeat: no-repeat; background-position: right 8px center;
+    transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  }
+  .period { width: auto; }
+  .period:hover, .select:hover { border-color: var(--border-strong); }
+  .select:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent); }
+  .icon-btn {
+    width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--radius-input);
+    background: transparent; border: 1px solid transparent; color: var(--text-2); cursor: pointer;
+    position: relative;
+    transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+  }
+  .icon-btn:hover { background: var(--surface-1); color: var(--text-1); }
+  .unread { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--warning); border: 1.5px solid var(--app); }
+
+  .content { padding: 28px 28px 32px; display: flex; flex-direction: column; gap: 24px; }
+
+  /* ---------------- buttons ---------------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    height: 34px; padding: 0 13px; border-radius: var(--radius-input);
+    font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer;
+    border: 1px solid transparent; white-space: nowrap;
+    transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+  }
+  .btn-primary { background: var(--accent); color: var(--accent-on); }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:active { background: var(--accent-active); }
+  .btn-secondary { background: var(--surface-2); color: var(--text-1); border-color: var(--border); }
+  .btn-secondary:hover { border-color: var(--border-strong); }
+  .btn-ghost { background: transparent; color: var(--text-2); }
+  .btn-ghost:hover { background: var(--surface-2); color: var(--text-1); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
+
+  /* ---------------- hero ---------------- */
+  .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+  .hero-label { font-size: 12.5px; color: var(--text-2); margin: 0 0 6px; }
+  .hero-value { font-size: 40px; line-height: 1.05; letter-spacing: -.034em; font-weight: 600; margin: 0; }
+  .hero-sub { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12.5px; color: var(--text-2); flex-wrap: wrap; }
+  .hero-facts { display: flex; gap: 34px; text-align: right; }
+  .hero-fact-label { font-size: 11.5px; color: var(--text-3); display: block; margin-bottom: 4px; }
+  .hero-fact-value { font-size: 17px; font-weight: 600; letter-spacing: -.014em; }
+  .hero-fact-note { font-size: 11px; color: var(--text-3); }
+
+  /* ---------------- statement strip ---------------- */
+  .strip {
+    display: grid; grid-template-columns: repeat(4, minmax(0,1fr));
+    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    padding: 16px 0;
+  }
+  .strip-cell { padding: 0 18px; border-left: 1px solid var(--border); }
+  .strip-cell:first-child { padding-left: 0; border-left: 0; }
+  .strip-label { font-size: 11.5px; color: var(--text-3); display: block; margin-bottom: 5px; }
+  .strip-value { font-size: 17px; letter-spacing: -.014em; font-weight: 600; }
+  .strip-note { font-size: 11px; color: var(--text-3); margin-top: 3px; }
+
+  /* ---------------- panels ---------------- */
+  .panel {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-card);
+    padding: 18px 20px; min-width: 0;
+  }
+  .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .panel-title { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+  .panel-sub { font-size: 11.5px; color: var(--text-3); }
+  .section-title { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500;
+    padding: 2px 8px; border-radius: var(--radius-pill); border: 1px solid var(--border);
+    color: var(--text-2); background: var(--surface-2); white-space: nowrap;
+  }
+  .badge.warn { color: var(--warning); border-color: color-mix(in oklab, var(--warning) 32%, transparent); background: color-mix(in oklab, var(--warning) 10%, transparent); }
+  .badge.danger { color: var(--danger); border-color: color-mix(in oklab, var(--danger) 32%, transparent); background: color-mix(in oklab, var(--danger) 10%, transparent); }
+  .badge.pending { color: var(--info); border-color: color-mix(in oklab, var(--info) 32%, transparent); background: color-mix(in oklab, var(--info) 10%, transparent); }
+  .badge.debt { color: var(--chart-3); border-color: color-mix(in oklab, var(--chart-3) 32%, transparent); background: color-mix(in oklab, var(--chart-3) 10%, transparent); }
+
+  /* ---------------- debt cards ---------------- */
+  .debt-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 24px; }
+  .debt-card { display: flex; flex-direction: column; gap: 14px; }
+  .debt-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .debt-name { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.012em; }
+  .debt-inst { font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
+  .debt-saldo-label { font-size: 11.5px; color: var(--text-3); }
+  .debt-saldo { font-size: 24px; line-height: 1.2; font-weight: 600; letter-spacing: -.026em; }
+  .debt-meta { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px 18px; }
+  .meta-label { font-size: 11px; color: var(--text-3); display: block; }
+  .meta-value { font-size: 12.5px; }
+  .bar { height: 5px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+  .bar > i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+  .bar.debt > i { background: var(--chart-3); }
+  .bar-meta { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; font-size: 11px; color: var(--text-3); }
+  .bar-meta span:first-child { color: var(--text-2); font-weight: 500; }
+
+  .split { display: flex; height: 6px; border-radius: 99px; overflow: hidden; background: var(--surface-2); }
+  .split > i { display: block; height: 100%; }
+  .split > i.cap { background: var(--chart-3); }
+  .split > i.int { background: var(--chart-2); }
+  .split > i.seg { background: var(--chart-5); }
+  .split-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 11.5px; color: var(--text-2); margin-top: 10px; }
+  .legend-key { display: inline-flex; align-items: center; gap: 6px; }
+  .legend-key i { width: 9px; height: 9px; border-radius: 2px; display: block; }
+  .legend-key b { font-weight: 500; color: var(--text-1); font-variant-numeric: tabular-nums; }
+  .split-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-3); margin-bottom: 6px; }
+
+  /* ---------------- detail ---------------- */
+  .detail-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.2fr); gap: 28px; }
+  .detail-grid > div + div { border-left: 1px solid var(--border); padding-left: 28px; }
+  .brk { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); border: 1px solid var(--border); border-radius: var(--radius-input); padding: 12px 0; margin-top: 14px; }
+  .brk-cell { padding: 0 14px; border-left: 1px solid var(--border); }
+  .brk-cell:first-child { border-left: 0; }
+  .brk-label { font-size: 11px; color: var(--text-3); display: block; }
+  .brk-value { font-size: 15px; font-weight: 600; letter-spacing: -.012em; }
+  .detail-note { font-size: 11.5px; color: var(--text-2); margin: 12px 0 0; }
+  .detail-note strong { color: var(--text-1); font-weight: 500; }
+
+  .tbl { width: 100%; border-collapse: collapse; }
+  .tbl th {
+    text-align: left; font-size: 11.5px; font-weight: 500; color: var(--text-3);
+    padding: 0 0 9px; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  .tbl td { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 12.5px; vertical-align: middle; }
+  .tbl tbody tr:last-child td { border-bottom: 0; }
+  .tbl .right { text-align: right; }
+  .tbl th, .tbl td { padding-right: 18px; }
+  .tbl th:last-child, .tbl td:last-child { padding-right: 0; }
+  .amount { font-variant-numeric: tabular-nums; }
+  .hist-muted { color: var(--text-3); }
+
+  /* ---------------- pager ---------------- */
+  .pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--border); margin-top: 14px; padding-top: 12px; }
+  .pager-info { font-size: 11.5px; color: var(--text-3); }
+  .pager-actions { display: flex; align-items: center; gap: 8px; }
+
+  /* ---------------- promises + simulator ---------------- */
+  .bottom { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); gap: 24px; }
+  .obligation { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+  .obligation + .obligation { border-top: 1px solid var(--border); }
+  .obl-date {
+    width: 36px; flex: none; text-align: center; font-size: 10px; color: var(--text-3); line-height: 1.25;
+    border: 1px solid var(--border); border-radius: 6px; padding: 3px 0; background: var(--surface-2);
+  }
+  .obl-date b { display: block; font-size: 12.5px; color: var(--text-1); font-weight: 600; }
+  .obl-name { font-size: 12.5px; }
+  .obl-meta { font-size: 11px; color: var(--text-3); }
+  .obl-amount { margin-left: auto; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .promise-total { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--border-strong); margin-top: 8px; padding-top: 10px; font-size: 12.5px; font-weight: 600; }
+
+  .sim-head { display: flex; align-items: center; gap: 8px; }
+  .sim-note { margin: 0; font-size: 11.5px; color: var(--text-2); }
+  .sim-note.warn { color: var(--warning); }
+  .sim-row { display: grid; grid-template-columns: minmax(0,1fr) 132px; gap: 16px; align-items: center; margin-top: 14px; }
+  .range { width: 100%; height: 22px; margin: 0; background: transparent; appearance: none; -webkit-appearance: none; }
+  .range::-webkit-slider-runnable-track { height: 5px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--border); }
+  .range::-moz-range-track { height: 5px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--border); }
+  .range::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -6.5px;
+    border-radius: 50%; background: var(--accent); border: 2px solid var(--surface-1); cursor: pointer;
+  }
+  .range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface-1); cursor: pointer; }
+  .sim-values { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); border: 1px solid var(--border); border-radius: var(--radius-input); padding: 12px 0; margin-top: 14px; }
+  .sim-cell { padding: 0 14px; border-left: 1px solid var(--border); }
+  .sim-cell:first-child { border-left: 0; }
+  .sim-value { font-size: 17px; font-weight: 600; letter-spacing: -.014em; }
+  .sim-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+  .sim-interest { font-size: 11.5px; color: var(--text-3); margin: 0; }
+  .sim-interest b { color: var(--text-2); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  /* ---------------- states ---------------- */
+  .states { display: flex; flex-direction: column; gap: 12px; }
+  .states-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 24px; }
+  .state-card { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .state-head { display: flex; align-items: baseline; gap: 8px; }
+  .state-text { margin: 0; font-size: 12.5px; color: var(--text-2); }
+  .state-note { margin: 0; font-size: 11px; color: var(--text-3); }
+  .skel-tbl { display: grid; gap: 11px; width: 100%; margin: 2px 0 4px; }
+  .skel-tbl-row { display: grid; grid-template-columns: 26px 60px minmax(0,1fr) minmax(0,1fr) 70px; gap: 10px; align-items: center; }
+  .skel { display: block; height: 9px; border-radius: 5px; background: var(--surface-2); }
+  .skel.w60 { width: 60%; }
+  .skel.w80 { width: 80%; }
+
+  /* ---------------- dialog ---------------- */
+  .dialog {
+    border: 1px solid var(--border-strong); border-radius: var(--radius-card);
+    background: var(--surface-3); color: var(--text-1); padding: 0; width: 540px; max-width: calc(100vw - 48px);
+    box-shadow: var(--shadow-pop);
+  }
+  .dialog::backdrop { background: color-mix(in oklab, var(--app) 76%, transparent); }
+  .dialog-body { padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 16px; }
+  .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .dialog-title { margin: 0; font-size: 19px; line-height: 1.36; font-weight: 600; letter-spacing: -.018em; }
+  .dialog-sub { margin: 4px 0 0; font-size: 12.5px; color: var(--text-2); max-width: 42ch; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field-row { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+  .label { font-size: 12px; color: var(--text-2); font-weight: 500; }
+  .input {
+    height: 36px; padding: 0 10px; font: inherit; font-size: 13px; color: var(--text-1);
+    background: var(--input-bg); border: 1px solid var(--border); border-radius: var(--radius-input);
+    transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); width: 100%;
+  }
+  .input.num { font-variant-numeric: tabular-nums; }
+  .input:hover { border-color: var(--border-strong); }
+  .input:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent); }
+  .input[aria-invalid="true"] { border-color: var(--danger); }
+  .hint { margin: 0; font-size: 11px; color: var(--text-3); }
+  .field-error { margin: 0; font-size: 11.5px; color: var(--danger); border-left: 2px solid var(--danger); padding-left: 8px; }
+  .sum-check { border: 1px solid var(--border); border-radius: var(--radius-input); padding: 10px 12px; display: grid; gap: 4px; background: var(--input-bg); }
+  .sum-line { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--text-2); }
+  .sum-line span:last-child { font-variant-numeric: tabular-nums; color: var(--text-1); }
+  .sum-ok { margin: 0; font-size: 11.5px; color: var(--success); }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px; }
+
+  /* ---------------- toast ---------------- */
+  .toast-wrap { position: fixed; right: 24px; bottom: 24px; z-index: 60; }
+  .toast {
+    display: flex; align-items: flex-start; gap: 10px; max-width: 380px;
+    padding: 11px 13px; border-radius: var(--radius-input);
+    background: var(--surface-3); border: 1px solid var(--border-strong);
+    color: var(--text-1); font-size: 12.5px; box-shadow: var(--shadow-pop);
+  }
+  .toast p { margin: 0; }
+  .toast[hidden] { display: none; }
+  .toast .icon-btn { width: 24px; height: 24px; margin-left: auto; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition-duration: .001ms !important; animation-duration: .001ms !important; } }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <aside class="sidebar" aria-label="Navegación principal">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 32 32" role="img" aria-label="FinanceOS">
+        <rect width="32" height="32" rx="9" fill="#10B981"/>
+        <rect x="8.5" y="9" width="5" height="14" rx="1.6" fill="#04231B"/>
+        <rect x="18" y="9" width="5" height="8.5" rx="1.6" fill="#04231B" opacity=".55"/>
+      </svg>
+      <div>
+        <div class="brand-name">Finance<span>OS</span></div>
+        <div class="brand-ws">Finanzas personales</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <a class="nav-item" href="#panel">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.4"/><rect x="9" y="2" width="5" height="3.4" rx="1.4"/><rect x="2" y="9" width="5" height="5" rx="1.4"/><rect x="9" y="7.4" width="5" height="6.6" rx="1.4"/></svg>
+        Panel
+      </a>
+      <a class="nav-item" href="#cuentas">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="4" width="12" height="9" rx="2"/><path d="M2 7h12"/></svg>
+        Cuentas
+      </a>
+      <a class="nav-item" href="#movimientos">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 5h9M8 2l3 3-3 3"/><path d="M14 11H5M8 8l-3 3 3 3"/></svg>
+        Movimientos
+      </a>
+      <a class="nav-item" href="#presupuestos">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4v4l3 1.6"/></svg>
+        Presupuestos
+      </a>
+      <a class="nav-item" href="#deudas" aria-current="page">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 3h6.5a3.5 3.5 0 0 1 0 7H3"/><path d="M3 3v10"/><path d="M5.5 6.5h5"/></svg>
+        Deudas y créditos
+      </a>
+      <a class="nav-item" href="#metas">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2.6"/></svg>
+        Metas de ahorro
+      </a>
+      <a class="nav-item" href="#analitica">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 13V8M6.5 13V4M11 13V6.5M14 13V2.5"/></svg>
+        Analítica
+      </a>
+      <a class="nav-item" href="#consultas">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2.5 3.5h11v7h-5l-3 2.5v-2.5h-3z"/></svg>
+        Consultas
+      </a>
+      <a class="nav-item" href="#reportes">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 2h6l3 3v9H4z"/><path d="M10 2v3h3"/><path d="M6.5 9h4"/></svg>
+        Reportes
+      </a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="nav-sep" role="presentation"></div>
+      <a class="nav-item" href="#ajustes">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"/></svg>
+        Ajustes
+      </a>
+      <div class="user">
+        <span class="avatar" aria-hidden="true">AR</span>
+        <div>
+          <div class="user-name">Alejandra Ríos</div>
+          <div class="user-sub">Propietaria</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <div class="page-title">Deudas y créditos</div>
+        <div class="crumbs">2 obligaciones · COP</div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="search" role="search">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.4 10.4 14 14"/></svg>
+          <label class="sr-only" for="q">Buscar en el historial de pagos</label>
+          <input id="q" type="search" placeholder="Buscar en pagos" autocomplete="off" />
+          <kbd>⌘K</kbd>
+        </div>
+
+        <button class="icon-btn" type="button" aria-label="Notificaciones">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 6.8a4 4 0 0 1 8 0v3l1.2 2H2.8L4 9.8z"/><path d="M6.4 12.4a1.7 1.7 0 0 0 3.2 0"/></svg>
+          <span class="unread" aria-hidden="true"></span>
+        </button>
+
+        <button class="icon-btn" type="button" id="themeBtn" aria-label="Cambiar tema">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M13 9.4A5.6 5.6 0 0 1 6.6 3a5.6 5.6 0 1 0 6.4 6.4z"/></svg>
+        </button>
+
+        <button class="icon-btn" type="button" aria-label="Cuenta de Alejandra Ríos">
+          <span class="avatar" aria-hidden="true">AR</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <section class="hero" aria-labelledby="totalDebtLabel">
+        <div>
+          <p class="hero-label" id="totalDebtLabel">Deuda total</p>
+          <p class="hero-value num">$8.900.000</p>
+          <div class="hero-sub">
+            <span class="badge debt">2 obligaciones</span>
+            <span>capital pendiente hoy 28 de noviembre de 2026</span>
+          </div>
+        </div>
+        <div class="hero-facts">
+          <div>
+            <span class="hero-fact-label">Cuota mensual comprometida</span>
+            <div class="hero-fact-value num">$1.096.900</div>
+            <div class="hero-fact-note">vencimientos del 5 y 10 de diciembre</div>
+          </div>
+          <div>
+            <span class="hero-fact-label">Fecha estimada de pago</span>
+            <div class="hero-fact-value">octubre de 2027</div>
+            <div class="hero-fact-note">si se mantiene la cuota actual</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="strip" aria-label="Composición de la deuda">
+        <div class="strip-cell">
+          <span class="strip-label">Saldo del crédito</span>
+          <div class="strip-value num">$6.490.000</div>
+          <div class="strip-note">73 % de la deuda · Bancolombia</div>
+        </div>
+        <div class="strip-cell">
+          <span class="strip-label">Saldo de la Visa</span>
+          <div class="strip-value num">$2.410.000</div>
+          <div class="strip-note">27 % de la deuda · cupo $6.000.000</div>
+        </div>
+        <div class="strip-cell">
+          <span class="strip-label">Capital del próximo pago</span>
+          <div class="strip-value num">$884.193</div>
+          <div class="strip-note">reduce la deuda, no es gasto del mes</div>
+        </div>
+        <div class="strip-cell">
+          <span class="strip-label">Interés del próximo pago</span>
+          <div class="strip-value num">$144.907</div>
+          <div class="strip-note">más $67.800 de seguro y manejo</div>
+        </div>
+      </section>
+
+      <section class="debt-grid" aria-label="Tarjetas de deuda">
+
+        <article class="panel debt-card" aria-labelledby="creditCard">
+          <div class="debt-head">
+            <div>
+              <h2 class="debt-name" id="creditCard">Crédito libre inversión</h2>
+              <div class="debt-inst">Bancolombia · consumo · 19,4 % efectiva anual</div>
+            </div>
+            <span class="badge debt">cuota 18 de 36</span>
+          </div>
+
+          <div>
+            <span class="debt-saldo-label">Saldo de capital</span>
+            <div class="debt-saldo num">$6.490.000</div>
+          </div>
+
+          <div class="debt-meta">
+            <div><span class="meta-label">Cuota mensual</span><span class="meta-value num">$684.000</span></div>
+            <div><span class="meta-label">Próximo pago</span><span class="meta-value">10 dic 2026</span></div>
+            <div><span class="meta-label">Capital inicial</span><span class="meta-value num">$18.000.000</span></div>
+            <div><span class="meta-label">Seguro incluido</span><span class="meta-value num">$34.900</span></div>
+          </div>
+
+          <div>
+            <div class="split-label"><span>avance del plan</span><span class="num">18 de 36 cuotas</span></div>
+            <div class="bar debt" role="img" aria-label="Crédito libre inversión: 18 de 36 cuotas pagadas, 50 por ciento del plan"><i style="width: 50%"></i></div>
+          </div>
+
+          <div>
+            <div class="split-label"><span>composición del próximo pago</span><span class="num">$684.000</span></div>
+            <div class="split" role="img" aria-label="Próximo pago del crédito: capital $552.493, interés $96.607 y seguro $34.900">
+              <i class="cap" style="width: 80.8%"></i>
+              <i class="int" style="width: 14.1%"></i>
+              <i class="seg" style="width: 5.1%"></i>
+            </div>
+            <div class="split-legend">
+              <span class="legend-key"><i style="background: var(--chart-3)"></i>capital <b>$552.493</b></span>
+              <span class="legend-key"><i style="background: var(--chart-2)"></i>interés <b>$96.607</b></span>
+              <span class="legend-key"><i style="background: var(--chart-5)"></i>seguro <b>$34.900</b></span>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel debt-card" aria-labelledby="visaCard">
+          <div class="debt-head">
+            <div>
+              <h2 class="debt-name" id="visaCard">Visa Bogotá · 7712</h2>
+              <div class="debt-inst">Tarjeta de crédito · cuota de manejo mensual</div>
+            </div>
+            <span class="badge debt">cuota 1 de 12</span>
+          </div>
+
+          <div>
+            <span class="debt-saldo-label">Saldo de capital</span>
+            <div class="debt-saldo num">$2.410.000</div>
+          </div>
+
+          <div class="debt-meta">
+            <div><span class="meta-label">Cuota mensual</span><span class="meta-value num">$412.900</span></div>
+            <div><span class="meta-label">Próximo pago</span><span class="meta-value">5 dic 2026</span></div>
+            <div><span class="meta-label">Cupo total</span><span class="meta-value num">$6.000.000</span></div>
+            <div><span class="meta-label">Cupo usado</span><span class="meta-value num">40 %</span></div>
+          </div>
+
+          <div>
+            <div class="split-label"><span>avance del plan</span><span class="num">1 de 12 cuotas</span></div>
+            <div class="bar debt" role="img" aria-label="Visa Bogotá: 1 de 12 cuotas pagadas, 8 por ciento del plan"><i style="width: 8%"></i></div>
+          </div>
+
+          <div>
+            <div class="split-label"><span>composición del próximo pago</span><span class="num">$412.900</span></div>
+            <div class="split" role="img" aria-label="Próximo pago de la Visa: capital $331.700, interés $48.300 y cuota de manejo $32.900">
+              <i class="cap" style="width: 80.3%"></i>
+              <i class="int" style="width: 11.7%"></i>
+              <i class="seg" style="width: 8%"></i>
+            </div>
+            <div class="split-legend">
+              <span class="legend-key"><i style="background: var(--chart-3)"></i>capital <b>$331.700</b></span>
+              <span class="legend-key"><i style="background: var(--chart-2)"></i>interés <b>$48.300</b></span>
+              <span class="legend-key"><i style="background: var(--chart-5)"></i>manejo <b>$32.900</b></span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="panel" aria-labelledby="detailTitle">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title" id="detailTitle">Detalle del Crédito libre inversión</h2>
+            <span class="panel-sub">Bancolombia · próximo pago el 10 de diciembre de 2026</span>
+          </div>
+          <button class="btn btn-primary" type="button" id="payButton" aria-haspopup="dialog">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
+            Registrar pago
+          </button>
+        </div>
+
+        <div class="detail-grid">
+          <div>
+            <div class="split-label"><span>desglose de la cuota 18</span><span class="num">$684.000</span></div>
+            <div class="split" role="img" aria-label="Cuota 18: capital $552.493, interés $96.607 y seguro $34.900 sobre un total de $684.000">
+              <i class="cap" style="width: 80.8%"></i>
+              <i class="int" style="width: 14.1%"></i>
+              <i class="seg" style="width: 5.1%"></i>
+            </div>
+
+            <div class="brk">
+              <div class="brk-cell">
+                <span class="brk-label">capital</span>
+                <div class="brk-value num">$552.493</div>
+              </div>
+              <div class="brk-cell">
+                <span class="brk-label">interés</span>
+                <div class="brk-value num">$96.607</div>
+              </div>
+              <div class="brk-cell">
+                <span class="brk-label">seguros</span>
+                <div class="brk-value num">$34.900</div>
+              </div>
+            </div>
+
+            <p class="detail-note">
+              <strong>El capital no es gasto:</strong> $552.493 reducen el saldo del crédito.
+              El interés y el seguro sí se registran como gasto del mes.
+            </p>
+            <p class="detail-note">
+              Saldo después del pago: <span class="num">$5.937.507</span> · tasa 19,4 % efectiva anual.
+            </p>
+          </div>
+
+          <div>
+            <div class="panel-head" style="margin-bottom: 10px">
+              <h3 class="panel-title" id="historyTitle">Historial de pagos</h3>
+              <span class="panel-sub" id="historyCount" role="status">5 pagos registrados</span>
+            </div>
+            <table class="tbl" aria-label="Últimos cinco pagos del Crédito libre inversión, con capital, interés, seguro y total">
+              <thead>
+                <tr>
+                  <th scope="col">Fecha</th>
+                  <th scope="col">Cuota</th>
+                  <th scope="col" class="right">Capital</th>
+                  <th scope="col" class="right">Interés</th>
+                  <th scope="col" class="right">Seguro</th>
+                  <th scope="col" class="right">Total</th>
+                </tr>
+              </thead>
+              <tbody id="paymentHistory">
+                <tr>
+                  <td>10 nov 2026</td><td class="hist-muted">17</td>
+                  <td class="right amount">$544.390</td><td class="right amount">$104.710</td><td class="right amount">$34.900</td><td class="right amount">$684.000</td>
+                </tr>
+                <tr>
+                  <td>10 oct 2026</td><td class="hist-muted">16</td>
+                  <td class="right amount">$536.405</td><td class="right amount">$112.695</td><td class="right amount">$34.900</td><td class="right amount">$684.000</td>
+                </tr>
+                <tr>
+                  <td>10 sep 2026</td><td class="hist-muted">15</td>
+                  <td class="right amount">$528.538</td><td class="right amount">$120.562</td><td class="right amount">$34.900</td><td class="right amount">$684.000</td>
+                </tr>
+                <tr>
+                  <td>10 ago 2026</td><td class="hist-muted">14</td>
+                  <td class="right amount">$520.786</td><td class="right amount">$128.314</td><td class="right amount">$34.900</td><td class="right amount">$684.000</td>
+                </tr>
+                <tr>
+                  <td>10 jul 2026</td><td class="hist-muted">13</td>
+                  <td class="right amount">$513.147</td><td class="right amount">$135.953</td><td class="right amount">$34.900</td><td class="right amount">$684.000</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="amortTitle">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title" id="amortTitle">Tabla de amortización</h2>
+            <span class="panel-sub">Crédito libre inversión · cuotas 18 a 27 de 36 · interés 1,49 % mensual</span>
+          </div>
+          <span class="panel-sub">saldo inicial <span class="num">$6.490.000</span></span>
+        </div>
+
+        <table class="tbl" aria-label="Plan de amortización del Crédito libre inversión para las cuotas 18 a 27: capital, interés, seguro y saldo resultante">
+          <thead>
+            <tr>
+              <th scope="col">Cuota</th>
+              <th scope="col">Fecha</th>
+              <th scope="col" class="right">Capital</th>
+              <th scope="col" class="right">Interés</th>
+              <th scope="col" class="right">Seguro</th>
+              <th scope="col" class="right">Saldo</th>
+            </tr>
+          </thead>
+          <tbody id="amortPage1">
+            <tr>
+              <td class="num">18</td><td>10 dic 2026</td>
+              <td class="right amount">$552.493</td><td class="right amount">$96.607</td><td class="right amount">$34.900</td><td class="right amount">$5.937.507</td>
+            </tr>
+            <tr>
+              <td class="num">19</td><td>10 ene 2027</td>
+              <td class="right amount">$560.718</td><td class="right amount">$88.382</td><td class="right amount">$34.900</td><td class="right amount">$5.376.789</td>
+            </tr>
+            <tr>
+              <td class="num">20</td><td>10 feb 2027</td>
+              <td class="right amount">$569.064</td><td class="right amount">$80.036</td><td class="right amount">$34.900</td><td class="right amount">$4.807.725</td>
+            </tr>
+            <tr>
+              <td class="num">21</td><td>10 mar 2027</td>
+              <td class="right amount">$577.535</td><td class="right amount">$71.565</td><td class="right amount">$34.900</td><td class="right amount">$4.230.190</td>
+            </tr>
+            <tr>
+              <td class="num">22</td><td>10 abr 2027</td>
+              <td class="right amount">$586.132</td><td class="right amount">$62.968</td><td class="right amount">$34.900</td><td class="right amount">$3.644.058</td>
+            </tr>
+            <tr>
+              <td class="num">23</td><td>10 may 2027</td>
+              <td class="right amount">$594.857</td><td class="right amount">$54.243</td><td class="right amount">$34.900</td><td class="right amount">$3.049.201</td>
+            </tr>
+            <tr>
+              <td class="num">24</td><td>10 jun 2027</td>
+              <td class="right amount">$603.711</td><td class="right amount">$45.389</td><td class="right amount">$34.900</td><td class="right amount">$2.445.490</td>
+            </tr>
+            <tr>
+              <td class="num">25</td><td>10 jul 2027</td>
+              <td class="right amount">$612.698</td><td class="right amount">$36.402</td><td class="right amount">$34.900</td><td class="right amount">$1.832.792</td>
+            </tr>
+            <tr>
+              <td class="num">26</td><td>10 ago 2027</td>
+              <td class="right amount">$621.818</td><td class="right amount">$27.282</td><td class="right amount">$34.900</td><td class="right amount">$1.210.974</td>
+            </tr>
+            <tr>
+              <td class="num">27</td><td>10 sep 2027</td>
+              <td class="right amount">$631.074</td><td class="right amount">$18.026</td><td class="right amount">$34.900</td><td class="right amount">$579.900</td>
+            </tr>
+          </tbody>
+          <tbody id="amortPage2" hidden>
+            <tr>
+              <td class="num">28</td><td>10 oct 2027</td>
+              <td class="right amount">$579.900</td><td class="right amount">$8.632</td><td class="right amount">$34.900</td><td class="right amount">$0</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="pager">
+          <span class="pager-info" id="pagerInfo">cuotas 18 – 27 de 36 · el plan cierra en la cuota 28 por $623.432, cuando el saldo es menor que la cuota</span>
+          <div class="pager-actions">
+            <button class="btn btn-secondary btn-sm" type="button" id="prevPage" aria-label="Página anterior de la tabla de amortización" disabled>Anterior</button>
+            <button class="btn btn-secondary btn-sm" type="button" id="nextPage" aria-label="Página siguiente de la tabla de amortización">Siguiente</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="bottom" aria-label="Vencimientos y simulación">
+
+        <article class="panel" aria-labelledby="dueTitle">
+          <div class="panel-head">
+            <h2 class="panel-title" id="dueTitle">Próximos vencimientos</h2>
+            <span class="panel-sub">diciembre de 2026</span>
+          </div>
+
+          <div class="obligation">
+            <div class="obl-date" aria-hidden="true"><b>05</b>dic</div>
+            <div>
+              <div class="obl-name">Visa Bogotá · cuota 1 de 12</div>
+              <div class="obl-meta">Tarjeta de crédito · pago mínimo del plan</div>
+            </div>
+            <div class="obl-amount">$412.900</div>
+          </div>
+
+          <div class="obligation">
+            <div class="obl-date" aria-hidden="true"><b>10</b>dic</div>
+            <div>
+              <div class="obl-name">Crédito libre inversión · cuota 18 de 36</div>
+              <div class="obl-meta">Bancolombia · incluye seguro de vida</div>
+            </div>
+            <div class="obl-amount">$684.000</div>
+          </div>
+
+          <div class="obligation">
+            <div class="obl-date" aria-hidden="true"><b>15</b>dic</div>
+            <div>
+              <div class="obl-name">Seguro todo riesgo</div>
+              <div class="obl-meta">Pago automático · anual</div>
+              <span class="badge pending" style="margin-top: 4px">programado</span>
+            </div>
+            <div class="obl-amount">$186.500</div>
+          </div>
+
+          <div class="promise-total">
+            <span>Total de diciembre</span>
+            <span class="num">$1.283.400</span>
+          </div>
+        </article>
+
+        <article class="panel" aria-labelledby="simTitle">
+          <div class="panel-head">
+            <div class="sim-head">
+              <h2 class="panel-title" id="simTitle">Simulador de abono extra</h2>
+              <span class="badge pending">simulación</span>
+            </div>
+            <span class="panel-sub">Crédito libre inversión</span>
+          </div>
+
+          <p class="sim-note">
+            Es una simulación: no modifica tu plan de pagos, tus saldos ni tus movimientos.
+            Solo proyecta qué pasaría si abonaras un monto adicional cada mes.
+          </p>
+
+          <div class="sim-row">
+            <div class="field">
+              <label class="label" for="extraRange">Abono extra por mes</label>
+              <input class="range" type="range" id="extraRange" min="0" max="1000000" step="50000" value="0" aria-describedby="extraHint" />
+            </div>
+            <div class="field">
+              <label class="sr-only" for="extraNumber">Abono extra por mes en pesos</label>
+              <input class="input num" type="number" id="extraNumber" min="0" max="1000000" step="1000" value="0" aria-describedby="extraHint" />
+            </div>
+          </div>
+          <p class="hint" id="extraHint">entre $0 y $1.000.000 al mes, además de la cuota de $684.000</p>
+
+          <div class="sim-values" aria-live="polite">
+            <div class="sim-cell">
+              <span class="strip-label">Ahorro en intereses</span>
+              <div class="sim-value num" id="simSaving">$0</div>
+              <div class="strip-note" id="simSavingNote">sin abono extra</div>
+            </div>
+            <div class="sim-cell">
+              <span class="strip-label">Nueva última cuota</span>
+              <div class="sim-value" id="simDate">octubre de 2027</div>
+              <div class="strip-note" id="simDateNote">igual que hoy</div>
+            </div>
+            <div class="sim-cell">
+              <span class="strip-label">Cuotas menos</span>
+              <div class="sim-value num" id="simCuotas">0</div>
+              <div class="strip-note" id="simCuotasNote">11 cuotas en el plan</div>
+            </div>
+          </div>
+
+          <div class="sim-foot">
+            <p class="sim-interest">Interés total del plan: <b id="simInterest">$589.532</b> con abono extra de <b id="simExtraLabel">$0</b>.</p>
+            <button class="btn btn-secondary" type="button" id="simReset">Quitar abono</button>
+          </div>
+        </article>
+      </section>
+
+      <section class="states" aria-labelledby="statesTitle">
+        <h2 class="section-title" id="statesTitle">Estados de la pantalla</h2>
+        <div class="states-grid">
+          <article class="panel state-card" aria-labelledby="stateLoading">
+            <div class="state-head">
+              <h3 class="panel-title" id="stateLoading">Carga</h3>
+              <span class="panel-sub">esqueleto, sin animación</span>
+            </div>
+            <div class="skel-tbl" aria-hidden="true">
+              <div class="skel-tbl-row"><span class="skel"></span><span class="skel"></span><span class="skel w80"></span><span class="skel w60"></span><span class="skel"></span></div>
+              <div class="skel-tbl-row"><span class="skel"></span><span class="skel"></span><span class="skel w60"></span><span class="skel w80"></span><span class="skel"></span></div>
+              <div class="skel-tbl-row"><span class="skel"></span><span class="skel"></span><span class="skel w80"></span><span class="skel w60"></span><span class="skel"></span></div>
+              <div class="skel-tbl-row"><span class="skel"></span><span class="skel"></span><span class="skel w60"></span><span class="skel w80"></span><span class="skel"></span></div>
+            </div>
+            <p class="state-note" role="status">cargando la tabla de amortización</p>
+          </article>
+
+          <article class="panel state-card" aria-labelledby="stateEmpty">
+            <div class="state-head">
+              <h3 class="panel-title" id="stateEmpty">Vacío</h3>
+              <span class="panel-sub">crédito sin pagos</span>
+            </div>
+            <p class="state-text">Este crédito todavía no tiene pagos registrados. Registra el primero para ver el avance del plan.</p>
+            <button class="btn btn-secondary" type="button" id="emptyPay" aria-haspopup="dialog">Registrar pago</button>
+          </article>
+
+          <article class="panel state-card" aria-labelledby="stateError">
+            <div class="state-head">
+              <h3 class="panel-title" id="stateError">Error</h3>
+              <span class="panel-sub">no se pudo leer el historial</span>
+            </div>
+            <p class="state-text">No pudimos cargar el historial de pagos: la sesión con Bancolombia expiró a las 08:14. El saldo del crédito sigue disponible.</p>
+            <button class="btn btn-secondary" type="button" id="errorRetry">Reintentar</button>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<dialog class="dialog" id="paymentDialog" aria-labelledby="paymentTitle">
+  <form class="dialog-body" id="paymentForm" novalidate>
+    <div class="dialog-head">
+      <div>
+        <h2 class="dialog-title" id="paymentTitle">Registrar pago</h2>
+        <p class="dialog-sub">Crédito libre inversión · cuota 18 de 36. El desglose debe sumar el total del pago.</p>
+      </div>
+      <button class="icon-btn" type="button" id="paymentClose" aria-label="Cerrar el formulario de registro de pago">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>
+      </button>
+    </div>
+
+    <div class="field-row" style="grid-template-columns: minmax(0,1fr) minmax(0,1fr)">
+      <div class="field">
+        <label class="label" for="payDate">Fecha del pago</label>
+        <input class="input" type="date" id="payDate" value="2026-12-10" aria-describedby="sumError" />
+      </div>
+      <div class="field">
+        <label class="label" for="payTotal">Total del pago</label>
+        <input class="input num" type="number" id="payTotal" value="684000" min="1" step="1" aria-describedby="sumError payError" />
+        <p class="hint">prellenado con la cuota 18</p>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label class="label" for="payCapital">Capital</label>
+        <input class="input num" type="number" id="payCapital" value="552493" min="0" step="1" aria-describedby="sumError" />
+      </div>
+      <div class="field">
+        <label class="label" for="payInterest">Interés</label>
+        <input class="input num" type="number" id="payInterest" value="96607" min="0" step="1" aria-describedby="sumError" />
+      </div>
+      <div class="field">
+        <label class="label" for="payInsurance">Seguro</label>
+        <input class="input num" type="number" id="payInsurance" value="34900" min="0" step="1" aria-describedby="sumError" />
+      </div>
+    </div>
+
+    <div class="sum-check">
+      <div class="sum-line"><span>capital + interés + seguro</span><span id="sumComponents">$684.000</span></div>
+      <div class="sum-line"><span>total del pago</span><span id="sumTotal">$684.000</span></div>
+      <p class="sum-ok" id="sumOk">el desglose coincide con el total</p>
+      <p class="field-error" id="sumError" role="status" hidden></p>
+      <p class="field-error" id="payError" role="alert" hidden></p>
+    </div>
+
+    <p class="hint">
+      El capital reduce el saldo del crédito y no se registra como gasto; el interés y el seguro sí cuentan como gasto del mes.
+    </p>
+
+    <div class="dialog-actions">
+      <button class="btn btn-ghost" type="button" id="paymentCancel">Cancelar</button>
+      <button class="btn btn-primary" type="submit">Registrar pago</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast-wrap" aria-live="polite" aria-atomic="true">
+  <div class="toast" id="toast" hidden>
+    <p id="toastText"></p>
+    <button class="icon-btn" type="button" id="toastClose" aria-label="Cerrar el aviso">
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+  (function () {
+    "use strict";
+
+    var root = document.documentElement;
+
+    /* ---------- plan del crédito ---------- */
+    var PLAN = {
+      saldo: 6490000,
+      cuota: 684000,
+      seguro: 34900,
+      rate: Math.pow(1.194, 1 / 12) - 1,
+      startMonth: 11,   /* diciembre */
+      startYear: 2026
+    };
+    var MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio",
+                  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+    var ABBR = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+    function money(n) {
+      var v = Math.round(Math.abs(n));
+      return (n < 0 ? "−" : "") + "$" + v.toLocaleString("es-CO");
+    }
+    function setText(id, text) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+    function endLabel(cuotas) {
+      var d = new Date(PLAN.startYear, PLAN.startMonth + Math.max(0, cuotas - 1), 10);
+      return MONTHS[d.getMonth()] + " de " + d.getFullYear();
+    }
+    function simulate(extra) {
+      var saldo = PLAN.saldo;
+      var interest = 0;
+      var n = 0;
+      while (saldo > 0 && n < 400) {
+        var i = Math.round(saldo * PLAN.rate);
+        interest += i;
+        var capital = PLAN.cuota - i - PLAN.seguro + extra;
+        if (capital <= 0) break;
+        if (capital >= saldo) capital = saldo;
+        saldo -= capital;
+        n++;
+      }
+      return { interest: interest, cuotas: n };
+    }
+
+    var base = simulate(0);
+
+    /* ---------- simulador ---------- */
+    var range = document.getElementById("extraRange");
+    var number = document.getElementById("extraNumber");
+    var MAX = 1000000;
+
+    function renderSim(extra) {
+      var out = simulate(extra);
+      var saving = base.interest - out.interest;
+      var less = base.cuotas - out.cuotas;
+
+      setText("simSaving", money(saving));
+      setText("simSavingNote", extra > 0 ? "frente a " + money(base.interest) + " de interés" : "sin abono extra");
+      setText("simDate", endLabel(out.cuotas));
+      setText("simDateNote", extra > 0 ? "antes " + endLabel(base.cuotas) : "igual que hoy");
+      setText("simCuotas", String(less));
+      setText("simCuotasNote", out.cuotas + (out.cuotas === 1 ? " cuota en el plan" : " cuotas en el plan"));
+      setText("simInterest", money(out.interest));
+      setText("simExtraLabel", money(extra));
+    }
+
+    function clampExtra(value) {
+      var v = Number(value);
+      if (!isFinite(v) || v < 0) return 0;
+      if (v > MAX) return MAX;
+      return Math.round(v);
+    }
+
+    range.addEventListener("input", function () {
+      var v = clampExtra(range.value);
+      number.value = String(v);
+      renderSim(v);
+    });
+
+    number.addEventListener("input", function () {
+      var v = clampExtra(number.value);
+      range.value = String(Math.min(MAX, Math.round(v / 50000) * 50000));
+      renderSim(v);
+    });
+
+    document.getElementById("simReset").addEventListener("click", function () {
+      range.value = "0";
+      number.value = "0";
+      renderSim(0);
+    });
+
+    renderSim(0);
+
+    /* ---------- paginación de amortización ---------- */
+    var page1 = document.getElementById("amortPage1");
+    var page2 = document.getElementById("amortPage2");
+    var prev = document.getElementById("prevPage");
+    var next = document.getElementById("nextPage");
+    var info = document.getElementById("pagerInfo");
+    var page = 1;
+
+    function renderPage() {
+      var first = page === 1;
+      page1.hidden = !first;
+      page2.hidden = first;
+      prev.disabled = first;
+      next.disabled = !first;
+      info.textContent = first
+        ? "cuotas 18 – 27 de 36 · el plan cierra en la cuota 28 por $623.432, cuando el saldo es menor que la cuota"
+        : "cuota 28 · última del plan · el plan cierra antes del plazo contractual de 36 cuotas";
+    }
+    prev.addEventListener("click", function () { page = 1; renderPage(); });
+    next.addEventListener("click", function () { page = 2; renderPage(); });
+
+    /* ---------- toast ---------- */
+    var toastTimer = null;
+    function toast(message) {
+      var box = document.getElementById("toast");
+      setText("toastText", message);
+      box.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { box.hidden = true; }, 4600);
+    }
+
+    /* ---------- diálogo de pago ---------- */
+    var dlg = document.getElementById("paymentDialog");
+    var form = document.getElementById("paymentForm");
+    var payDate = document.getElementById("payDate");
+    var payTotal = document.getElementById("payTotal");
+    var payCapital = document.getElementById("payCapital");
+    var payInterest = document.getElementById("payInterest");
+    var payInsurance = document.getElementById("payInsurance");
+    var sumOk = document.getElementById("sumOk");
+    var sumError = document.getElementById("sumError");
+    var payError = document.getElementById("payError");
+    var lastTrigger = null;
+
+    function values() {
+      return {
+        total: Number(payTotal.value) || 0,
+        capital: Number(payCapital.value) || 0,
+        interest: Number(payInterest.value) || 0,
+        insurance: Number(payInsurance.value) || 0
+      };
+    }
+    function sumOf(v) { return v.capital + v.interest + v.insurance; }
+
+    function checkSum() {
+      var v = values();
+      var sum = sumOf(v);
+      var diff = v.total - sum;
+      setText("sumComponents", money(sum));
+      setText("sumTotal", money(v.total));
+      [payTotal, payCapital, payInterest, payInsurance].forEach(function (f) { f.removeAttribute("aria-invalid"); });
+
+      if (sum === v.total && v.total > 0) {
+        sumError.hidden = true;
+        sumOk.hidden = false;
+        return true;
+      }
+      sumOk.hidden = true;
+      sumError.hidden = false;
+      if (v.total <= 0) {
+        sumError.textContent = "El total del pago debe ser mayor que cero.";
+      } else if (diff > 0) {
+        sumError.textContent = "Los componentes suman " + money(sum) + ": faltan " + money(diff) + " para el total de " + money(v.total) + ".";
+      } else {
+        sumError.textContent = "Los componentes suman " + money(sum) + ": exceden el total de " + money(v.total) + " en " + money(-diff) + ".";
+      }
+      [payTotal, payCapital, payInterest, payInsurance].forEach(function (f) { f.setAttribute("aria-invalid", "true"); });
+      return false;
+    }
+
+    [payTotal, payCapital, payInterest, payInsurance].forEach(function (f) {
+      f.addEventListener("input", function () { payError.hidden = true; checkSum(); });
+    });
+
+    function openPayment(trigger) {
+      lastTrigger = trigger || null;
+      payDate.value = "2026-12-10";
+      payTotal.value = String(PLAN.cuota);
+      payCapital.value = "552493";
+      payInterest.value = "96607";
+      payInsurance.value = String(PLAN.seguro);
+      payError.hidden = true;
+      checkSum();
+      if (typeof dlg.showModal === "function") { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
+      payCapital.focus();
+    }
+    function closePayment() {
+      if (typeof dlg.close === "function") { dlg.close(); } else { dlg.removeAttribute("open"); }
+      if (lastTrigger) lastTrigger.focus();
+    }
+
+    function formatDate(value) {
+      var parts = String(value || "").split("-");
+      if (parts.length !== 3) return "sin fecha";
+      var day = Number(parts[2]);
+      var month = Number(parts[1]) - 1;
+      return day + " " + (ABBR[month] || "") + " " + parts[0];
+    }
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      payError.hidden = true;
+      if (Number(payTotal.value) <= 0) {
+        payError.textContent = "El total del pago debe ser mayor que cero.";
+        payError.hidden = false;
+        payTotal.setAttribute("aria-invalid", "true");
+        payTotal.focus();
+        return;
+      }
+      if (!checkSum()) { payTotal.focus(); return; }
+
+      var v = values();
+      var tbody = document.getElementById("paymentHistory");
+      var row = document.createElement("tr");
+      row.innerHTML =
+        '<td>' + formatDate(payDate.value) + '</td>' +
+        '<td class="hist-muted">18</td>' +
+        '<td class="right amount">' + money(v.capital) + '</td>' +
+        '<td class="right amount">' + money(v.interest) + '</td>' +
+        '<td class="right amount">' + money(v.insurance) + '</td>' +
+        '<td class="right amount">' + money(v.total) + '</td>';
+      if (tbody.firstChild) { tbody.insertBefore(row, tbody.firstChild); } else { tbody.appendChild(row); }
+
+      var count = tbody.querySelectorAll("tr").length;
+      setText("historyCount", count + " pagos registrados · 1 por confirmar");
+      closePayment();
+      toast("Pago de " + money(v.total) + " registrado en el Crédito libre inversión. Queda por confirmar.");
+    });
+
+    document.getElementById("payButton").addEventListener("click", function () { openPayment(this); });
+    document.getElementById("emptyPay").addEventListener("click", function () { openPayment(this); });
+    document.getElementById("paymentCancel").addEventListener("click", closePayment);
+    document.getElementById("paymentClose").addEventListener("click", closePayment);
+    dlg.addEventListener("close", function () { if (lastTrigger) lastTrigger.focus(); });
+    dlg.addEventListener("click", function (e) {
+      if (e.target !== dlg) return;
+      var r = dlg.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closePayment();
+    });
+
+    /* ---------- estados y utilidades ---------- */
+    document.getElementById("errorRetry").addEventListener("click", function () {
+      toast("Reintentando la conexión con Bancolombia para cargar el historial de pagos.");
+    });
+    document.getElementById("toastClose").addEventListener("click", function () {
+      document.getElementById("toast").hidden = true;
+    });
+
+    var q = document.getElementById("q");
+    document.addEventListener("keydown", function (e) {
+      if ((e.metaKey || e.ctrlKey) && String(e.key).toLowerCase() === "k") {
+        e.preventDefault();
+        q.focus();
+      }
+    });
+    q.addEventListener("input", function () {
+      var term = q.value.trim().toLowerCase();
+      var hits = 0;
+      Array.prototype.forEach.call(document.querySelectorAll("#paymentHistory tr"), function (tr) {
+        var match = !term || tr.textContent.toLowerCase().indexOf(term) !== -1;
+        tr.hidden = !match;
+        if (match) hits++;
+      });
+      setText("historyCount", term
+        ? hits + " de " + document.querySelectorAll("#paymentHistory tr").length + " pagos coinciden"
+        : document.querySelectorAll("#paymentHistory tr").length + " pagos registrados");
+    });
+
+    /* ---------- tema ---------- */
+    function paintThemeButton() {
+      var btn = document.getElementById("themeBtn");
+      if (!btn) return;
+      btn.setAttribute("aria-label", root.getAttribute("data-theme") === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
+    }
+    document.getElementById("themeBtn").addEventListener("click", function () {
+      root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+      try { localStorage.setItem("financeos-theme", root.getAttribute("data-theme")); } catch (e) {}
+      paintThemeButton();
+    });
+    var stored;
+    try { stored = localStorage.getItem("financeos-theme"); } catch (e) {}
+    if (stored === "light" || stored === "dark") root.setAttribute("data-theme", stored);
+    paintThemeButton();
+
+    renderPage();
+  })();
+</script>
+</body>
+</html>

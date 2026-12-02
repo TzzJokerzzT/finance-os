@@ -1,0 +1,1135 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FinanceOS · Cuentas</title>
+<style>
+  :root {
+    --font-sans: ui-sans-serif, -apple-system, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --radius-card: 12px;
+    --radius-input: 8px;
+    --radius-pill: 999px;
+    --dur: 180ms;
+    --ease: cubic-bezier(.2,.6,.2,1);
+  }
+  html[data-theme="dark"] {
+    --app:#0B0F14; --sidebar:#101720; --surface-1:#151D27; --surface-2:#1B2633; --surface-3:#202C39;
+    --input-bg:#111A24; --text-1:#F1F5F9; --text-2:#94A3B8; --text-3:#64748B; --border:#293646; --border-strong:#3A4A5E;
+    --accent:#10B981; --accent-hover:#059669; --accent-active:#047857; --accent-subtle:#0E3A2E; --accent-on:#04231B;
+    --success:#10B981; --warning:#F59E0B; --danger:#EF4444; --info:#3B82F6;
+    --chart-1:#10B981; --chart-2:#3B82F6; --chart-3:#A78BFA; --chart-4:#F59E0B; --chart-5:#64748B; --chart-6:#22D3EE;
+    --grid:#1E2937; --shadow-pop:0 20px 44px -20px rgba(0,0,0,.75);
+  }
+  html[data-theme="light"] {
+    --app:#F5F7FA; --sidebar:#FFFFFF; --surface-1:#FFFFFF; --surface-2:#F1F5F9; --surface-3:#FFFFFF;
+    --input-bg:#F8FAFC; --text-1:#0F172A; --text-2:#475569; --text-3:#94A3B8; --border:#E2E8F0; --border-strong:#CBD5E1;
+    --accent:#10B981; --accent-hover:#059669; --accent-active:#047857; --accent-subtle:#D1FAE5; --accent-on:#FFFFFF;
+    --success:#10B981; --warning:#F59E0B; --danger:#EF4444; --info:#3B82F6;
+    --chart-1:#059669; --chart-2:#2563EB; --chart-3:#7C3AED; --chart-4:#B45309; --chart-5:#64748B; --chart-6:#0891B2;
+    --grid:#E8EDF3; --shadow-pop:0 20px 44px -24px rgba(15,23,42,.3);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--app); color: var(--text-1);
+    font-family: var(--font-sans); font-size: 14px; line-height: 1.57;
+    -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 1;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+  .shell { display: grid; grid-template-columns: 248px minmax(0,1fr); min-height: 900px; }
+
+  /* ---------------- sidebar ---------------- */
+  .sidebar {
+    background: var(--sidebar); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 18px 12px 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; }
+  .brand-name { font-size: 15px; font-weight: 600; letter-spacing: -.02em; }
+  .brand-name span { color: var(--text-3); font-weight: 500; }
+  .brand-ws { font-size: 11.5px; color: var(--text-3); margin-top: 1px; }
+
+  .nav { display: grid; gap: 1px; }
+  .nav-item {
+    position: relative; display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: var(--radius-input);
+    color: var(--text-2); text-decoration: none; font-size: 13.5px;
+    transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+  }
+  .nav-item svg { flex: none; opacity: .85; }
+  .nav-item:hover { background: var(--surface-1); color: var(--text-1); }
+  .nav-item[aria-current="page"] { background: var(--surface-2); color: var(--text-1); font-weight: 500; }
+  .nav-item[aria-current="page"]::before {
+    content: ""; position: absolute; left: -12px; top: 7px; bottom: 7px; width: 2px;
+    background: var(--accent); border-radius: 0 2px 2px 0;
+  }
+  .nav-item[aria-current="page"] svg { opacity: 1; color: var(--accent); }
+  .nav-sep { height: 1px; background: var(--border); margin: 12px 8px; }
+
+  .sidebar-foot { margin-top: auto; display: grid; gap: 2px; padding-top: 14px; }
+  .user {
+    display: flex; align-items: center; gap: 10px; padding: 8px 8px 4px; margin-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+  .avatar {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--surface-2);
+    border: 1px solid var(--border); display: grid; place-items: center;
+    font-size: 11px; font-weight: 600; color: var(--text-2); flex: none;
+  }
+  .user-name { font-size: 12.5px; line-height: 1.3; }
+  .user-sub { font-size: 11px; color: var(--text-3); }
+
+  /* ---------------- main ---------------- */
+  .main { display: flex; flex-direction: column; min-width: 0; }
+
+  .topbar {
+    height: 64px; flex: none; display: flex; align-items: center; gap: 16px;
+    padding: 0 28px; border-bottom: 1px solid var(--border); background: var(--app);
+  }
+  .page-title { font-size: 15px; font-weight: 600; letter-spacing: -.012em; }
+  .crumbs { font-size: 11.5px; color: var(--text-3); }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+  .search {
+    display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px;
+    background: var(--input-bg); border: 1px solid var(--border); border-radius: var(--radius-input);
+    color: var(--text-3); font-size: 12.5px; width: 224px;
+    transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  }
+  .search:hover { border-color: var(--border-strong); }
+  .search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 20%, transparent); }
+  .search input {
+    flex: 1; min-width: 0; border: 0; background: transparent; font: inherit;
+    font-size: 12.5px; color: var(--text-1); padding: 0;
+  }
+  .search input::placeholder { color: var(--text-3); }
+  .search input:focus { outline: none; }
+  .search kbd {
+    margin-left: auto; font: inherit; font-size: 10.5px; color: var(--text-3);
+    border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px;
+  }
+  .period {
+    appearance: none; height: 32px; padding: 0 26px 0 10px; font: inherit; font-size: 12.5px;
+    color: var(--text-1); background: var(--input-bg); border: 1px solid var(--border);
+    border-radius: var(--radius-input); cursor: pointer;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none' stroke='%2364748B' stroke-width='1.6'><path d='M4 6.5 8 10.5 12 6.5'/></svg>");
+    background-repeat: no-repeat; background-position: right 8px center;
+  }
+  .period:hover { border-color: var(--border-strong); }
+  .icon-btn {
+    position: relative; width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--radius-input);
+    background: transparent; border: 1px solid transparent; color: var(--text-2); cursor: pointer;
+    transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+  }
+  .icon-btn:hover { background: var(--surface-1); color: var(--text-1); }
+  .unread { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--warning); border: 1.5px solid var(--app); }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .content { padding: 28px 28px 32px; display: flex; flex-direction: column; gap: 24px; }
+
+  /* ---------------- buttons ---------------- */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 13px;
+    border-radius: var(--radius-input); border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text-1); font: inherit; font-size: 13px; font-weight: 500;
+    cursor: pointer; white-space: nowrap;
+    transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+  }
+  .btn:hover { border-color: var(--border-strong); background: var(--surface-3); }
+  .btn:active { background: var(--surface-1); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-on); }
+  .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn.primary:active { background: var(--accent-active); border-color: var(--accent-active); }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--text-2); }
+  .btn.ghost:hover { background: var(--surface-2); color: var(--text-1); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+
+  /* ---------------- page head ---------------- */
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+  .page-label { margin: 0 0 6px; font-size: 12.5px; color: var(--text-2); }
+  .page-value { margin: 0; font-size: 40px; line-height: 1.05; letter-spacing: -.034em; font-weight: 600; }
+  .page-sub { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 12.5px; color: var(--text-2); }
+  .page-side { display: flex; align-items: flex-end; gap: 18px; }
+  .page-meta { text-align: right; font-size: 11.5px; color: var(--text-3); line-height: 1.7; }
+  .page-meta strong { display: block; font-size: 12.5px; color: var(--text-2); font-weight: 500; }
+
+  /* ---------------- strip ---------------- */
+  .strip {
+    display: grid; grid-template-columns: repeat(4, minmax(0,1fr));
+    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    padding: 16px 0;
+  }
+  .strip-cell { padding: 0 18px; border-left: 1px solid var(--border); }
+  .strip-cell:first-child { padding-left: 0; border-left: 0; }
+  .strip-label { font-size: 11.5px; color: var(--text-3); display: block; margin-bottom: 5px; }
+  .strip-value { font-size: 17px; letter-spacing: -.014em; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .strip-value.pos { color: var(--success); }
+  .strip-note { font-size: 11px; color: var(--text-3); margin-top: 3px; }
+
+  /* ---------------- sections & panels ---------------- */
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .section-title { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+  .section-sub { font-size: 11.5px; color: var(--text-3); }
+
+  .panel {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-card);
+    padding: 18px 20px; min-width: 0;
+  }
+  .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .panel-title { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+  .panel-sub { font-size: 11.5px; color: var(--text-3); }
+  .link { color: var(--text-2); font-size: 12.5px; text-decoration: none; border-bottom: 1px solid var(--border-strong); padding-bottom: 1px; }
+  .link:hover { color: var(--text-1); border-color: var(--text-2); }
+
+  /* ---------------- account cards ---------------- */
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+  .acc-card {
+    display: grid; gap: 5px; width: 100%; text-align: left; padding: 16px 16px 14px;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-card);
+    color: var(--text-1); font: inherit; cursor: pointer;
+    transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+  }
+  .acc-card:hover { border-color: var(--border-strong); background: var(--surface-2); }
+  .acc-card[aria-pressed="true"] { border-color: var(--accent); }
+  .acc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .acc-inst { font-size: 12.5px; color: var(--text-2); }
+  .acc-mid { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; }
+  .acc-name { font-size: 14px; font-weight: 500; letter-spacing: -.01em; }
+  .acc-mask { font-size: 11.5px; color: var(--text-3); }
+  .acc-label { font-size: 11.5px; color: var(--text-3); margin-top: 10px; }
+  .acc-amt { font-size: 24px; line-height: 1.2; letter-spacing: -.022em; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .acc-cupo { font-size: 11px; color: var(--text-2); margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .acc-foot { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 11px; color: var(--text-3); }
+  .acc-foot .badge { margin-left: auto; font-size: 10px; padding: 1px 7px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); flex: none; }
+  .dot.idle { background: var(--text-3); }
+
+  .bar { height: 5px; border-radius: 99px; background: var(--surface-2); overflow: hidden; display: block; margin-top: 6px; }
+  .bar > i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+  .bar.warn > i { background: var(--warning); }
+  .bar.over > i { background: var(--danger); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500;
+    padding: 2px 8px; border-radius: var(--radius-pill); border: 1px solid var(--border);
+    color: var(--text-2); background: var(--surface-2); white-space: nowrap;
+  }
+  .badge.ok { color: var(--success); border-color: color-mix(in oklab, var(--success) 32%, transparent); background: color-mix(in oklab, var(--success) 10%, transparent); }
+  .badge.warn { color: var(--warning); border-color: color-mix(in oklab, var(--warning) 32%, transparent); background: color-mix(in oklab, var(--warning) 10%, transparent); }
+  .badge.pending { color: var(--info); border-color: color-mix(in oklab, var(--info) 32%, transparent); background: color-mix(in oklab, var(--info) 10%, transparent); }
+  .badge.danger { color: var(--danger); border-color: color-mix(in oklab, var(--danger) 32%, transparent); background: color-mix(in oklab, var(--danger) 10%, transparent); }
+
+  /* ---------------- table ---------------- */
+  .bottom { display: grid; grid-template-columns: minmax(0,1.62fr) minmax(0,1fr); gap: 24px; align-items: start; }
+  .rail-col { display: grid; gap: 24px; }
+  table.tx { width: 100%; border-collapse: collapse; }
+  table.tx th {
+    text-align: left; font-size: 11.5px; font-weight: 500; color: var(--text-3);
+    padding: 0 0 9px; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  table.tx td { padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+  table.tx tr:last-child td { border-bottom: 0; }
+  .right { text-align: right; }
+  .amount { font-variant-numeric: tabular-nums; }
+  .amount.neg { color: var(--text-1); }
+  .amount.pos { color: var(--success); }
+  .tx-main { display: flex; align-items: center; gap: 10px; }
+  .tx-icon {
+    width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; flex: none;
+    background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border);
+  }
+  .tx-icon.in { color: var(--success); border-color: color-mix(in oklab, var(--success) 28%, transparent); background: color-mix(in oklab, var(--success) 10%, transparent); }
+  .tx-name { font-size: 13px; }
+  .tx-sub { font-size: 11px; color: var(--text-3); }
+  .tx-date { font-size: 12.5px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* ---------------- detail rail ---------------- */
+  .detail-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .detail-name { font-size: 14.5px; font-weight: 600; letter-spacing: -.012em; }
+  .detail-meta { font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
+  dl.detail { margin: 14px 0 0; display: grid; gap: 0; }
+  dl.detail > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--border); }
+  dl.detail > div:first-child { border-top: 0; }
+  dl.detail dt { font-size: 12px; color: var(--text-3); margin: 0; }
+  dl.detail dd { margin: 0; font-size: 12.5px; color: var(--text-1); font-variant-numeric: tabular-nums; text-align: right; }
+  dl.detail dd.muted { color: var(--text-3); }
+  .detail-note { font-size: 11px; color: var(--text-3); margin: 12px 0 0; }
+  .detail-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .detail-actions .btn { flex: 1; justify-content: center; }
+
+  /* ---------------- states ---------------- */
+  .empty { display: grid; justify-items: center; text-align: center; gap: 6px; padding: 30px 12px 24px; }
+  .empty-icon {
+    width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text-3); margin-bottom: 4px;
+  }
+  .empty h3 { margin: 0; font-size: 13.5px; font-weight: 600; }
+  .empty p { margin: 0; font-size: 12.5px; color: var(--text-2); max-width: 34ch; }
+  .empty .btn { margin-top: 10px; }
+
+  .sync-block + .sync-block { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .sync-head { display: flex; align-items: center; gap: 8px; }
+  .sync-title { font-size: 12.5px; }
+  .sync-note { font-size: 11.5px; color: var(--text-2); margin: 8px 0 0; }
+  .sync-note.strong { color: var(--text-1); }
+  .skel-rows { display: grid; gap: 7px; margin-top: 10px; }
+  .skel { display: block; height: 9px; border-radius: 5px; background: var(--surface-2); }
+  .skel.w70 { width: 70%; } .skel.w45 { width: 45%; } .skel.w60 { width: 60%; }
+  .state-error { border: 1px solid color-mix(in oklab, var(--danger) 34%, transparent); background: color-mix(in oklab, var(--danger) 7%, transparent); border-radius: var(--radius-input); padding: 12px; }
+  .state-error .btn { margin-top: 10px; height: 30px; font-size: 12.5px; }
+
+  /* ---------------- dialog ---------------- */
+  dialog {
+    width: 560px; max-width: calc(100vw - 48px); padding: 0; border: 1px solid var(--border-strong);
+    border-radius: var(--radius-card); background: var(--surface-3); color: var(--text-1);
+    box-shadow: var(--shadow-pop);
+  }
+  dialog::backdrop { background: rgba(3,7,12,.62); }
+  .dlg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 0; }
+  .dlg-head h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.014em; }
+  .dlg-sub { margin: 4px 20px 0; font-size: 12px; color: var(--text-3); }
+  .dlg-body { padding: 16px 20px 0; display: grid; gap: 12px; }
+  .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+  .field { display: grid; gap: 5px; }
+  .field > span { font-size: 11.5px; color: var(--text-2); }
+  .field input, .field select {
+    height: 34px; padding: 0 10px; font: inherit; font-size: 13px; color: var(--text-1);
+    background: var(--input-bg); border: 1px solid var(--border); border-radius: var(--radius-input);
+    transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  }
+  .field select { appearance: none; padding-right: 26px; cursor: pointer;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none' stroke='%2364748B' stroke-width='1.6'><path d='M4 6.5 8 10.5 12 6.5'/></svg>");
+    background-repeat: no-repeat; background-position: right 8px center;
+  }
+  .field input:hover, .field select:hover { border-color: var(--border-strong); }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent); }
+  .field input[aria-invalid="true"], .field select[aria-invalid="true"] { border-color: var(--danger); }
+  .hint { margin: 0; font-size: 11.5px; color: var(--text-3); line-height: 1.65; }
+  .error-text { margin: 0; font-size: 12px; color: var(--danger); }
+  .dlg-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 20px 18px; border-top: 1px solid var(--border); margin-top: 16px; }
+
+  /* ---------------- toast ---------------- */
+  .toast {
+    position: fixed; right: 28px; bottom: 24px; z-index: 40;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 14px; font-size: 12.5px;
+    background: var(--surface-3); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-input); box-shadow: var(--shadow-pop);
+  }
+  .toast[hidden] { display: none; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition-duration: .001ms !important; animation-duration: .001ms !important; } }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <aside class="sidebar" aria-label="Navegación principal">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 32 32" role="img" aria-label="FinanceOS">
+        <rect width="32" height="32" rx="9" fill="#10B981"/>
+        <rect x="8.5" y="9" width="5" height="14" rx="1.6" fill="#04231B"/>
+        <rect x="18" y="9" width="5" height="8.5" rx="1.6" fill="#04231B" opacity=".55"/>
+      </svg>
+      <div>
+        <div class="brand-name">Finance<span>OS</span></div>
+        <div class="brand-ws">Finanzas personales</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <a class="nav-item" href="#panel">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1.4"/><rect x="9" y="2" width="5" height="3.4" rx="1.4"/><rect x="2" y="9" width="5" height="5" rx="1.4"/><rect x="9" y="7.4" width="5" height="6.6" rx="1.4"/></svg>
+        Panel
+      </a>
+      <a class="nav-item" href="#cuentas" aria-current="page">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="12" height="9" rx="2"/><path d="M2 7h12"/></svg>
+        Cuentas
+      </a>
+      <a class="nav-item" href="#movimientos">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5h9M8 2l3 3-3 3"/><path d="M14 11H5M8 8l-3 3 3 3"/></svg>
+        Movimientos
+      </a>
+      <a class="nav-item" href="#presupuestos">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 4v4l3 1.6"/></svg>
+        Presupuestos
+      </a>
+      <a class="nav-item" href="#deudas">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3h6.5a3.5 3.5 0 0 1 0 7H3"/><path d="M3 3v10"/><path d="M5.5 6.5h5"/></svg>
+        Deudas y créditos
+      </a>
+      <a class="nav-item" href="#metas">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2.6"/></svg>
+        Metas de ahorro
+      </a>
+      <a class="nav-item" href="#analitica">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13V8M6.5 13V4M11 13V6.5M14 13V2.5"/></svg>
+        Analítica
+      </a>
+      <a class="nav-item" href="#consultas">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 3.5h11v7h-5l-3 2.5v-2.5h-3z"/></svg>
+        Consultas
+      </a>
+      <a class="nav-item" href="#reportes">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h6l3 3v9H4z"/><path d="M10 2v3h3"/><path d="M6.5 9h4"/></svg>
+        Reportes
+      </a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="nav-sep" role="presentation"></div>
+      <a class="nav-item" href="#ajustes">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"/></svg>
+        Ajustes
+      </a>
+      <div class="user">
+        <span class="avatar" aria-hidden="true">AR</span>
+        <div>
+          <div class="user-name">Alejandra Ríos</div>
+          <div class="user-sub">Propietaria</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <div class="page-title">Cuentas</div>
+        <div class="crumbs">6 cuentas · noviembre 2026</div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="search" role="search">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.4 10.4 14 14"/></svg>
+          <label for="q" class="sr-only">Buscar cuentas</label>
+          <input id="q" type="search" placeholder="Buscar cuentas" autocomplete="off" />
+          <kbd>⌘K</kbd>
+        </div>
+
+        <label class="sr-only" for="period">Periodo</label>
+        <select class="period" id="period">
+          <option value="month" selected>Noviembre 2026</option>
+          <option value="prev">Octubre 2026</option>
+          <option value="year">Este año</option>
+        </select>
+
+        <button class="icon-btn" type="button" aria-label="Notificaciones">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 6.8a4 4 0 0 1 8 0v3l1.2 2H2.8L4 9.8z"/><path d="M6.4 12.4a1.7 1.7 0 0 0 3.2 0"/></svg>
+          <span class="unread" aria-hidden="true"></span>
+        </button>
+
+        <button class="icon-btn" type="button" id="themeBtn" aria-label="Cambiar tema">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M13 9.4A5.6 5.6 0 0 1 6.6 3a5.6 5.6 0 1 0 6.4 6.4z"/></svg>
+        </button>
+
+        <button class="icon-btn" type="button" aria-label="Cuenta de Alejandra Ríos">
+          <span class="avatar" aria-hidden="true">AR</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <section class="page-head" aria-labelledby="pageLabel">
+        <div>
+          <p class="page-label" id="pageLabel">Total disponible</p>
+          <p class="page-value num" id="availableTotal">$12.480.000</p>
+          <p class="page-sub">4 cuentas líquidas · el fondo de meta se cuenta aparte</p>
+        </div>
+        <div class="page-side">
+          <p class="page-meta"><strong>Actualizado hoy 08:14</strong>Moneda base · COP</p>
+          <button class="btn primary" type="button" id="newAccountBtn">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 3.4v9.2M3.4 8h9.2"/></svg>
+            Nueva cuenta
+          </button>
+        </div>
+      </section>
+
+      <section class="strip" aria-label="Resumen de cuentas">
+        <div class="strip-cell">
+          <span class="strip-label">Líquido disponible</span>
+          <div class="strip-value" id="stripLiquid">$12.480.000</div>
+          <div class="strip-note" id="stripLiquidNote">4 cuentas de uso diario</div>
+        </div>
+        <div class="strip-cell">
+          <span class="strip-label">Tarjetas de crédito</span>
+          <div class="strip-value" id="stripCards">−$2.410.000</div>
+          <div class="strip-note" id="stripCardsNote">Cupo total $6.000.000</div>
+        </div>
+        <div class="strip-cell">
+          <span class="strip-label">Fondos de meta</span>
+          <div class="strip-value" id="stripFunds">$8.400.000</div>
+          <div class="strip-note" id="stripFundsNote">1 fondo de meta activo</div>
+        </div>
+        <div class="strip-cell">
+          <span class="strip-label">Saldo total en cuentas</span>
+          <div class="strip-value" id="stripTotal">$20.880.000</div>
+          <div class="strip-note" id="stripTotalNote">6 cuentas · sin descontar la tarjeta</div>
+        </div>
+      </section>
+
+      <section aria-labelledby="cardsTitle">
+        <div class="section-head">
+          <h2 class="section-title" id="cardsTitle">Cuentas</h2>
+          <span class="section-sub" id="cardsSub">Selecciona una cuenta para ver su historial</span>
+        </div>
+        <div class="cards" id="cards"></div>
+      </section>
+
+      <section class="bottom" aria-label="Historial y detalle de la cuenta">
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Historial de la cuenta</h2>
+              <span class="panel-sub" id="historySub">Bancolombia · Ahorros 4821 · noviembre 2026</span>
+            </div>
+            <a class="link" href="#movimientos">Ver en Movimientos</a>
+          </div>
+
+          <div id="historyWrap">
+            <table class="tx">
+              <caption class="sr-only">Movimientos de la cuenta seleccionada en noviembre de 2026</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Fecha</th>
+                  <th scope="col">Descripción</th>
+                  <th scope="col">Categoría</th>
+                  <th scope="col" class="right">Monto</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody"></tbody>
+            </table>
+          </div>
+
+          <div id="historyEmpty" hidden>
+            <div class="empty">
+              <span class="empty-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3.5" width="12" height="9" rx="1.8"/><path d="M2 6.5h12"/></svg>
+              </span>
+              <h3>Sin movimientos en noviembre</h3>
+              <p>La cuenta no registra entradas ni salidas este mes. Si el saldo real cambia, ajústalo para dejarla conciliada.</p>
+              <button class="btn" type="button" id="emptyAdjustBtn">Ajustar saldo</button>
+            </div>
+          </div>
+        </article>
+
+        <div class="rail-col">
+          <article class="panel" aria-labelledby="detailTitle">
+            <div class="detail-head">
+              <h2 class="panel-title" id="detailTitle">Detalle de la cuenta</h2>
+              <span class="badge ok" id="detailState">Conciliada</span>
+            </div>
+            <div id="detailBody"></div>
+          </article>
+
+          <article class="panel" aria-labelledby="syncTitle">
+            <div class="panel-head">
+              <h2 class="panel-title" id="syncTitle">Sincronización bancaria</h2>
+              <span class="panel-sub">Hoy 08:14</span>
+            </div>
+
+            <div class="sync-block">
+              <div class="sync-head">
+                <span class="badge pending">En curso</span>
+                <span class="sync-title">Nequi · Billetera</span>
+              </div>
+              <div class="skel-rows" aria-hidden="true">
+                <span class="skel w70"></span>
+                <span class="skel w45"></span>
+                <span class="skel w60"></span>
+              </div>
+              <p class="sync-note">Leyendo los movimientos desde el 1 de noviembre. Los saldos siguen mostrando el último dato confirmado.</p>
+            </div>
+
+            <div class="sync-block">
+              <div id="syncErrorBlock">
+                <div class="sync-head">
+                  <span class="badge danger">Error</span>
+                  <span class="sync-title">Davivienda · Ahorros</span>
+                </div>
+                <div class="state-error" style="margin-top:10px">
+                  <p class="sync-note strong" style="margin:0">El banco respondió con el código 502 a las 21:40 del 27 de noviembre.</p>
+                  <p class="sync-note" style="margin-top:6px">El saldo que ves es el último confirmado y ningún movimiento fue modificado. Reintenta cuando quieras; el proceso es idempotente.</p>
+                  <button class="btn" type="button" id="syncRetry">Reintentar</button>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<dialog id="accountDialog" aria-labelledby="dlgTitle" aria-describedby="dlgSub">
+  <form id="accountForm" novalidate>
+    <div class="dlg-head">
+      <div>
+        <h2 id="dlgTitle">Nueva cuenta</h2>
+        <p class="dlg-sub" id="dlgSub">Registra una cuenta para seguir su saldo dentro del workspace.</p>
+      </div>
+      <button class="icon-btn" type="button" id="dlgClose" aria-label="Cerrar el diálogo">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+      </button>
+    </div>
+
+    <div class="dlg-body">
+      <div class="field-grid">
+        <label class="field">
+          <span>Nombre de la cuenta</span>
+          <input id="fName" type="text" autocomplete="off" placeholder="Ahorros 4821" />
+        </label>
+        <label class="field">
+          <span>Institución</span>
+          <select id="fInst">
+            <option value="Bancolombia">Bancolombia</option>
+            <option value="Davivienda">Davivienda</option>
+            <option value="Nequi">Nequi</option>
+            <option value="Efectivo">Efectivo</option>
+            <option value="Visa Bogotá">Visa Bogotá</option>
+            <option value="Fondo viaje">Fondo viaje</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Tipo</span>
+          <select id="fTipo">
+            <option value="ahorro">Ahorro</option>
+            <option value="billetera">Billetera</option>
+            <option value="efectivo">Efectivo</option>
+            <option value="tarjeta">Tarjeta de crédito</option>
+            <option value="fondo">Fondo</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Moneda</span>
+          <select id="fMoneda">
+            <option value="COP">COP · peso colombiano</option>
+            <option value="USD">USD · dólar</option>
+            <option value="EUR">EUR · euro</option>
+          </select>
+        </label>
+        <label class="field">
+          <span id="fSaldoLabel">Saldo inicial</span>
+          <input id="fSaldo" type="text" inputmode="decimal" autocomplete="off" placeholder="0" />
+        </label>
+        <label class="field">
+          <span>Fecha de apertura</span>
+          <input id="fFecha" type="date" min="1990-01-01" max="2026-11-28" value="2026-11-28" />
+        </label>
+      </div>
+
+      <p class="hint" id="fHelp">
+        Nombre e institución son obligatorios. El saldo acepta números con o sin separadores de miles y el signo menos (−) para deudas, dentro del rango −999.999.999 a 999.999.999. La fecha de apertura no puede ser posterior al 28 de noviembre de 2026 ni anterior a 1990. Se guarda en la moneda de la cuenta, sin conversión.
+      </p>
+      <p class="error-text" id="accError" role="alert" hidden></p>
+    </div>
+
+    <div class="dlg-foot">
+      <button class="btn ghost" type="button" id="dlgCancel">Cancelar</button>
+      <button class="btn primary" type="submit" id="dlgSubmit">Crear cuenta</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+  (function () {
+    "use strict";
+
+    var root = document.documentElement;
+    var TODAY = "2026-11-28";
+    var MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+    var TIPOS = {
+      ahorro: { label: "Ahorro", kind: "Cuenta de ahorros", liquid: true },
+      billetera: { label: "Billetera", kind: "Billetera móvil", liquid: true },
+      efectivo: { label: "Efectivo", kind: "Caja en efectivo", liquid: true },
+      tarjeta: { label: "Tarjeta de crédito", kind: "Tarjeta de crédito", liquid: false },
+      fondo: { label: "Fondo", kind: "Fondo de meta", liquid: false }
+    };
+
+    /* Datos compartidos del brief: saldos y movimientos de noviembre de 2026. */
+    var ACCOUNTS = [
+      {
+        id: "bancolombia", inst: "Bancolombia", name: "Ahorros 4821", tipo: "ahorro", mask: "•••• 4821",
+        moneda: "COP", apertura: "12 mar 2019", estado: "Conciliada", saldo: 8940000, updated: "hoy 08:14", rows: [
+          { d: "2026-11-28", desc: "Nómina noviembre", cat: "Salario", amt: 7450000 },
+          { d: "2026-11-27", desc: "Arriendo apartamento", cat: "Vivienda", amt: -1850000 },
+          { d: "2026-11-25", desc: "Retiro cajero · Avenida Chile", cat: "Transferencia", amt: -300000 },
+          { d: "2026-11-20", desc: "Cuota crédito libre inversión", cat: "Obligaciones financieras", amt: -684000 },
+          { d: "2026-11-18", desc: "Freelance · diseño de marca", cat: "Freelance", amt: 1860000 }
+        ]
+      },
+      {
+        id: "davivienda", inst: "Davivienda", name: "Ahorros", tipo: "ahorro", mask: "",
+        moneda: "COP", apertura: "04 sep 2020", estado: "Conciliada", saldo: 2180000, updated: "hoy 08:12", rows: [
+          { d: "2026-11-26", desc: "Aporte meta · Viaje a Japón", cat: "Transferencia", amt: -1200000 },
+          { d: "2026-11-24", desc: "Enel energía", cat: "Servicios", amt: -186300 },
+          { d: "2026-11-16", desc: "Recarga desde Nequi", cat: "Transferencia", amt: 150000 },
+          { d: "2026-11-13", desc: "Claro internet hogar", cat: "Servicios", amt: -129900 },
+          { d: "2026-11-01", desc: "Aporte de nómina", cat: "Transferencia", amt: 1000000 }
+        ]
+      },
+      {
+        id: "nequi", inst: "Nequi", name: "Billetera", tipo: "billetera", mask: "",
+        moneda: "COP", apertura: "04 feb 2021", estado: "Conciliada", saldo: 620000, updated: "hace 22 min", rows: [
+          { d: "2026-11-25", desc: "Uber · aeropuerto", cat: "Transporte", amt: -18900 },
+          { d: "2026-11-21", desc: "Pago a Visa Bogotá", cat: "Transferencia", amt: -100000 },
+          { d: "2026-11-10", desc: "Recarga TransMilenio", cat: "Transporte", amt: -28700 },
+          { d: "2026-11-05", desc: "Olímpica", cat: "Alimentación", amt: -121300 },
+          { d: "2026-11-01", desc: "Recarga desde Bancolombia", cat: "Transferencia", amt: 300000 }
+        ]
+      },
+      {
+        id: "efectivo", inst: "Efectivo", name: "Caja", tipo: "efectivo", mask: "",
+        moneda: "COP", apertura: "01 ene 2024", estado: "Conciliada", saldo: 740000, updated: "ayer 19:20", rows: []
+      },
+      {
+        id: "visa", inst: "Visa Bogotá", name: "Tarjeta 7712", tipo: "tarjeta", mask: "•••• 7712",
+        moneda: "COP", apertura: "18 jun 2023", estado: "Conciliada", saldo: -2410000, cupo: 6000000, updated: "hoy 07:58", rows: [
+          { d: "2026-11-23", desc: "Rappi", cat: "Alimentación", amt: -64700 },
+          { d: "2026-11-22", desc: "Gimnasio Bodytech", cat: "Ocio", amt: -149000 },
+          { d: "2026-11-21", desc: "Éxito Chapinero", cat: "Alimentación", amt: -213400 },
+          { d: "2026-11-09", desc: "Curso de inglés", cat: "Educación", amt: -420000 },
+          { d: "2026-11-09", desc: "Pago desde Bancolombia", cat: "Transferencia", amt: 500000 }
+        ]
+      },
+      {
+        id: "fondo", inst: "Fondo viaje", name: "Viaje a Japón", tipo: "fondo", mask: "",
+        moneda: "COP", apertura: "02 feb 2026", estado: "Conciliada", saldo: 8400000, updated: "hoy 06:30", rows: [
+          { d: "2026-11-26", desc: "Aporte meta · Viaje a Japón", cat: "Transferencia", amt: 1200000 },
+          { d: "2026-11-24", desc: "Aporte extra · Viaje a Japón", cat: "Transferencia", amt: 300000 },
+          { d: "2026-11-12", desc: "Aporte mensual programado", cat: "Transferencia", amt: 1100000 }
+        ]
+      }
+    ];
+
+    var selectedId = "bancolombia";
+    var dialogMode = "new";
+    var editingId = null;
+
+    /* ---------- formato ---------- */
+    function group(n) {
+      var s = String(Math.abs(Math.round(n)));
+      var out = "";
+      for (var i = 0; i < s.length; i++) {
+        out += s.charAt(i);
+        var rem = s.length - 1 - i;
+        if (rem > 0 && rem % 3 === 0) out += ".";
+      }
+      return out;
+    }
+    function money(n) { return (n < 0 ? "\u2212" : "") + "$" + group(n); }
+    function moneySigned(n) { return (n < 0 ? "\u2212" : "+") + "$" + group(n); }
+    function dayLabel(iso) {
+      var p = String(iso).split("-");
+      return Number(p[2]) + " " + MONTHS[Number(p[1]) - 1];
+    }
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    /* ---------- cálculos ---------- */
+    function findAccount(id) {
+      for (var i = 0; i < ACCOUNTS.length; i++) if (ACCOUNTS[i].id === id) return ACCOUNTS[i];
+      return ACCOUNTS[0];
+    }
+    function rowsSum(a) {
+      return a.rows.reduce(function (t, r) { return t + r.amt; }, 0);
+    }
+    function initialOf(a) { return a.saldo - rowsSum(a); }
+    function isLiquid(a) { return TIPOS[a.tipo].liquid; }
+    function sumBy(pred) {
+      return ACCOUNTS.reduce(function (t, a) { return pred(a) ? t + a.saldo : t; }, 0);
+    }
+    function kindLabel(a) { return TIPOS[a.tipo].kind; }
+    function maskLabel(a) { return a.mask ? a.mask : kindLabel(a); }
+
+    /* ---------- render ---------- */
+    function cardHTML(a) {
+      var sel = a.id === selectedId;
+      var cupo = "";
+      if (a.cupo) {
+        var pct = Math.round((Math.abs(a.saldo) / a.cupo) * 100);
+        cupo = '<span class="acc-cupo">Cupo ' + money(a.cupo) + " · usado " + pct + " %</span>" +
+          '<span class="bar' + (pct >= 90 ? " over" : (pct >= 70 ? " warn" : "")) + '" aria-hidden="true"><i style="width:' + Math.min(pct, 100) + '%"></i></span>';
+      }
+      return '<button class="acc-card" type="button" data-id="' + a.id + '" aria-pressed="' + (sel ? "true" : "false") + '">' +
+        '<span class="acc-top"><span class="acc-inst">' + esc(a.inst) + '</span><span class="badge">' + TIPOS[a.tipo].label + '</span></span>' +
+        '<span class="acc-mid"><span class="acc-name">' + esc(a.name) + '</span><span class="acc-mask">' + esc(maskLabel(a)) + '</span></span>' +
+        '<span class="acc-label">Saldo calculado</span>' +
+        '<span class="acc-amt">' + money(a.saldo) + '</span>' +
+        cupo +
+        '<span class="acc-foot"><span class="dot' + (a.rows.length ? "" : " idle") + '" aria-hidden="true"></span>actualizado ' + esc(a.updated) +
+        (sel ? '<span class="badge">Seleccionada</span>' : "") +
+        '</span>' +
+        '</button>';
+    }
+
+    function renderCards() {
+      var host = document.getElementById("cards");
+      host.innerHTML = ACCOUNTS.map(cardHTML).join("");
+      document.getElementById("cardsSub").textContent = ACCOUNTS.length + " cuentas · " +
+        ACCOUNTS.filter(isLiquid).length + " líquidas · selecciona una para ver su historial";
+    }
+
+    function renderStrip() {
+      var liquid = sumBy(isLiquid);
+      var funds = sumBy(function (a) { return a.tipo === "fondo"; });
+      var cards = sumBy(function (a) { return a.tipo === "tarjeta"; });
+      var cupo = ACCOUNTS.reduce(function (t, a) { return t + (a.cupo || 0); }, 0);
+      var liquidCount = ACCOUNTS.filter(isLiquid).length;
+      var fundCount = ACCOUNTS.filter(function (a) { return a.tipo === "fondo"; }).length;
+      var cardCount = ACCOUNTS.filter(function (a) { return a.tipo === "tarjeta"; }).length;
+
+      document.getElementById("availableTotal").textContent = money(liquid);
+      document.getElementById("stripLiquid").textContent = money(liquid);
+      document.getElementById("stripLiquidNote").textContent = liquidCount + " cuentas de uso diario";
+      document.getElementById("stripCards").textContent = money(cards);
+      document.getElementById("stripCardsNote").textContent = "Cupo total " + money(cupo) + (cardCount > 1 ? " · " + cardCount + " tarjetas" : "");
+      document.getElementById("stripFunds").textContent = money(funds);
+      document.getElementById("stripFundsNote").textContent = fundCount + (fundCount === 1 ? " fondo de meta activo" : " fondos de meta activos");
+      document.getElementById("stripTotal").textContent = money(liquid + funds);
+      document.getElementById("stripTotalNote").textContent = ACCOUNTS.length + " cuentas · sin descontar la tarjeta";
+      document.querySelector(".crumbs").textContent = ACCOUNTS.length + " cuentas · noviembre 2026";
+    }
+
+    function renderHistory() {
+      var a = findAccount(selectedId);
+      var sorted = a.rows.slice().sort(function (x, y) { return x.d < y.d ? 1 : (x.d > y.d ? -1 : 0); });
+      var body = document.getElementById("historyBody");
+      var wrap = document.getElementById("historyWrap");
+      var empty = document.getElementById("historyEmpty");
+
+      document.getElementById("historySub").textContent =
+        a.inst + " · " + a.name + " · " + (sorted.length ? sorted.length + " movimientos en noviembre" : "sin movimientos en noviembre");
+
+      body.innerHTML = sorted.map(function (r) {
+        var pos = r.amt > 0;
+        var icon = pos
+          ? '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 12V4M4.6 7.4 8 4l3.4 3.4"/></svg>'
+          : '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 4v8M4.6 8.6 8 12l3.4-3.4"/></svg>';
+        return "<tr>" +
+          '<td class="tx-date">' + dayLabel(r.d) + "</td>" +
+          '<td><div class="tx-main"><span class="tx-icon' + (pos ? " in" : "") + '" aria-hidden="true">' + icon + "</span>" +
+          '<div><div class="tx-name">' + esc(r.desc) + "</div>" +
+          '<div class="tx-sub">' + esc(a.inst) + " · " + esc(a.name) + "</div></div></div></td>" +
+          '<td><span class="badge">' + esc(r.cat) + "</span></td>" +
+          '<td class="right amount ' + (pos ? "pos" : "neg") + '">' + moneySigned(r.amt) + "</td>" +
+          "</tr>";
+      }).join("");
+
+      var hasRows = sorted.length > 0;
+      wrap.hidden = !hasRows;
+      empty.hidden = hasRows;
+    }
+
+    function renderDetail() {
+      var a = findAccount(selectedId);
+      var initial = initialOf(a);
+      var actual = initial + rowsSum(a);
+      var estadoBadge = a.estado === "Conciliada" ? "badge ok" : "badge pending";
+      document.getElementById("detailState").className = estadoBadge;
+      document.getElementById("detailState").textContent = a.estado;
+
+      var cupoRow = a.cupo
+        ? '<div><dt>Cupo aprobado</dt><dd>' + money(a.cupo) + "</dd></div>" +
+          '<div><dt>Cupo disponible</dt><dd>' + money(a.cupo - Math.abs(a.saldo)) + "</dd></div>"
+        : "";
+
+      document.getElementById("detailBody").innerHTML =
+        '<div class="detail-name">' + esc(a.inst) + " · " + esc(a.name) + "</div>" +
+        '<div class="detail-meta">' + kindLabel(a) + " · " + esc(a.moneda) + "</div>" +
+        '<dl class="detail">' +
+        "<div><dt>Número</dt><dd" + (a.mask ? "" : ' class="muted"') + ">" + esc(a.mask ? a.mask : "sin registrar") + "</dd></div>" +
+        "<div><dt>Saldo inicial · 1 nov</dt><dd>" + money(initial) + "</dd></div>" +
+        "<div><dt>Saldo calculado · hoy</dt><dd>" + money(actual) + "</dd></div>" +
+        "<div><dt>Movimientos de noviembre</dt><dd>" + a.rows.length + "</dd></div>" +
+        "<div><dt>Fecha de apertura</dt><dd>" + esc(a.apertura) + "</dd></div>" +
+        "<div><dt>Moneda</dt><dd>" + esc(a.moneda) + "</dd></div>" +
+        "<div><dt>Estado</dt><dd>" + esc(a.estado) + "</dd></div>" +
+        cupoRow +
+        "</dl>" +
+        '<p class="detail-note">Última actualización: ' + esc(a.updated) + " · sincronización bancaria. El saldo se calcula sumando los movimientos al saldo inicial.</p>" +
+        '<div class="detail-actions">' +
+        '<button class="btn" type="button" data-action="edit">Editar</button>' +
+        '<button class="btn" type="button" data-action="adjust">Ajustar saldo</button>' +
+        "</div>";
+    }
+
+    function render() {
+      renderCards();
+      renderStrip();
+      renderHistory();
+      renderDetail();
+    }
+
+    /* ---------- toast ---------- */
+    var toastTimer = null;
+    function showToast(msg) {
+      var el = document.getElementById("toast");
+      el.textContent = msg;
+      el.hidden = false;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.hidden = true; }, 3600);
+    }
+
+    /* ---------- selección ---------- */
+    document.getElementById("cards").addEventListener("click", function (e) {
+      var card = e.target.closest ? e.target.closest(".acc-card") : null;
+      if (!card) return;
+      selectedId = card.getAttribute("data-id");
+      render();
+    });
+
+    document.getElementById("detailBody").addEventListener("click", function (e) {
+      var btn = e.target.closest ? e.target.closest("[data-action]") : null;
+      if (!btn) return;
+      openAccountDialog(btn.getAttribute("data-action") === "edit" ? "edit" : "adjust", selectedId);
+    });
+
+    document.getElementById("emptyAdjustBtn").addEventListener("click", function () {
+      openAccountDialog("adjust", selectedId);
+    });
+
+    /* ---------- diálogo ---------- */
+    var dlg = document.getElementById("accountDialog");
+    var form = document.getElementById("accountForm");
+    var fName = document.getElementById("fName");
+    var fInst = document.getElementById("fInst");
+    var fTipo = document.getElementById("fTipo");
+    var fMoneda = document.getElementById("fMoneda");
+    var fSaldo = document.getElementById("fSaldo");
+    var fFecha = document.getElementById("fFecha");
+    var fSaldoLabel = document.getElementById("fSaldoLabel");
+    var fHelp = document.getElementById("fHelp");
+    var accError = document.getElementById("accError");
+    var dlgTitle = document.getElementById("dlgTitle");
+    var dlgSub = document.getElementById("dlgSub");
+    var dlgSubmit = document.getElementById("dlgSubmit");
+
+    var HELP_NEW = "Nombre e institución son obligatorios. El saldo acepta números con o sin separadores de miles y el signo menos (−) para deudas, dentro del rango −999.999.999 a 999.999.999. La fecha de apertura no puede ser posterior al 28 de noviembre de 2026 ni anterior a 1990. Se guarda en la moneda de la cuenta, sin conversión.";
+    var HELP_EDIT = "Cambiar el saldo actual aquí deja la cuenta en el valor que escribas y conserva el historial de movimientos. Nombre e institución son obligatorios; la fecha de apertura no puede ser posterior al 28 de noviembre de 2026.";
+    var HELP_ADJUST = "El ajuste fija el saldo actual de la cuenta, por ejemplo después de contar el efectivo. Escribe el valor real con signo menos (−) si es una deuda; el historial no se modifica y el cambio queda registrado como ajuste.";
+
+    function clearErrors() {
+      accError.hidden = true;
+      accError.textContent = "";
+      [fName, fInst, fTipo, fMoneda, fSaldo, fFecha].forEach(function (el) {
+        el.removeAttribute("aria-invalid");
+      });
+    }
+
+    function openAccountDialog(mode, id) {
+      dialogMode = mode;
+      editingId = id || null;
+      clearErrors();
+      var a = editingId ? findAccount(editingId) : null;
+
+      if (mode === "new") {
+        dlgTitle.textContent = "Nueva cuenta";
+        dlgSub.textContent = "Registra una cuenta para seguir su saldo dentro del workspace.";
+        dlgSubmit.textContent = "Crear cuenta";
+        fSaldoLabel.textContent = "Saldo inicial";
+        fHelp.textContent = HELP_NEW;
+        fName.value = "";
+        fInst.value = "Bancolombia";
+        fTipo.value = "ahorro";
+        fMoneda.value = "COP";
+        fSaldo.value = "0";
+        fFecha.value = TODAY;
+      } else if (mode === "edit") {
+        dlgTitle.textContent = "Editar cuenta";
+        dlgSub.textContent = a.inst + " · " + a.name;
+        dlgSubmit.textContent = "Guardar cambios";
+        fSaldoLabel.textContent = "Saldo actual";
+        fHelp.textContent = HELP_EDIT;
+        fName.value = a.name;
+        fInst.value = a.inst;
+        fTipo.value = a.tipo;
+        fMoneda.value = a.moneda;
+        fSaldo.value = String(a.saldo).replace(".", "");
+        fFecha.value = TODAY;
+      } else {
+        dlgTitle.textContent = "Ajustar saldo";
+        dlgSub.textContent = a.inst + " · " + a.name;
+        dlgSubmit.textContent = "Guardar ajuste";
+        fSaldoLabel.textContent = "Saldo real";
+        fHelp.textContent = HELP_ADJUST;
+        fName.value = a.name;
+        fInst.value = a.inst;
+        fTipo.value = a.tipo;
+        fMoneda.value = a.moneda;
+        fSaldo.value = String(a.saldo).replace(".", "");
+        fFecha.value = TODAY;
+      }
+
+      dlg.showModal();
+      if (mode === "new") fName.focus(); else fSaldo.focus();
+      fSaldo.select();
+    }
+
+    function parseAmount(raw) {
+      var cleaned = String(raw).replace(/[\s.]/g, "").replace(/\u2212/g, "-").replace(/,/g, ".");
+      if (!/^-?\d+(\.\d+)?$/.test(cleaned)) return null;
+      var n = Number(cleaned);
+      if (!isFinite(n)) return null;
+      return Math.round(n);
+    }
+
+    function setError(fields, messages) {
+      fields.forEach(function (el) { el.setAttribute("aria-invalid", "true"); });
+      accError.textContent = messages.join(" ");
+      accError.hidden = false;
+      if (fields.length) fields[0].focus();
+    }
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      clearErrors();
+
+      var problems = [];
+      var messages = [];
+      var name = fName.value.trim();
+      var amount = parseAmount(fSaldo.value);
+      var fecha = fFecha.value;
+
+      if (!name) {
+        problems.push(fName);
+        messages.push("Escribe el nombre de la cuenta.");
+      }
+      if (!fInst.value) {
+        problems.push(fInst);
+        messages.push("Elige una institución.");
+      }
+      if (amount === null) {
+        problems.push(fSaldo);
+        messages.push("El saldo debe ser un número, por ejemplo 1500000 o 1.500.000.");
+      } else if (Math.abs(amount) > 999999999) {
+        problems.push(fSaldo);
+        messages.push("El saldo debe estar entre −999.999.999 y 999.999.999.");
+      }
+      if (!fecha) {
+        problems.push(fFecha);
+        messages.push("Indica la fecha de apertura.");
+      } else if (fecha > TODAY) {
+        problems.push(fFecha);
+        messages.push("La fecha de apertura no puede ser futura.");
+      } else if (fecha < "1990-01-01") {
+        problems.push(fFecha);
+        messages.push("La fecha de apertura no puede ser anterior a 1990.");
+      }
+
+      if (problems.length) {
+        setError(problems, messages);
+        return;
+      }
+
+      if (dialogMode === "new") {
+        var acc = {
+          id: "acc-" + Date.now(),
+          inst: fInst.value,
+          name: name,
+          tipo: fTipo.value,
+          mask: "",
+          moneda: fMoneda.value,
+          apertura: dayLabel(fecha) + " " + fecha.split("-")[0],
+          estado: "Conciliada",
+          saldo: amount,
+          updated: "ahora",
+          rows: []
+        };
+        ACCOUNTS.unshift(acc);
+        selectedId = acc.id;
+        render();
+        showToast("Cuenta creada · " + acc.inst + " · " + acc.name);
+      } else if (dialogMode === "edit") {
+        var target = findAccount(editingId);
+        target.inst = fInst.value;
+        target.name = name;
+        target.tipo = fTipo.value;
+        target.moneda = fMoneda.value;
+        target.saldo = amount;
+        target.updated = "ahora";
+        render();
+        showToast("Cambios guardados · " + target.inst + " · " + target.name);
+      } else {
+        var adjusted = findAccount(editingId);
+        adjusted.saldo = amount;
+        adjusted.updated = "ahora";
+        render();
+        showToast("Saldo ajustado · " + adjusted.inst + " · " + money(amount));
+      }
+
+      dlg.close();
+    });
+
+    document.getElementById("newAccountBtn").addEventListener("click", function () { openAccountDialog("new", null); });
+    document.getElementById("dlgClose").addEventListener("click", function () { dlg.close(); });
+    document.getElementById("dlgCancel").addEventListener("click", function () { dlg.close(); });
+    dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+
+    /* ---------- reintento de sincronización ---------- */
+    document.getElementById("syncRetry").addEventListener("click", function () {
+      var block = document.getElementById("syncErrorBlock");
+      block.innerHTML =
+        '<div class="sync-head"><span class="badge pending">Reintentando</span><span class="sync-title">Davivienda · Ahorros</span></div>' +
+        '<div class="skel-rows" aria-hidden="true"><span class="skel w70"></span><span class="skel w45"></span></div>' +
+        '<p class="sync-note">Nuevo intento con el banco. El proceso reutiliza la misma clave de idempotencia, así que no puede duplicar movimientos.</p>';
+      setTimeout(function () {
+        block.innerHTML =
+          '<div class="sync-head"><span class="badge ok">Correcto</span><span class="sync-title">Davivienda · Ahorros</span></div>' +
+          '<p class="sync-note strong" style="margin-top:8px">Conexión restablecida. Saldo confirmado ' + money(findAccount("davivienda").saldo) + " y 5 movimientos leídos.</p>" +
+          '<p class="sync-note">No hizo falta reintentar movimientos: la sincronización es idempotente.</p>';
+        showToast("Davivienda sincronizada · saldo confirmado");
+      }, 1200);
+    });
+
+    /* ---------- tema ---------- */
+    function paintThemeButton() {
+      var btn = document.getElementById("themeBtn");
+      if (!btn) return;
+      btn.setAttribute("aria-label", root.getAttribute("data-theme") === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
+    }
+    document.getElementById("themeBtn").addEventListener("click", function () {
+      root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+      try { localStorage.setItem("financeos-theme", root.getAttribute("data-theme")); } catch (err) {}
+      paintThemeButton();
+    });
+    var stored = null;
+    try { stored = localStorage.getItem("financeos-theme"); } catch (err) {}
+    if (stored === "light" || stored === "dark") root.setAttribute("data-theme", stored);
+    paintThemeButton();
+
+    /* ---------- búsqueda y atajos ---------- */
+    var q = document.getElementById("q");
+    q.addEventListener("input", function () {
+      var term = q.value.trim().toLowerCase();
+      var cards = document.querySelectorAll(".acc-card");
+      var visible = 0;
+      Array.prototype.forEach.call(cards, function (card) {
+        var match = !term || card.textContent.toLowerCase().indexOf(term) !== -1;
+        card.style.display = match ? "" : "none";
+        if (match) visible++;
+      });
+      document.getElementById("cardsSub").textContent = term
+        ? visible + " de " + ACCOUNTS.length + " cuentas coinciden con «" + q.value.trim() + "»"
+        : ACCOUNTS.length + " cuentas · " + ACCOUNTS.filter(isLiquid).length + " líquidas · selecciona una para ver su historial";
+    });
+    document.addEventListener("keydown", function (e) {
+      if ((e.metaKey || e.ctrlKey) && String(e.key).toLowerCase() === "k") {
+        e.preventDefault();
+        q.focus();
+      }
+    });
+
+    render();
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,2350 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FinanceOS · Librería de componentes</title>
+<style>
+  :root {
+    --font-sans: ui-sans-serif, -apple-system, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --radius-card: 12px;
+    --radius-input: 8px;
+    --radius-pill: 999px;
+    --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 40px; --s-8: 48px;
+    --dur: 180ms;
+    --ease: cubic-bezier(.2,.6,.2,1);
+  }
+  html[data-theme="dark"] {
+    --app:#0B0F14; --sidebar:#101720; --surface-1:#151D27; --surface-2:#1B2633; --surface-3:#202C39;
+    --input-bg:#111A24; --text-1:#F1F5F9; --text-2:#94A3B8; --text-3:#64748B; --border:#293646; --border-strong:#3A4A5E;
+    --accent:#10B981; --accent-hover:#059669; --accent-active:#047857; --accent-subtle:#0E3A2E; --accent-on:#04231B;
+    --success:#10B981; --warning:#F59E0B; --danger:#EF4444; --info:#3B82F6;
+    --chart-1:#10B981; --chart-2:#3B82F6; --chart-3:#A78BFA; --chart-4:#F59E0B; --chart-5:#64748B; --chart-6:#22D3EE;
+    --grid:#1E2937; --shadow-pop:0 20px 44px -20px rgba(0,0,0,.75);
+  }
+  html[data-theme="light"] {
+    --app:#F5F7FA; --sidebar:#FFFFFF; --surface-1:#FFFFFF; --surface-2:#F1F5F9; --surface-3:#FFFFFF;
+    --input-bg:#F8FAFC; --text-1:#0F172A; --text-2:#475569; --text-3:#94A3B8; --border:#E2E8F0; --border-strong:#CBD5E1;
+    --accent:#10B981; --accent-hover:#059669; --accent-active:#047857; --accent-subtle:#D1FAE5; --accent-on:#FFFFFF;
+    --success:#10B981; --warning:#F59E0B; --danger:#EF4444; --info:#3B82F6;
+    --chart-1:#059669; --chart-2:#2563EB; --chart-3:#7C3AED; --chart-4:#B45309; --chart-5:#64748B; --chart-6:#0891B2;
+    --grid:#E8EDF3; --shadow-pop:0 20px 44px -24px rgba(15,23,42,.3);
+  }
+
+  * { box-sizing: border-box; }
+  html { background: var(--app); }
+  body {
+    margin: 0; background: var(--app); color: var(--text-1);
+    font-family: var(--font-sans); font-size: 14px; line-height: 1.57;
+    -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 1;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+  .board { max-width: 1440px; margin: 0 auto; padding: var(--s-8) var(--s-6) 96px; }
+
+  /* ---------------- masthead ---------------- */
+  .masthead { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-5); padding-bottom: var(--s-5); }
+  .lockup { display: flex; align-items: center; gap: var(--s-3); }
+  .wordmark { font-size: 19px; letter-spacing: -.021em; font-weight: 600; }
+  .wordmark span { color: var(--text-2); font-weight: 500; }
+  .masthead h1 { margin: var(--s-5) 0 6px; font-size: 34px; line-height: 1.16; letter-spacing: -.028em; font-weight: 600; }
+  .masthead p { margin: 0; color: var(--text-2); max-width: 78ch; font-size: 13.5px; }
+  .masthead-side { display: grid; gap: var(--s-3); justify-items: end; }
+  .theme-switch { display: flex; gap: 2px; padding: 3px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-pill); }
+  .theme-switch button {
+    appearance: none; border: 0; background: transparent; color: var(--text-2);
+    font: inherit; font-size: 12px; padding: 6px 14px; border-radius: var(--radius-pill); cursor: pointer;
+    transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+  }
+  .theme-switch button:hover { color: var(--text-1); }
+  .theme-switch button[aria-pressed="true"] { background: var(--surface-3); color: var(--text-1); border: 1px solid var(--border-strong); padding: 5px 13px; }
+  .masthead-note { font-size: 11.5px; color: var(--text-3); text-align: right; }
+  .masthead-note b { color: var(--text-2); font-weight: 500; }
+
+  /* ---------------- accordion sections ---------------- */
+  .section { border-top: 1px solid var(--border); }
+  .acc-head {
+    display: flex; align-items: center; gap: var(--s-3); width: 100%; background: transparent; border: 0;
+    color: inherit; font: inherit; text-align: left; padding: 20px 0; cursor: pointer;
+    transition: color var(--dur) var(--ease);
+  }
+  .acc-head:hover { color: var(--text-1); }
+  .acc-head h2 { margin: 0; font-size: 19px; line-height: 1.3; letter-spacing: -.014em; font-weight: 600; }
+  .acc-title { font-size: 19px; line-height: 1.3; letter-spacing: -.014em; font-weight: 600; }
+  .acc-index { font-size: 11.5px; color: var(--text-3); width: 18px; flex: none; }
+  .acc-count { font-size: 11.5px; color: var(--text-3); }
+  .acc-caret { margin-left: auto; color: var(--text-3); transition: transform var(--dur) var(--ease); flex: none; }
+  .acc-head[aria-expanded="true"] .acc-caret { transform: rotate(180deg); }
+  .acc-body { padding: 0 0 var(--s-7); }
+  .acc-body[hidden] { display: none; }
+  .section-lede { margin: 0 0 var(--s-5); color: var(--text-2); font-size: 13px; max-width: 88ch; }
+
+  /* ---------------- specimen grid ---------------- */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); align-items: start; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); align-items: start; }
+  .span-2 { grid-column: span 2; }
+  .demo { display: grid; gap: var(--s-3); min-width: 0; align-self: start; align-content: start; }
+  .demo-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); }
+  .demo-name { font-size: 11.5px; color: var(--text-1); font-family: var(--font-sans); }
+  .demo-states { font-size: 11px; color: var(--text-3); text-align: right; }
+  .stage {
+    background: var(--app); border: 1px solid var(--border); border-radius: var(--radius-card);
+    padding: 20px; display: grid; gap: var(--s-4); min-width: 0; align-content: start;
+  }
+  .stage-row { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: flex-start; }
+  .stage-row.center { align-items: center; }
+
+  /* ---------------- generic surfaces ---------------- */
+  .panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 18px 20px; min-width: 0; }
+  .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); margin-bottom: 12px; }
+  .panel-title { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+  .panel-sub { font-size: 11.5px; color: var(--text-3); }
+  .micro { font-size: 12px; line-height: 1.35; color: var(--text-3); margin: 0; }
+  .small { font-size: 13px; line-height: 1.5; color: var(--text-2); margin: 0; }
+  .link { color: var(--text-2); font-size: 12.5px; text-decoration: none; border-bottom: 1px solid var(--border-strong); padding-bottom: 1px; background: transparent; border-top: 0; border-left: 0; border-right: 0; cursor: pointer; }
+  .link:hover { color: var(--text-1); border-color: var(--text-2); }
+  .rule { height: 1px; background: var(--border); border: 0; margin: 0; }
+
+  /* ---------------- buttons ---------------- */
+  .row { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; }
+  .btn {
+    appearance: none; border: 1px solid transparent; border-radius: var(--radius-input);
+    font: inherit; font-size: 13.5px; font-weight: 500; padding: 8px 15px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px; min-height: 34px;
+    transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+  }
+  .btn-sm { font-size: 12.5px; padding: 5px 11px; min-height: 29px; }
+  .btn-primary { background: var(--accent); color: var(--accent-on); }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:active { background: var(--accent-active); }
+  .btn-secondary { background: var(--surface-2); color: var(--text-1); border-color: var(--border); }
+  .btn-secondary:hover { border-color: var(--border-strong); background: var(--surface-3); }
+  .btn-ghost { background: transparent; color: var(--text-2); }
+  .btn-ghost:hover { background: var(--surface-2); color: var(--text-1); }
+  .btn-danger { background: transparent; color: var(--danger); border-color: color-mix(in oklab, var(--danger) 42%, transparent); }
+  .btn-danger:hover { background: color-mix(in oklab, var(--danger) 12%, transparent); }
+  .btn-destructive { background: var(--danger); color: #FFFFFF; }
+  .btn-destructive:hover { background: color-mix(in oklab, var(--danger) 84%, #000000); }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; }
+  .icon-btn {
+    width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--radius-input);
+    background: transparent; border: 1px solid transparent; color: var(--text-2); cursor: pointer;
+    position: relative; transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+  }
+  .icon-btn:hover { background: var(--surface-2); color: var(--text-1); }
+
+  /* ---------------- fields ---------------- */
+  .field { display: grid; gap: 6px; min-width: 0; }
+  .field > label { font-size: 12.5px; color: var(--text-2); }
+  .input {
+    width: 100%; background: var(--input-bg); color: var(--text-1);
+    border: 1px solid var(--border); border-radius: var(--radius-input);
+    font: inherit; font-size: 13.5px; padding: 8px 11px; min-height: 34px;
+    transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+  }
+  .input::placeholder { color: var(--text-3); }
+  .input:hover { border-color: var(--border-strong); }
+  .input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent); }
+  .input:disabled { background: var(--surface-2); color: var(--text-3); cursor: not-allowed; }
+  .input:disabled:hover { border-color: var(--border); }
+  .field-error .input { border-color: var(--danger); }
+  .field-error .input:focus { box-shadow: 0 0 0 3px color-mix(in oklab, var(--danger) 22%, transparent); }
+  .hint { font-size: 11.5px; color: var(--text-3); }
+  .hint-error { font-size: 11.5px; color: var(--danger); display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 6px; align-items: start; }
+  .hint-error svg { margin-top: 3px; }
+  .hint-lock { font-size: 11.5px; color: var(--text-3); display: flex; gap: 6px; align-items: center; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--text-2); }
+  .check input { accent-color: var(--accent); width: 15px; height: 15px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ---------------- badges ---------------- */
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 500;
+    padding: 2px 8px; border-radius: var(--radius-pill); border: 1px solid var(--border);
+    color: var(--text-2); background: var(--surface-2); white-space: nowrap;
+  }
+  .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex: none; }
+  .badge.ok { color: var(--success); border-color: color-mix(in oklab, var(--success) 32%, transparent); background: color-mix(in oklab, var(--success) 10%, transparent); }
+  .badge.warn { color: var(--warning); border-color: color-mix(in oklab, var(--warning) 32%, transparent); background: color-mix(in oklab, var(--warning) 10%, transparent); }
+  .badge.danger { color: var(--danger); border-color: color-mix(in oklab, var(--danger) 32%, transparent); background: color-mix(in oklab, var(--danger) 10%, transparent); }
+  .badge.info { color: var(--info); border-color: color-mix(in oklab, var(--info) 32%, transparent); background: color-mix(in oklab, var(--info) 10%, transparent); }
+  .badge.plain { background: transparent; }
+
+  /* ---------------- progress ---------------- */
+  .bar { height: 5px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+  .bar > i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+  .bar.warn > i { background: var(--warning); }
+  .bar.over > i { background: var(--danger); }
+  .budget { display: grid; gap: 6px; }
+  .budget-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12.5px; }
+  .budget-values { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+  /* ---------------- shell miniature ---------------- */
+  .mini-shell { display: grid; grid-template-columns: 96px minmax(0, 1fr); height: 240px; border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden; background: var(--app); }
+  .mini-sidebar { background: var(--sidebar); border-right: 1px solid var(--border); padding: 10px 8px; display: grid; gap: 8px; align-content: start; }
+  .mini-brand { display: flex; align-items: center; gap: 5px; }
+  .mini-brand i { width: 14px; height: 14px; border-radius: 4px; background: var(--accent); display: block; flex: none; }
+  .mini-brand span { font-size: 8.5px; color: var(--text-3); letter-spacing: -.01em; }
+  .mini-nav { display: grid; gap: 3px; }
+  .mini-nav i { display: block; height: 13px; border-radius: 4px; background: var(--surface-1); }
+  .mini-nav i.on { background: var(--surface-2); border-left: 2px solid var(--accent); }
+  .mini-main { display: flex; flex-direction: column; min-width: 0; }
+  .mini-topbar { height: 26px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-bottom: 1px solid var(--border); }
+  .mini-topbar i { display: block; height: 5px; border-radius: 3px; background: var(--surface-2); }
+  .mini-topbar i.w1 { width: 46px; }
+  .mini-topbar i.w2 { width: 22px; margin-left: auto; }
+  .mini-topbar i.w3 { width: 14px; }
+  .mini-content { padding: 10px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-content: start; }
+  .mini-block { background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px; height: 40px; grid-column: span 2; }
+  .mini-block.wide { grid-column: span 3; height: 88px; }
+  .mini-block.full { grid-column: span 6; height: 44px; }
+
+  /* ---------------- sidebar ---------------- */
+  .sidebar { background: var(--sidebar); border: 1px solid var(--border); border-radius: var(--radius-card); display: flex; flex-direction: column; padding: 14px 12px; width: 248px; min-height: 336px; }
+  .sidebar.is-collapsed { width: 76px; padding: 14px 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px 14px; }
+  .brand-name { font-size: 14px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
+  .brand-name span { color: var(--text-3); font-weight: 500; }
+  .brand-ws { font-size: 11px; color: var(--text-3); }
+  .nav { display: grid; gap: 1px; }
+  .nav-item {
+    position: relative; display: flex; align-items: center; gap: 10px; padding: 7px 9px;
+    border-radius: var(--radius-input); color: var(--text-2); text-decoration: none; font-size: 13px;
+    transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+  }
+  .nav-item svg { flex: none; opacity: .85; }
+  .nav-item:hover { background: var(--surface-1); color: var(--text-1); }
+  .nav-item[aria-current="page"] { background: var(--surface-2); color: var(--text-1); font-weight: 500; }
+  .nav-item[aria-current="page"]::before { content: ""; position: absolute; left: -12px; top: 6px; bottom: 6px; width: 2px; background: var(--accent); border-radius: 0 2px 2px 0; }
+  .nav-item[aria-current="page"] svg { opacity: 1; color: var(--accent); }
+  .nav-sep { height: 1px; background: var(--border); margin: 10px 6px; }
+  .sidebar-foot { margin-top: auto; display: grid; gap: 2px; padding-top: 12px; }
+  .user { display: flex; align-items: center; gap: 10px; padding: 8px 6px 2px; margin-top: 6px; border-top: 1px solid var(--border); }
+  .avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--border); display: grid; place-items: center; font-size: 10px; font-weight: 600; color: var(--text-2); flex: none; }
+  .user-name { font-size: 12px; line-height: 1.3; }
+  .user-sub { font-size: 10.5px; color: var(--text-3); }
+  .is-collapsed .brand { justify-content: center; padding: 2px 0 14px; }
+  .is-collapsed .brand-text, .is-collapsed .nav-item span, .is-collapsed .user-text { display: none; }
+  .is-collapsed .nav-item { justify-content: center; padding: 7px 0; }
+  .is-collapsed .nav-item[aria-current="page"]::before { left: -10px; }
+  .is-collapsed .user { justify-content: center; padding: 8px 0 2px; }
+  .sidebar-width-note { font-size: 11px; color: var(--text-3); text-align: center; }
+
+  /* ---------------- topbar ---------------- */
+  .topbar { height: 64px; display: flex; align-items: center; gap: 16px; padding: 0 20px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--app); }
+  .topbar > div:first-child { flex: none; }
+  .page-title { font-size: 14px; font-weight: 600; letter-spacing: -.012em; white-space: nowrap; }
+  .crumbs { font-size: 11px; color: var(--text-3); white-space: nowrap; }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .search { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; background: var(--input-bg); border: 1px solid var(--border); border-radius: var(--radius-input); color: var(--text-3); font-size: 12.5px; width: 176px; transition: border-color var(--dur) var(--ease); }
+  .search:hover { border-color: var(--border-strong); }
+  .search:focus-within { border-color: var(--accent); }
+  .search input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; font-size: 12.5px; color: var(--text-1); padding: 0; }
+  .search input::placeholder { color: var(--text-3); }
+  .search input:focus { outline: none; }
+  .search kbd { margin-left: auto; font: inherit; font-size: 10.5px; color: var(--text-3); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; }
+  .period { appearance: none; height: 32px; padding: 0 10px; font: inherit; font-size: 12.5px; color: var(--text-1); background: var(--input-bg); border: 1px solid var(--border); border-radius: var(--radius-input); cursor: pointer; }
+  .period:hover { border-color: var(--border-strong); }
+  .unread { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--warning); border: 1.5px solid var(--app); }
+
+  /* ---------------- mobile ---------------- */
+  .mobile { width: 390px; border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden; background: var(--app); display: grid; grid-template-rows: auto auto auto; }
+  .mobile-bar { height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid var(--border); }
+  .mobile-body { padding: 14px; display: grid; gap: 12px; }
+  .mobile-tabs { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--border); background: var(--sidebar); }
+  .mtab { display: grid; justify-items: center; gap: 4px; padding: 8px 0 10px; font-size: 10px; color: var(--text-3); background: transparent; border: 0; border-top: 2px solid transparent; font-family: inherit; cursor: pointer; transition: color var(--dur) var(--ease); }
+  .mtab:hover { color: var(--text-2); }
+  .mtab[aria-current="page"] { color: var(--accent); border-top-color: var(--accent); }
+  .metric-tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 14px 16px; }
+  .metric-tile .label { font-size: 11.5px; color: var(--text-3); margin: 0 0 4px; }
+  .metric-tile .value { font-size: 24px; line-height: 1.2; letter-spacing: -.02em; font-weight: 600; margin: 0; }
+
+  /* ---------------- page container / header ---------------- */
+  .pc-frame { border: 1px dashed var(--border-strong); border-radius: var(--radius-card); padding: 28px; display: grid; gap: 16px; }
+  .pc-inner { display: grid; gap: 10px; }
+  .pc-note { font-size: 11px; color: var(--text-3); }
+  .page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  .page-header h3 { margin: 0; font-size: 26px; line-height: 1.2; letter-spacing: -.022em; font-weight: 600; }
+  .page-header p { margin: 5px 0 0; font-size: 13px; color: var(--text-2); }
+
+  /* ---------------- metric card ---------------- */
+  .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+  .metric { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 16px 18px; display: grid; gap: 8px; }
+  .metric-label { font-size: 12px; color: var(--text-3); margin: 0; }
+  .metric-value { font-size: 24px; line-height: 1.2; letter-spacing: -.02em; font-weight: 600; margin: 0; }
+  .metric-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .delta { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 500; padding: 2px 7px; border-radius: var(--radius-pill); }
+  .delta.up { color: var(--success); background: color-mix(in oklab, var(--success) 12%, transparent); border: 1px solid color-mix(in oklab, var(--success) 30%, transparent); }
+  .delta.down { color: var(--danger); background: color-mix(in oklab, var(--danger) 12%, transparent); border: 1px solid color-mix(in oklab, var(--danger) 30%, transparent); }
+  .delta-note { font-size: 11px; color: var(--text-3); }
+
+  /* ---------------- accounts / rows ---------------- */
+  .account { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 15px 17px; display: grid; gap: 10px; }
+  .account-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .account-name { font-size: 13.5px; font-weight: 600; }
+  .account-meta { font-size: 11px; color: var(--text-3); }
+  .account-balance { font-size: 22px; line-height: 1.2; letter-spacing: -.02em; font-weight: 600; }
+  .account-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 11px; color: var(--text-3); }
+  .bank-mark { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); font-size: 10px; font-weight: 600; flex: none; }
+
+  .tx-list { display: grid; }
+  .tx-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .tx-row:last-child { border-bottom: 0; }
+  .tx-icon { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); flex: none; }
+  .tx-icon.in { color: var(--success); border-color: color-mix(in oklab, var(--success) 28%, transparent); background: color-mix(in oklab, var(--success) 10%, transparent); }
+  .tx-icon.pending { color: var(--warning); border-color: color-mix(in oklab, var(--warning) 28%, transparent); background: color-mix(in oklab, var(--warning) 10%, transparent); }
+  .tx-name { font-size: 13px; line-height: 1.35; }
+  .tx-account { font-size: 11px; color: var(--text-3); }
+  .tx-side { text-align: right; }
+  .tx-amount { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .tx-amount.pos { color: var(--success); }
+  .tx-amount.neg { color: var(--text-1); }
+  .tx-flag { display: block; font-size: 10.5px; color: var(--warning); margin-top: 2px; }
+
+  /* ---------------- tables ---------------- */
+  table.tbl { width: 100%; border-collapse: collapse; }
+  table.tbl th { text-align: left; font-size: 11.5px; font-weight: 500; color: var(--text-3); padding: 0 0 9px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  table.tbl td { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+  table.tbl tbody tr:last-child td { border-bottom: 0; }
+  .right { text-align: right; }
+  .amount { font-variant-numeric: tabular-nums; }
+  .amount.pos { color: var(--success); }
+  .amount.neg { color: var(--text-1); }
+  .th-sort { background: transparent; border: 0; font: inherit; font-size: 11.5px; font-weight: 500; color: var(--text-3); cursor: pointer; padding: 0; display: inline-flex; align-items: center; gap: 5px; }
+  .th-sort:hover { color: var(--text-1); }
+  th[aria-sort="ascending"] .th-sort, th[aria-sort="descending"] .th-sort { color: var(--text-1); }
+  .th-sort i { font-style: normal; font-size: 9px; color: var(--accent); }
+  .cat-cell { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-2); }
+  .cat-cell i { width: 7px; height: 7px; border-radius: 2px; flex: none; }
+
+  /* ---------------- debt / amortization ---------------- */
+  .debt-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .debt-total .value { font-size: 26px; line-height: 1.2; letter-spacing: -.02em; font-weight: 600; }
+  .debt-line { display: grid; gap: 7px; padding: 11px 0; border-bottom: 1px solid var(--border); }
+  .debt-line:last-child { border-bottom: 0; padding-bottom: 0; }
+  .debt-line-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 12.5px; }
+  .debt-line-sub { font-size: 11px; color: var(--text-3); }
+  .debt-line-amount { font-variant-numeric: tabular-nums; font-size: 12.5px; }
+
+  /* ---------------- goal ring ---------------- */
+  .goal { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 16px; align-items: center; }
+  .goal-ring { position: relative; width: 92px; height: 92px; }
+  .goal-ring-label { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1px; }
+  .goal-ring-pct { font-size: 16px; font-weight: 600; letter-spacing: -.02em; }
+  .goal-ring-sub { font-size: 10px; color: var(--text-3); }
+  .goal-amounts { font-size: 12.5px; }
+  .goal-amounts b { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* ---------------- alerts ---------------- */
+  .alert { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: start; border: 1px solid var(--border); border-radius: var(--radius-input); padding: 11px 13px; background: var(--surface-1); border-left-width: 3px; border-left-color: var(--border-strong); }
+  .alert.info { border-left-color: var(--info); }
+  .alert.warn { border-left-color: var(--warning); }
+  .alert.danger { border-left-color: var(--danger); }
+  .alert svg { margin-top: 2px; color: var(--text-2); }
+  .alert.info svg { color: var(--info); }
+  .alert.warn svg { color: var(--warning); }
+  .alert.danger svg { color: var(--danger); }
+  .alert-title { font-size: 13px; font-weight: 500; line-height: 1.4; margin: 0; }
+  .alert-text { font-size: 12px; color: var(--text-2); margin: 2px 0 0; }
+  .alert-action { align-self: center; }
+
+  /* ---------------- charts ---------------- */
+  .chart-wrap { display: grid; gap: 6px; }
+  .chart { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart-axis { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-3); padding: 0 2px; }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11.5px; color: var(--text-2); }
+  .legend-key { display: inline-flex; align-items: center; gap: 6px; }
+  .legend-key i { width: 12px; height: 2px; border-radius: 2px; display: block; }
+  .legend-key em { font-style: normal; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .cat-list { display: grid; gap: 8px; }
+  .cat { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+  .cat i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+  .cat .cat-name { color: var(--text-2); }
+  .cat .cat-pct { color: var(--text-3); font-size: 11px; }
+  .cat .cat-amount { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .donut-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 18px; align-items: center; }
+
+  /* ---------------- forms ---------------- */
+  .form-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 16px 18px; display: grid; gap: 14px; min-width: 0; }
+  .form-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .form-title { margin: 0; font-size: 13.5px; font-weight: 600; }
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .form-grid .field-wide { grid-column: span 2; }
+  .form-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+  /* ---------------- data table / pagination ---------------- */
+  .dt-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .pager { display: flex; align-items: center; gap: 4px; }
+  .pg { min-width: 28px; height: 28px; padding: 0 8px; display: grid; place-items: center; border-radius: var(--radius-input); border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); font: inherit; font-size: 12px; cursor: pointer; }
+  .pg:hover { border-color: var(--border-strong); color: var(--text-1); }
+  .pg[aria-current="page"] { background: var(--accent); color: var(--accent-on); border-color: var(--accent); }
+  .pg[disabled] { opacity: .4; cursor: not-allowed; }
+  .dt-empty { padding: 18px 0; text-align: center; font-size: 12.5px; color: var(--text-3); }
+
+  /* ---------------- popover / menu / dialog ---------------- */
+  .pop-wrap { position: relative; display: inline-block; }
+  .pop {
+    position: absolute; top: calc(100% + 8px); left: 0; width: 340px; z-index: 30;
+    background: var(--surface-3); border: 1px solid var(--border-strong); border-radius: var(--radius-card);
+    box-shadow: var(--shadow-pop); padding: 14px;
+  }
+  .pop[hidden], .menu[hidden], .overlay[hidden] { display: none; }
+  .pop-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .pop-title { font-size: 12.5px; font-weight: 600; margin: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .fchip { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; padding: 2px 4px 2px 9px; border-radius: var(--radius-pill); border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text-2); }
+  .fchip button { appearance: none; border: 0; background: transparent; color: var(--text-3); font: inherit; font-size: 12px; line-height: 1; cursor: pointer; padding: 2px 4px; border-radius: 50%; }
+  .fchip button:hover { color: var(--text-1); }
+  .pop-fields { display: grid; gap: 10px; }
+  .pop-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border); margin-top: 12px; }
+  .menu {
+    position: absolute; top: calc(100% + 6px); left: 0; width: 232px; z-index: 30;
+    background: var(--surface-3); border: 1px solid var(--border-strong); border-radius: var(--radius-card); padding: 6px;
+  }
+  .menu-item { display: flex; align-items: center; gap: 9px; width: 100%; text-align: left; appearance: none; border: 0; background: transparent; color: var(--text-2); font: inherit; font-size: 13px; padding: 7px 10px; border-radius: var(--radius-input); cursor: pointer; }
+  .menu-item:hover { background: var(--surface-2); color: var(--text-1); }
+  .menu-item.is-danger { color: var(--danger); }
+  .menu-item.is-danger:hover { background: color-mix(in oklab, var(--danger) 12%, transparent); }
+  .menu-sep { height: 1px; background: var(--border); margin: 5px 6px; }
+  .dlg-stage { position: relative; border: 1px dashed var(--border-strong); border-radius: var(--radius-card); padding: 16px; display: grid; place-items: center; gap: 10px; min-height: 260px; }
+  .overlay { position: absolute; inset: 0; border-radius: var(--radius-card); background: color-mix(in oklab, var(--app) 74%, transparent); display: grid; place-items: center; padding: 14px; }
+  .dialog { width: min(420px, 100%); background: var(--surface-3); border: 1px solid var(--border-strong); border-radius: var(--radius-card); box-shadow: var(--shadow-pop); padding: 18px 20px; display: grid; gap: 12px; }
+  .dialog h3 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.012em; }
+  .dialog p { margin: 0; font-size: 12.5px; color: var(--text-2); }
+  .dialog-foot { display: flex; justify-content: flex-end; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+
+  /* ---------------- states ---------------- */
+  .empty { display: grid; justify-items: center; gap: 8px; padding: 22px 16px; text-align: center; }
+  .empty-icon { width: 38px; height: 38px; border-radius: var(--radius-input); display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-3); }
+  .empty h4 { margin: 4px 0 0; font-size: 13.5px; font-weight: 600; }
+  .empty p { margin: 0; font-size: 12.5px; color: var(--text-2); max-width: 34ch; }
+  .skel-list { display: grid; }
+  .skel-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 76px; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .skel-row:last-child { border-bottom: 0; }
+  .skel { background: var(--surface-2); border-radius: 4px; height: 10px; display: block; }
+  .skel.box { width: 26px; height: 26px; border-radius: 7px; }
+  .skel.w60 { width: 62%; }
+  .skel.w40 { width: 40%; }
+  .skel.money { justify-self: end; width: 100%; }
+  .error-state { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; align-items: start; }
+  .error-state h4 { margin: 0; font-size: 13.5px; font-weight: 600; }
+  .error-state p { margin: 3px 0 0; font-size: 12.5px; color: var(--text-2); }
+  .error-state .cause { font-size: 11.5px; color: var(--text-3); margin-top: 6px; }
+  .error-state .row { margin-top: 12px; grid-column: span 2; }
+
+  /* ---------------- toast ---------------- */
+  .toast-stack { display: grid; gap: 10px; }
+  .toast { display: grid; grid-template-columns: 18px minmax(0, 1fr) 24px; gap: 10px; align-items: start; background: var(--surface-3); border: 1px solid var(--border-strong); border-left: 3px solid var(--border-strong); border-radius: var(--radius-card); padding: 11px 12px; }
+  .toast.ok { border-left-color: var(--success); }
+  .toast.err { border-left-color: var(--danger); }
+  .toast svg { margin-top: 2px; }
+  .toast.ok svg { color: var(--success); }
+  .toast.err svg { color: var(--danger); }
+  .toast-title { font-size: 12.5px; font-weight: 500; margin: 0; }
+  .toast-text { font-size: 11.5px; color: var(--text-2); margin: 2px 0 0; }
+  .toast-x { appearance: none; border: 0; background: transparent; color: var(--text-3); font: inherit; font-size: 15px; line-height: 1; cursor: pointer; padding: 2px 4px; border-radius: 4px; }
+  .toast-x:hover { color: var(--text-1); }
+  .toast-host { position: fixed; right: 24px; bottom: 24px; z-index: 60; display: grid; gap: 10px; width: 336px; }
+
+  .pill-tabs { display: inline-flex; gap: 2px; padding: 3px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-pill); }
+  .pill-tabs button { appearance: none; border: 0; background: transparent; color: var(--text-2); font: inherit; font-size: 11.5px; padding: 4px 11px; border-radius: var(--radius-pill); cursor: pointer; }
+  .pill-tabs button:hover { color: var(--text-1); }
+  .pill-tabs button[aria-pressed="true"] { background: var(--surface-3); color: var(--text-1); border: 1px solid var(--border-strong); padding: 3px 10px; }
+
+  @media (max-width: 1080px) {
+    .grid-2, .grid-3, .metric-grid, .form-grid { grid-template-columns: 1fr; }
+    .span-2 { grid-column: auto; }
+    .mini-shell { height: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition-duration: .001ms !important; animation-duration: .001ms !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+<main class="board">
+
+  <header class="masthead">
+    <div>
+      <div class="lockup">
+        <svg width="30" height="30" viewBox="0 0 32 32" role="img" aria-label="Marca FinanceOS">
+          <rect width="32" height="32" rx="9" fill="#10B981"/>
+          <rect x="8.5" y="9" width="5" height="14" rx="1.6" fill="#04231B"/>
+          <rect x="18" y="9" width="5" height="8.5" rx="1.6" fill="#04231B" opacity=".55"/>
+        </svg>
+        <span class="wordmark">Finance<span>OS</span></span>
+      </div>
+      <h1>Librería de componentes</h1>
+      <p>39 componentes con sus estados reales, agrupados por familia. Cada especimen lleva su nombre técnico y la lista de estados que muestra. Todo lo que parece interactivo responde a ratón y teclado.</p>
+    </div>
+    <div class="masthead-side">
+      <div class="theme-switch" role="group" aria-label="Tema del tablero">
+        <button type="button" data-theme-set="dark" aria-pressed="true">oscuro</button>
+        <button type="button" data-theme-set="light" aria-pressed="false">claro</button>
+      </div>
+      <p class="masthead-note"><b>39 componentes</b> · 5 familias<br />28 de noviembre de 2026 · COP</p>
+    </div>
+  </header>
+
+  <!-- ============ 1 · LAYOUT ============ -->
+  <section class="section" aria-labelledby="sec-layout-title">
+    <h2 id="sec-layout-title" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Layout</h2>
+    <button class="acc-head" type="button" aria-expanded="true" aria-controls="sec-layout">
+      <span class="acc-index">01</span>
+      <span class="acc-title">Layout</span>
+      <span class="acc-count">6 componentes</span>
+      <svg class="acc-caret" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6.5 8 10.5 12 6.5"/></svg>
+    </button>
+    <div class="acc-body" id="sec-layout">
+      <p class="section-lede">Estructura del producto. Sidebar 248 px — 76 px colapsada, topbar 64 px, contenido con padding 28 px, radio 12 en paneles y 8 en controles.</p>
+
+      <div class="grid-2">
+        <div class="demo span-2">
+          <div class="demo-head"><span class="demo-name">AppShell</span><span class="demo-states">miniatura · sidebar + topbar + contenido</span></div>
+          <div class="stage">
+            <div class="mini-shell" role="img" aria-label="Miniatura del shell: sidebar con cinco elementos de navegación, topbar de 64 px y tres paneles de contenido">
+              <div class="mini-sidebar">
+                <div class="mini-brand"><i></i><span>FinanceOS</span></div>
+                <div class="mini-nav"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+              </div>
+              <div class="mini-main">
+                <div class="mini-topbar"><i class="w1"></i><i class="w2"></i><i class="w3"></i></div>
+                <div class="mini-content">
+                  <div class="mini-block full"></div>
+                  <div class="mini-block wide"></div>
+                  <div class="mini-block wide"></div>
+                  <div class="mini-block" style="grid-column:span 4"></div>
+                  <div class="mini-block" style="grid-column:span 2"></div>
+                </div>
+              </div>
+            </div>
+            <p class="micro">sidebar 248 px · topbar 64 px · contenido 28 px de padding. La miniatura mantiene proporciones, no tipografía.</p>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">Sidebar</span><span class="demo-states">expandida 248 px · colapsada 76 px · elemento activo</span></div>
+          <div class="stage">
+            <div class="stage-row">
+              <div class="sidebar" style="flex:none">
+                <div class="brand">
+                  <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="FinanceOS">
+                    <rect width="32" height="32" rx="9" fill="#10B981"/>
+                    <rect x="8.5" y="9" width="5" height="14" rx="1.6" fill="#04231B"/>
+                    <rect x="18" y="9" width="5" height="8.5" rx="1.6" fill="#04231B" opacity=".55"/>
+                  </svg>
+                  <div class="brand-text">
+                    <div class="brand-name">Finance<span>OS</span></div>
+                    <div class="brand-ws">Finanzas personales</div>
+                  </div>
+                </div>
+                <nav class="nav" aria-label="Navegación expandida">
+                  <a class="nav-item" href="#sec-layout" aria-current="page">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1.4"/><rect x="9" y="2" width="5" height="3.4" rx="1.4"/><rect x="2" y="9" width="5" height="5" rx="1.4"/><rect x="9" y="7.4" width="5" height="6.6" rx="1.4"/></svg>
+                    <span>Panel</span>
+                  </a>
+                  <a class="nav-item" href="#sec-layout">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="12" height="9" rx="2"/><path d="M2 7h12"/></svg>
+                    <span>Cuentas</span>
+                  </a>
+                  <a class="nav-item" href="#sec-layout">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5h9M8 2l3 3-3 3"/><path d="M14 11H5M8 8l-3 3 3 3"/></svg>
+                    <span>Movimientos</span>
+                  </a>
+                  <a class="nav-item" href="#sec-layout">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 4v4l3 1.6"/></svg>
+                    <span>Presupuestos</span>
+                  </a>
+                  <a class="nav-item" href="#sec-layout">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3h6.5a3.5 3.5 0 0 1 0 7H3"/><path d="M3 3v10"/><path d="M5.5 6.5h5"/></svg>
+                    <span>Deudas y créditos</span>
+                  </a>
+                </nav>
+                <div class="sidebar-foot">
+                  <div class="nav-sep" role="presentation"></div>
+                  <div class="user">
+                    <span class="avatar" aria-hidden="true">AR</span>
+                    <div class="user-text">
+                      <div class="user-name">Alejandra Ríos</div>
+                      <div class="user-sub">Propietaria</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sidebar is-collapsed" style="flex:none">
+                <div class="brand">
+                  <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="FinanceOS">
+                    <rect width="32" height="32" rx="9" fill="#10B981"/>
+                    <rect x="8.5" y="9" width="5" height="14" rx="1.6" fill="#04231B"/>
+                    <rect x="18" y="9" width="5" height="8.5" rx="1.6" fill="#04231B" opacity=".55"/>
+                  </svg>
+                  <div class="brand-text">
+                    <div class="brand-name">Finance<span>OS</span></div>
+                    <div class="brand-ws">Finanzas personales</div>
+                  </div>
+                </div>
+                <nav class="nav" aria-label="Navegación colapsada">
+                  <a class="nav-item" href="#sec-layout" aria-current="page" aria-label="Panel">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1.4"/><rect x="9" y="2" width="5" height="3.4" rx="1.4"/><rect x="2" y="9" width="5" height="5" rx="1.4"/><rect x="9" y="7.4" width="5" height="6.6" rx="1.4"/></svg>
+                    <span>Panel</span>
+                  </a>
+                  <a class="nav-item" href="#sec-layout" aria-label="Cuentas">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="12" height="9" rx="2"/><path d="M2 7h12"/></svg>
+                    <span>Cuentas</span>
+                  </a>
+                  <a class="nav-item" href="#sec-layout" aria-label="Movimientos">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5h9M8 2l3 3-3 3"/><path d="M14 11H5M8 8l-3 3 3 3"/></svg>
+                    <span>Movimientos</span>
+                  </a>
+                  <a class="nav-item" href="#sec-layout" aria-label="Presupuestos">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 4v4l3 1.6"/></svg>
+                    <span>Presupuestos</span>
+                  </a>
+                  <a class="nav-item" href="#sec-layout" aria-label="Deudas y créditos">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3h6.5a3.5 3.5 0 0 1 0 7H3"/><path d="M3 3v10"/><path d="M5.5 6.5h5"/></svg>
+                    <span>Deudas y créditos</span>
+                  </a>
+                </nav>
+                <div class="sidebar-foot">
+                  <div class="nav-sep" role="presentation"></div>
+                  <div class="user">
+                    <span class="avatar" aria-hidden="true">AR</span>
+                    <div class="user-text">
+                      <div class="user-name">Alejandra Ríos</div>
+                      <div class="user-sub">Propietaria</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="stage-row" style="gap:var(--s-5)">
+              <span class="sidebar-width-note">248 px · navegación con texto</span>
+              <span class="sidebar-width-note">76 px · solo icono, con aria-label</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">Topbar</span><span class="demo-states">64 px · búsqueda, periodo, notificaciones, tema, cuenta</span></div>
+          <div class="stage">
+            <header class="topbar">
+              <div>
+                <div class="page-title">Panel</div>
+                <div class="crumbs">Resumen de noviembre</div>
+              </div>
+              <div class="topbar-right">
+                <div class="search" role="search">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.4 10.4 14 14"/></svg>
+                  <label class="sr-only" for="topbar-q">Buscar movimientos</label>
+                  <input id="topbar-q" type="search" placeholder="Buscar" autocomplete="off" />
+                  <kbd>⌘K</kbd>
+                </div>
+                <label class="sr-only" for="topbar-period">Periodo</label>
+                <select class="period" id="topbar-period">
+                  <option selected>Este mes</option>
+                  <option>Mes anterior</option>
+                  <option>Este año</option>
+                  <option>Rango personalizado</option>
+                </select>
+                <button class="icon-btn" type="button" aria-label="Notificaciones, 2 sin leer">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 6.8a4 4 0 0 1 8 0v3l1.2 2H2.8L4 9.8z"/><path d="M6.4 12.4a1.7 1.7 0 0 0 3.2 0"/></svg>
+                  <span class="unread" aria-hidden="true"></span>
+                </button>
+                <button class="icon-btn" type="button" id="themeBtn" aria-label="Cambiar a tema claro">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M13 9.4A5.6 5.6 0 0 1 6.6 3a5.6 5.6 0 1 0 6.4 6.4z"/></svg>
+                </button>
+                <button class="icon-btn" type="button" aria-label="Cuenta de Alejandra Ríos">
+                  <span class="avatar" aria-hidden="true">AR</span>
+                </button>
+              </div>
+            </header>
+            <p class="micro">el botón de tema de esta barra también cambia el tablero completo y persiste en <span class="num">localStorage</span>.</p>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">MobileNavigation</span><span class="demo-states">390 px · barra inferior activa</span></div>
+          <div class="stage">
+            <div class="mobile">
+              <div class="mobile-bar">
+                <div>
+                  <div class="page-title" id="mobTitle">Panel</div>
+                  <div class="crumbs">noviembre 2026</div>
+                </div>
+                <button class="icon-btn" type="button" aria-label="Cambiar tema" style="margin-left:auto" data-theme-toggle>
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M13 9.4A5.6 5.6 0 0 1 6.6 3a5.6 5.6 0 1 0 6.4 6.4z"/></svg>
+                </button>
+              </div>
+              <div class="mobile-body">
+                <div class="metric-tile">
+                  <p class="label">Patrimonio neto</p>
+                  <p class="value num">$48.250.000</p>
+                  <div class="metric-foot">
+                    <span class="delta up"><svg width="9" height="9" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M5 1.4 8.2 6H1.8z"/></svg>2,4 %</span>
+                    <span class="delta-note">frente al 31 de octubre</span>
+                  </div>
+                </div>
+                <div class="metric-tile">
+                  <p class="label">Flujo neto del mes</p>
+                  <p class="value num" style="color:var(--success)">+$2.440.000</p>
+                </div>
+              </div>
+              <nav class="mobile-tabs" aria-label="Navegación móvil">
+                <button class="mtab" type="button" data-mtab="Panel" aria-current="page">
+                  <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.4"/><rect x="9" y="2" width="5" height="3.4" rx="1.4"/><rect x="2" y="9" width="5" height="5" rx="1.4"/><rect x="9" y="7.4" width="5" height="6.6" rx="1.4"/></svg>
+                  Panel
+                </button>
+                <button class="mtab" type="button" data-mtab="Movimientos">
+                  <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 5h9M8 2l3 3-3 3"/><path d="M14 11H5M8 8l-3 3 3 3"/></svg>
+                  Movimientos
+                </button>
+                <button class="mtab" type="button" data-mtab="Presupuestos">
+                  <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4v4l3 1.6"/></svg>
+                  Presupuestos
+                </button>
+                <button class="mtab" type="button" data-mtab="Metas">
+                  <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2.6"/></svg>
+                  Metas
+                </button>
+                <button class="mtab" type="button" data-mtab="Ajustes">
+                  <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"/></svg>
+                  Ajustes
+                </button>
+              </nav>
+            </div>
+            <p class="micro">390 px de ancho. Tocar una pestaña cambia el título de la barra superior.</p>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">PageContainer</span><span class="demo-states">padding 28 px · ancho máximo de contenido</span></div>
+          <div class="stage">
+            <div class="pc-frame">
+              <div class="pc-inner">
+                <span class="pc-note">padding 28 px</span>
+                <div class="page-header" style="padding-bottom:10px">
+                  <div>
+                    <h3 style="font-size:19px;letter-spacing:-.014em">Cuentas</h3>
+                    <p style="font-size:12px">6 cuentas · $12.480.000 disponibles</p>
+                  </div>
+                </div>
+                <div class="panel" style="padding:14px 16px">
+                  <p class="micro" style="margin:0">Contenido de página a 28 px del borde, una sola columna de lectura.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo span-2">
+          <div class="demo-head"><span class="demo-name">PageHeader</span><span class="demo-states">título, contexto, acciones</span></div>
+          <div class="stage">
+            <div class="page-header">
+              <div>
+                <h3>Movimientos</h3>
+                <p>84 movimientos en noviembre · $9.310.000 ingresos, $6.870.000 gastos</p>
+              </div>
+              <div class="row">
+                <button class="btn btn-secondary" type="button">Exportar CSV</button>
+                <button class="btn btn-primary" type="button" data-toast-success>Nuevo movimiento</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2 · FINANCIEROS ============ -->
+  <section class="section" aria-labelledby="sec-finance-title">
+    <h2 id="sec-finance-title" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Financieros</h2>
+    <button class="acc-head" type="button" aria-expanded="true" aria-controls="sec-finance">
+      <span class="acc-index">02</span>
+      <span class="acc-title">Financieros</span>
+      <span class="acc-count">11 componentes</span>
+      <svg class="acc-caret" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6.5 8 10.5 12 6.5"/></svg>
+    </button>
+    <div class="acc-body" id="sec-finance">
+      <p class="section-lede">Componentes de dinero. Importes en COP con cifras tabulares, menos tipográfico −, y ningún estado comunicado solo con color.</p>
+
+      <div class="grid-2">
+        <div class="demo span-2">
+          <div class="demo-head"><span class="demo-name">FinancialMetricCard</span><span class="demo-states">delta positivo · delta negativo</span></div>
+          <div class="stage">
+            <div class="metric-grid">
+              <article class="metric">
+                <p class="metric-label">Ahorro acumulado</p>
+                <p class="metric-value num">$14.600.000</p>
+                <div class="metric-foot">
+                  <span class="delta up"><svg width="9" height="9" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M5 1.4 8.2 6H1.8z"/></svg>+11,5 %</span>
+                  <span class="delta-note">frente al 31 de octubre</span>
+                </div>
+              </article>
+              <article class="metric">
+                <p class="metric-label">Gasto del mes</p>
+                <p class="metric-value num">−$6.870.000</p>
+                <div class="metric-foot">
+                  <span class="delta down"><svg width="9" height="9" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M5 8.6 1.8 4h6.4z"/></svg>−4,2 %</span>
+                  <span class="delta-note">vs octubre · menos gasto</span>
+                </div>
+              </article>
+            </div>
+            <p class="micro">el delta siempre lleva flecha y porcentaje: el color es refuerzo, no el mensaje.</p>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">BalanceDisplay</span><span class="demo-states">positivo · negativo · cero</span></div>
+          <div class="stage">
+            <div class="panel" style="display:grid;gap:14px">
+              <div>
+                <p class="micro" style="margin:0 0 3px">Disponible</p>
+                <div class="num" style="font-size:22px;font-weight:600;letter-spacing:-.02em;color:var(--success)">$12.480.000</div>
+              </div>
+              <div style="border-top:1px solid var(--border);padding-top:12px">
+                <p class="micro" style="margin:0 0 3px">Visa Bogotá · 7712</p>
+                <div class="num" style="font-size:22px;font-weight:600;letter-spacing:-.02em">−$2.410.000</div>
+                <p class="micro" style="margin:3px 0 0">saldo negativo en texto primario: una deuda no es un error</p>
+              </div>
+              <div style="border-top:1px solid var(--border);padding-top:12px">
+                <p class="micro" style="margin:0 0 3px">Efectivo</p>
+                <div class="num" style="font-size:22px;font-weight:600;letter-spacing:-.02em;color:var(--text-2)">$0</div>
+                <p class="micro" style="margin:3px 0 0">cero explícito, sin guion ni celda vacía</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">AccountCard</span><span class="demo-states">ahorro · tarjeta de crédito</span></div>
+          <div class="stage">
+            <div class="account">
+              <div class="account-head">
+                <div>
+                  <div class="account-name">Bancolombia · Ahorros 4821</div>
+                  <div class="account-meta">Cuenta de ahorros · ****4821</div>
+                </div>
+                <span class="bank-mark" aria-hidden="true">B</span>
+              </div>
+              <div class="account-balance num">$8.940.000</div>
+              <div class="account-foot"><span>Actualizado hoy 08:14</span><span class="badge ok"><span class="dot"></span>Conciliada</span></div>
+            </div>
+            <div class="account">
+              <div class="account-head">
+                <div>
+                  <div class="account-name">Visa Bogotá · 7712</div>
+                  <div class="account-meta">Tarjeta de crédito · cierre 24 nov</div>
+                </div>
+                <span class="bank-mark" aria-hidden="true">V</span>
+              </div>
+              <div style="display:grid;gap:4px">
+                <div class="account-balance num">−$2.410.000</div>
+                <div class="bar" role="img" aria-label="Cupo utilizado: 40 por ciento de $6.000.000"><i style="width:40%"></i></div>
+                <div class="account-foot"><span class="num">$2.410.000 de $6.000.000</span><span>40 % del cupo</span></div>
+              </div>
+              <div class="account-foot"><span>Pago mínimo $128.400 · vence 5 dic</span><span class="badge warn"><span class="dot"></span>Pago pendiente</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">TransactionRow</span><span class="demo-states">ingreso · gasto · por confirmar</span></div>
+          <div class="stage">
+            <div class="panel" style="padding-top:8px;padding-bottom:8px">
+              <div class="tx-list">
+                <div class="tx-row">
+                  <span class="tx-icon in" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 12V4M4.6 7.4 8 4l3.4 3.4"/></svg></span>
+                  <div>
+                    <div class="tx-name">Nómina noviembre</div>
+                    <div class="tx-account">Bancolombia · Ahorros 4821</div>
+                  </div>
+                  <div class="tx-side"><div class="tx-amount pos">+$7.450.000</div></div>
+                </div>
+                <div class="tx-row">
+                  <span class="tx-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 4v8M4.6 8.6 8 12l3.4-3.4"/></svg></span>
+                  <div>
+                    <div class="tx-name">Arriendo apartamento</div>
+                    <div class="tx-account">Bancolombia · Ahorros 4821</div>
+                  </div>
+                  <div class="tx-side"><div class="tx-amount neg">−$1.850.000</div></div>
+                </div>
+                <div class="tx-row">
+                  <span class="tx-icon pending" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8" cy="8" r="5.6"/><path d="M8 4.8V8l2.2 1.4"/></svg></span>
+                  <div>
+                    <div class="tx-name">Uber aeropuerto</div>
+                    <div class="tx-account">Nequi · billetera</div>
+                  </div>
+                  <div class="tx-side"><div class="tx-amount neg">−$18.900</div><span class="tx-flag">por confirmar</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">TransactionTable</span><span class="demo-states">3 filas · encabezado con scope</span></div>
+          <div class="stage">
+            <div class="panel">
+              <table class="tbl">
+                <caption class="micro" style="text-align:left;padding-bottom:8px">Movimientos de noviembre</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Descripción</th>
+                    <th scope="col">Categoría</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col" class="right">Monto</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Éxito Chapinero</td>
+                    <td><span class="badge">Alimentación</span></td>
+                    <td><span class="badge ok"><span class="dot"></span>Conciliado</span></td>
+                    <td class="right amount neg">−$213.400</td>
+                  </tr>
+                  <tr>
+                    <td>Enel energía</td>
+                    <td><span class="badge">Servicios</span></td>
+                    <td><span class="badge ok"><span class="dot"></span>Conciliado</span></td>
+                    <td class="right amount neg">−$186.300</td>
+                  </tr>
+                  <tr>
+                    <td>Rappi</td>
+                    <td><span class="badge">Alimentación</span></td>
+                    <td><span class="badge info"><span class="dot"></span>Programado</span></td>
+                    <td class="right amount neg">−$64.700</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">CategoryBadge</span><span class="demo-states">reposo · activo · sin dato</span></div>
+          <div class="stage">
+            <div class="panel" style="display:grid;gap:14px">
+              <div class="chips" style="margin:0">
+                <span class="badge"><span class="dot" style="color:var(--chart-1)"></span>Salario</span>
+                <span class="badge"><span class="dot" style="color:var(--chart-2)"></span>Vivienda</span>
+                <span class="badge"><span class="dot" style="color:var(--chart-4)"></span>Alimentación</span>
+                <span class="badge"><span class="dot" style="color:var(--chart-3)"></span>Transporte</span>
+                <span class="badge"><span class="dot" style="color:var(--chart-6)"></span>Servicios</span>
+                <span class="badge plain"><span class="dot" style="color:var(--neutral)"></span>Sin categoría</span>
+              </div>
+              <div>
+                <p class="micro" style="margin:0 0 6px">activo y con contador</p>
+                <div class="chips" style="margin:0">
+                  <span class="badge" style="border-color:var(--border-strong);color:var(--text-1);background:var(--surface-3)"><span class="dot" style="color:var(--chart-4)"></span>Alimentación<span style="color:var(--text-3)">6</span></span>
+                  <span class="badge" style="border-color:var(--accent);color:var(--text-1)"><span class="dot" style="color:var(--chart-2)"></span>Vivienda<span style="color:var(--text-3)">2</span></span>
+                </div>
+              </div>
+              <p class="micro" style="margin:0">el color identifica la categoría en las gráficas; el nombre es siempre visible.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">BudgetProgress</span><span class="demo-states">normal · alerta 90 % · excedido</span></div>
+          <div class="stage">
+            <div class="panel" style="display:grid;gap:14px">
+              <div class="budget">
+                <div class="budget-head"><span>Alimentación</span><span class="budget-values">$1.240.000 / $1.600.000 · 78 %</span></div>
+                <div class="bar" role="img" aria-label="Alimentación: 78 por ciento del presupuesto consumido, sin alerta"><i style="width:78%"></i></div>
+                <div class="budget-values">normal · quedan $360.000</div>
+              </div>
+              <div class="budget">
+                <div class="budget-head"><span>Vivienda</span><span class="badge warn" style="font-size:10.5px;padding:1px 6px"><span class="dot"></span>Alerta 93 %</span></div>
+                <div class="bar warn" role="img" aria-label="Vivienda: 93 por ciento del presupuesto consumido, en alerta"><i style="width:93%"></i></div>
+                <div class="budget-values">$1.850.000 / $2.000.000 · quedan $150.000</div>
+              </div>
+              <div class="budget">
+                <div class="budget-head"><span>Ocio</span><span class="badge danger" style="font-size:10.5px;padding:1px 6px"><span class="dot"></span>Excedido 117 %</span></div>
+                <div class="bar over" role="img" aria-label="Ocio: presupuesto excedido, 117 por ciento consumido"><i style="width:100%"></i></div>
+                <div class="budget-values">$410.000 / $350.000 · excedido en $60.000</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">DebtSummaryCard</span><span class="demo-states">total · 2 obligaciones · avance</span></div>
+          <div class="stage">
+            <div class="panel">
+              <div class="panel-head">
+                <h4 class="panel-title">Deuda total</h4>
+                <span class="panel-sub">2 obligaciones</span>
+              </div>
+              <div class="debt-total" style="padding-top:2px">
+                <span class="value num">$8.900.000</span>
+                <span class="badge"><span class="dot" style="color:var(--warning)"></span>Próximo pago 5 dic</span>
+              </div>
+              <div class="debt-line">
+                <div class="debt-line-head"><span>Crédito libre inversión</span><span class="debt-line-amount">$6.490.000</span></div>
+                <div class="debt-line-sub">Bancolombia · cuota 18 de 36 · 19,4 % efectiva anual</div>
+                <div class="bar" role="img" aria-label="Crédito libre inversión: 64 por ciento del capital pagado"><i style="width:64%"></i></div>
+              </div>
+              <div class="debt-line">
+                <div class="debt-line-head"><span>Visa Bogotá · 7712</span><span class="debt-line-amount">$2.410.000</span></div>
+                <div class="debt-line-sub">Tarjeta de crédito · cuota 1 de 12 · pago 5 dic</div>
+                <div class="bar" role="img" aria-label="Visa Bogotá: 8 por ciento de la deuda pagada"><i style="width:8%"></i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">AmortizationTable</span><span class="demo-states">3 cuotas · capital, interés y saldo</span></div>
+          <div class="stage">
+            <div class="panel">
+              <table class="tbl">
+                <caption class="micro" style="text-align:left;padding-bottom:8px">Crédito libre inversión · cuota fija $684.000</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Cuota</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col" class="right">Capital</th>
+                    <th scope="col" class="right">Interés</th>
+                    <th scope="col" class="right">Saldo</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="num">18</td>
+                    <td>10 dic 2026</td>
+                    <td class="right amount">$587.300</td>
+                    <td class="right amount">$96.700</td>
+                    <td class="right amount">$6.490.000</td>
+                  </tr>
+                  <tr>
+                    <td class="num">19</td>
+                    <td>10 ene 2027</td>
+                    <td class="right amount">$595.100</td>
+                    <td class="right amount">$88.900</td>
+                    <td class="right amount">$5.902.700</td>
+                  </tr>
+                  <tr>
+                    <td class="num">20</td>
+                    <td>10 feb 2027</td>
+                    <td class="right amount">$602.900</td>
+                    <td class="right amount">$81.100</td>
+                    <td class="right amount">$5.307.600</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">SavingsGoalCard</span><span class="demo-states">anillo 60 % · fecha y aporte</span></div>
+          <div class="stage">
+            <div class="panel">
+              <div class="panel-head">
+                <h4 class="panel-title">Viaje a Japón</h4>
+                <span class="badge ok"><span class="dot"></span>En curso</span>
+              </div>
+              <div class="goal">
+                <div class="goal-ring">
+                  <svg width="92" height="92" viewBox="0 0 92 92" role="img" aria-label="Meta Viaje a Japón: 60 por ciento completado, $8.400.000 de $14.000.000">
+                    <circle cx="46" cy="46" r="38" fill="none" stroke="var(--surface-2)" stroke-width="9" />
+                    <circle cx="46" cy="46" r="38" fill="none" stroke="var(--chart-1)" stroke-width="9" stroke-linecap="round" stroke-dasharray="143.26 238.76" transform="rotate(-90 46 46)" />
+                  </svg>
+                  <div class="goal-ring-label">
+                    <span class="goal-ring-pct num">60 %</span>
+                    <span class="goal-ring-sub">jul 2027</span>
+                  </div>
+                </div>
+                <div style="display:grid;gap:6px">
+                  <div class="goal-amounts num"><b>$8.400.000</b> <span style="color:var(--text-3)">de $14.000.000</span></div>
+                  <div class="small">Aporte sugerido <span class="num" style="color:var(--text-1)">$1.100.000/mes</span></div>
+                  <div class="micro">Faltan $5.600.000 · 8 meses</div>
+                  <div class="row" style="gap:8px;margin-top:2px"><button class="btn btn-secondary btn-sm" type="button" data-toast-success>Aportar</button><button class="btn btn-ghost btn-sm" type="button">Editar</button></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo span-2">
+          <div class="demo-head"><span class="demo-name">FinancialAlert</span><span class="demo-states">info · alerta · error con causa y salida</span></div>
+          <div class="stage">
+            <div class="grid-2" style="gap:12px">
+              <div class="alert info" role="status">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 7.2v3.4M8 5.2v.1"/></svg>
+                <div>
+                  <p class="alert-title">Nuevo presupuesto sugerido</p>
+                  <p class="alert-text">Con tus gastos de noviembre, Ocio necesita $410.000 para diciembre.</p>
+                </div>
+                <span class="alert-action"><button class="btn btn-ghost btn-sm" type="button">Revisar</button></span>
+              </div>
+              <div class="alert warn" role="status">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 15 14H1L8 1.5Zm0 4.2a.8.8 0 0 0-.8.9l.3 2.9h1l.3-2.9a.8.8 0 0 0-.8-.9Zm0 6.6a.9.9 0 1 0 0-1.8.9.9 0 0 0 0 1.8Z"/></svg>
+                <div>
+                  <p class="alert-title">Vivienda al 93 % del presupuesto</p>
+                  <p class="alert-text">Quedan $150.000 y faltan 3 días de noviembre.</p>
+                </div>
+                <span class="alert-action"><button class="btn btn-ghost btn-sm" type="button">Ajustar</button></span>
+              </div>
+              <div class="alert danger" role="alert" style="grid-column:span 2">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4"/></svg>
+                <div>
+                  <p class="alert-title">No pudimos sincronizar Bancolombia</p>
+                  <p class="alert-text">El saldo mostrado es del 26 de noviembre a las 21:40.</p>
+                  <p class="alert-text" style="color:var(--text-3);font-size:11.5px">Causa: la autorización de la cuenta expiró.</p>
+                </div>
+                <span class="alert-action"><button class="btn btn-secondary btn-sm" type="button" data-toast-error>Reconectar</button></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3 · GRÁFICAS ============ -->
+  <section class="section" aria-labelledby="sec-charts-title">
+    <h2 id="sec-charts-title" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Gráficas</h2>
+    <button class="acc-head" type="button" aria-expanded="true" aria-controls="sec-charts">
+      <span class="acc-index">03</span>
+      <span class="acc-title">Gráficas</span>
+      <span class="acc-count">6 componentes</span>
+      <svg class="acc-caret" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6.5 8 10.5 12 6.5"/></svg>
+    </button>
+    <div class="acc-body" id="sec-charts">
+      <p class="section-lede">SVG en línea, una o dos series, leyenda con texto y cifras, ejes con nombre de mes y descripción accesible con los valores clave. Sin rejilla densa y sin sombras.</p>
+
+      <div class="grid-2">
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">CashFlowChart</span><span class="demo-states">flujo positivo y negativo · 6 meses</span></div>
+          <div class="stage">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h4 class="panel-title">Flujo de caja</h4>
+                  <span class="panel-sub">jun – nov 2026 · millones de COP</span>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-key"><i style="background:var(--chart-1)"></i>Entra</span>
+                  <span class="legend-key"><i style="background:var(--chart-2)"></i>Sale</span>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <svg class="chart" viewBox="0 0 620 170" role="img" aria-label="Flujo de caja de junio a noviembre: 1,2 · 0,6 · −0,4 · 1,8 · 0,9 y 2,44 millones de COP. Noviembre es el mejor mes del periodo.">
+                  <line x1="0" y1="56" x2="620" y2="56" stroke="var(--grid)" stroke-width="1" stroke-dasharray="2 4" />
+                  <line x1="0" y1="100" x2="620" y2="100" stroke="var(--border-strong)" stroke-width="1" />
+                  <rect x="40" y="73.6" width="46" height="26.4" rx="3" fill="var(--chart-1)" />
+                  <rect x="130" y="86.8" width="46" height="13.2" rx="3" fill="var(--chart-1)" />
+                  <rect x="220" y="100" width="46" height="8.8" rx="3" fill="var(--chart-2)" />
+                  <rect x="310" y="60.4" width="46" height="39.6" rx="3" fill="var(--chart-1)" />
+                  <rect x="400" y="80.2" width="46" height="19.8" rx="3" fill="var(--chart-1)" />
+                  <rect x="490" y="46.3" width="46" height="53.7" rx="3" fill="var(--chart-1)" />
+                  <text x="513" y="41" text-anchor="middle" font-size="9.5" fill="var(--text-2)">+2,44</text>
+                  <text x="243" y="120" text-anchor="middle" font-size="9.5" fill="var(--text-3)">−0,4</text>
+                  <text x="0" y="59" font-size="9.5" fill="var(--text-3)">1 M</text>
+                  <text x="0" y="96" font-size="9.5" fill="var(--text-3)">0</text>
+                </svg>
+                <div class="chart-axis" aria-hidden="true"><span>jun</span><span>jul</span><span>ago</span><span>sep</span><span>oct</span><span>nov</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">IncomeExpenseChart</span><span class="demo-states">dos series · ingreso y gasto</span></div>
+          <div class="stage">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h4 class="panel-title">Ingresos y gastos</h4>
+                  <span class="panel-sub">jun – nov 2026 · millones de COP</span>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-key"><i style="background:var(--chart-1)"></i>Ingresos <em>9,31</em></span>
+                  <span class="legend-key"><i style="background:var(--chart-2)"></i>Gastos <em>6,87</em></span>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <svg class="chart" viewBox="0 0 620 170" role="img" aria-label="Ingresos y gastos de junio a noviembre. Ingresos: 8,1 · 7,6 · 8,9 · 8,3 · 7,5 · 9,31 millones. Gastos: 6,2 · 6,4 · 5,9 · 6,8 · 6,41 · 6,87 millones.">
+                  <line x1="0" y1="63.8" x2="620" y2="63.8" stroke="var(--grid)" stroke-width="1" stroke-dasharray="2 4" />
+                  <line x1="0" y1="126" x2="620" y2="126" stroke="var(--grid)" stroke-width="1" stroke-dasharray="2 4" />
+                  <path d="M30,88 L142,98 L254,72 L366,84 L478,100 L590,63.8 L590,150 L30,150 Z" fill="var(--chart-1)" opacity=".1" />
+                  <polyline points="30,88 142,98 254,72 366,84 478,100 590,63.8" fill="none" stroke="var(--chart-1)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+                  <polyline points="30,126 142,122 254,132 366,114 478,121.8 590,112.6" fill="none" stroke="var(--chart-2)" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+                  <circle cx="590" cy="63.8" r="3" fill="var(--chart-1)" />
+                  <circle cx="590" cy="112.6" r="3" fill="var(--chart-2)" />
+                  <text x="552" y="58" font-size="9.5" fill="var(--text-2)">9,31 M</text>
+                  <text x="524" y="140" font-size="9.5" fill="var(--text-3)">6,87 M</text>
+                </svg>
+                <div class="chart-axis" aria-hidden="true"><span>jun</span><span>jul</span><span>ago</span><span>sep</span><span>oct</span><span>nov</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">CategoryDonutChart</span><span class="demo-states">6 categorías · leyenda con monto</span></div>
+          <div class="stage">
+            <div class="panel">
+              <div class="panel-head">
+                <h4 class="panel-title">Gasto por categoría</h4>
+                <span class="panel-sub">noviembre · $6.870.000</span>
+              </div>
+              <div class="donut-row">
+                <svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Distribución del gasto de noviembre: vivienda 32,4 %, alimentación 22,1 %, transporte 13,6 %, obligaciones 12,9 %, ocio 10,2 %, otros 8,8 %.">
+                  <g transform="rotate(-90 60 60)" fill="none" stroke-width="15">
+                    <circle cx="60" cy="60" r="48" stroke="var(--chart-1)" stroke-dasharray="97.7 203.9" stroke-dashoffset="0" />
+                    <circle cx="60" cy="60" r="48" stroke="var(--chart-2)" stroke-dasharray="66.6 235" stroke-dashoffset="-97.7" opacity=".92" />
+                    <circle cx="60" cy="60" r="48" stroke="var(--chart-3)" stroke-dasharray="41 260.6" stroke-dashoffset="-164.3" opacity=".9" />
+                    <circle cx="60" cy="60" r="48" stroke="var(--chart-4)" stroke-dasharray="38.9 262.7" stroke-dashoffset="-205.3" opacity=".9" />
+                    <circle cx="60" cy="60" r="48" stroke="var(--chart-6)" stroke-dasharray="30.8 270.8" stroke-dashoffset="-244.2" opacity=".85" />
+                    <circle cx="60" cy="60" r="48" stroke="var(--chart-5)" stroke-dasharray="26.5 275.1" stroke-dashoffset="-275" opacity=".8" />
+                  </g>
+                  <text x="60" y="58" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text-1)">$6.870.000</text>
+                  <text x="60" y="71" text-anchor="middle" font-size="9" fill="var(--text-3)">gasto total</text>
+                </svg>
+                <div class="cat-list">
+                  <div class="cat"><i style="background:var(--chart-1)"></i><span class="cat-name">Vivienda</span><span class="cat-pct">32 %</span><span class="cat-amount">$2.226.000</span></div>
+                  <div class="cat"><i style="background:var(--chart-2)"></i><span class="cat-name">Alimentación</span><span class="cat-pct">22 %</span><span class="cat-amount">$1.518.000</span></div>
+                  <div class="cat"><i style="background:var(--chart-3)"></i><span class="cat-name">Transporte</span><span class="cat-pct">14 %</span><span class="cat-amount">$934.000</span></div>
+                  <div class="cat"><i style="background:var(--chart-4)"></i><span class="cat-name">Obligaciones</span><span class="cat-pct">13 %</span><span class="cat-amount">$886.000</span></div>
+                  <div class="cat"><i style="background:var(--chart-6)"></i><span class="cat-name">Ocio</span><span class="cat-pct">10 %</span><span class="cat-amount">$701.000</span></div>
+                  <div class="cat"><i style="background:var(--chart-5)"></i><span class="cat-name">Otros</span><span class="cat-pct">9 %</span><span class="cat-amount">$605.000</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">NetWorthChart</span><span class="demo-states">área · evolución del patrimonio</span></div>
+          <div class="stage">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h4 class="panel-title">Patrimonio neto</h4>
+                  <span class="panel-sub">jun – nov 2026 · hoy $48.250.000</span>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-key"><i style="background:var(--chart-6)"></i>Patrimonio <em>+$2.450.000 en el mes</em></span>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <svg class="chart" viewBox="0 0 620 170" role="img" aria-label="Evolución del patrimonio neto: junio 36,1 · julio 38,2 · agosto 41,0 · septiembre 44,9 · octubre 45,8 · noviembre 48,25 millones de pesos.">
+                  <line x1="0" y1="84" x2="620" y2="84" stroke="var(--grid)" stroke-width="1" stroke-dasharray="2 4" />
+                  <path d="M0,113.4 L118,100.8 L236,84 L354,60.6 L472,55.2 L590,40.5 L590,150 L0,150 Z" fill="var(--chart-6)" opacity=".1" />
+                  <polyline points="0,113.4 118,100.8 236,84 354,60.6 472,55.2 590,40.5" fill="none" stroke="var(--chart-6)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+                  <circle cx="590" cy="40.5" r="3" fill="var(--chart-6)" />
+                  <text x="520" y="34" font-size="9.5" fill="var(--text-2)">$48,25 M</text>
+                  <text x="0" y="80" font-size="9.5" fill="var(--text-3)">42 M</text>
+                </svg>
+                <div class="chart-axis" aria-hidden="true"><span>jun</span><span>jul</span><span>ago</span><span>sep</span><span>oct</span><span>nov</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">SavingsProgressChart</span><span class="demo-states">acumulado vs meta</span></div>
+          <div class="stage">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h4 class="panel-title">Ahorro acumulado</h4>
+                  <span class="panel-sub">meta de emergencia $18.000.000</span>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-key"><i style="background:var(--chart-4)"></i>Acumulado <em>14,6 M</em></span>
+                  <span class="legend-key"><i style="background:var(--border-strong)"></i>Meta 18 M</span>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <svg class="chart" viewBox="0 0 620 170" role="img" aria-label="Ahorro acumulado de junio a noviembre: 8,6 · 9,8 · 11,0 · 12,2 · 13,4 · 14,6 millones, frente a una meta de 18 millones.">
+                  <line x1="0" y1="36" x2="620" y2="36" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="4 4" />
+                  <text x="0" y="31" font-size="9.5" fill="var(--text-3)">meta $18.000.000</text>
+                  <rect x="40" y="125.3" width="46" height="24.7" rx="3" fill="var(--chart-4)" opacity=".55" />
+                  <rect x="130" y="113.9" width="46" height="36.1" rx="3" fill="var(--chart-4)" opacity=".65" />
+                  <rect x="220" y="102.5" width="46" height="47.5" rx="3" fill="var(--chart-4)" opacity=".75" />
+                  <rect x="310" y="91.1" width="46" height="58.9" rx="3" fill="var(--chart-4)" opacity=".85" />
+                  <rect x="400" y="79.7" width="46" height="70.3" rx="3" fill="var(--chart-4)" opacity=".92" />
+                  <rect x="490" y="68.3" width="46" height="81.7" rx="3" fill="var(--chart-4)" />
+                  <text x="513" y="62" text-anchor="middle" font-size="9.5" fill="var(--text-2)">14,6 M</text>
+                </svg>
+                <div class="chart-axis" aria-hidden="true"><span>jun</span><span>jul</span><span>ago</span><span>sep</span><span>oct</span><span>nov</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">MonthlyComparisonChart</span><span class="demo-states">dos meses · 5 categorías</span></div>
+          <div class="stage">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h4 class="panel-title">Comparación mensual</h4>
+                  <span class="panel-sub">octubre vs noviembre · gasto por categoría</span>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-key"><i style="background:var(--chart-5)"></i>octubre</span>
+                  <span class="legend-key"><i style="background:var(--chart-2)"></i>noviembre</span>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <svg class="chart" viewBox="0 0 620 170" role="img" aria-label="Comparación de octubre y noviembre por categoría: vivienda 1.850.000 en ambos meses, alimentación 1.380.000 y 1.240.000, transporte 420.000 y 380.000, ocio 300.000 y 410.000, obligaciones 886.000 en ambos.">
+                  <line x1="0" y1="150" x2="620" y2="150" stroke="var(--border)" stroke-width="1" />
+                  <rect x="36" y="40" width="30" height="110" rx="3" fill="var(--chart-5)" opacity=".6" />
+                  <rect x="74" y="40" width="30" height="110" rx="3" fill="var(--chart-2)" />
+                  <rect x="156" y="68" width="30" height="82" rx="3" fill="var(--chart-5)" opacity=".6" />
+                  <rect x="194" y="76.3" width="30" height="73.7" rx="3" fill="var(--chart-2)" />
+                  <rect x="276" y="125" width="30" height="25" rx="3" fill="var(--chart-5)" opacity=".6" />
+                  <rect x="314" y="127.4" width="30" height="22.6" rx="3" fill="var(--chart-2)" />
+                  <rect x="396" y="132.2" width="30" height="17.8" rx="3" fill="var(--chart-5)" opacity=".6" />
+                  <rect x="434" y="125.6" width="30" height="24.4" rx="3" fill="var(--chart-2)" />
+                  <rect x="516" y="97.3" width="30" height="52.7" rx="3" fill="var(--chart-5)" opacity=".6" />
+                  <rect x="554" y="97.3" width="30" height="52.7" rx="3" fill="var(--chart-2)" />
+                  <text x="449" y="120" text-anchor="middle" font-size="9.5" fill="var(--text-2)">+37 %</text>
+                </svg>
+                <div class="chart-axis" aria-hidden="true"><span>Vivienda</span><span>Alimentación</span><span>Transporte</span><span>Ocio</span><span>Obligaciones</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4 · FORMULARIOS ============ -->
+  <section class="section" aria-labelledby="sec-forms-title">
+    <h2 id="sec-forms-title" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Formularios</h2>
+    <button class="acc-head" type="button" aria-expanded="true" aria-controls="sec-forms">
+      <span class="acc-index">04</span>
+      <span class="acc-title">Formularios</span>
+      <span class="acc-count">6 componentes</span>
+      <svg class="acc-caret" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6.5 8 10.5 12 6.5"/></svg>
+    </button>
+    <div class="acc-body" id="sec-forms">
+      <p class="section-lede">Dos columnas de campos, un campo en error con mensaje, un campo deshabilitado con el motivo visible y el botón primario de cada formulario. Enviar cualquiera de ellos confirma con un aviso.</p>
+
+      <div class="grid-2">
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">TransactionForm</span><span class="demo-states">error en monto · cuenta destino deshabilitada</span></div>
+          <div class="stage">
+            <form class="form-card" data-form="Movimiento" novalidate>
+              <div class="form-head"><h4 class="form-title">Nuevo movimiento</h4><span class="micro">COP</span></div>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="tf-type">Tipo</label>
+                  <select class="input" id="tf-type">
+                    <option>Gasto</option>
+                    <option>Ingreso</option>
+                    <option>Transferencia</option>
+                    <option>Ajuste</option>
+                  </select>
+                </div>
+                <div class="field field-error">
+                  <label for="tf-amount">Monto</label>
+                  <input class="input num" id="tf-amount" value="0" inputmode="decimal" aria-invalid="true" aria-describedby="tf-amount-e" />
+                  <span class="hint-error" id="tf-amount-e">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 15 14H1L8 1.5Zm0 4.2a.8.8 0 0 0-.8.9l.3 2.9h1l.3-2.9a.8.8 0 0 0-.8-.9Zm0 6.6a.9.9 0 1 0 0-1.8.9.9 0 0 0 0 1.8Z"/></svg>
+                    El monto debe ser mayor que cero
+                  </span>
+                </div>
+                <div class="field">
+                  <label for="tf-account">Cuenta</label>
+                  <select class="input" id="tf-account">
+                    <option>Bancolombia · Ahorros 4821</option>
+                    <option>Davivienda · Ahorros</option>
+                    <option>Nequi · Billetera</option>
+                    <option>Visa Bogotá · 7712</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="tf-cat">Categoría</label>
+                  <select class="input" id="tf-cat">
+                    <option>Alimentación</option>
+                    <option>Vivienda</option>
+                    <option>Transporte</option>
+                    <option>Servicios</option>
+                    <option>Ocio</option>
+                  </select>
+                </div>
+                <div class="field field-wide">
+                  <label for="tf-dest">Cuenta destino</label>
+                  <select class="input" id="tf-dest" disabled>
+                    <option>Se habilita al elegir tipo Transferencia</option>
+                  </select>
+                  <span class="hint-lock">Deshabilitado: el tipo actual es Gasto</span>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-ghost" type="button">Cancelar</button>
+                <button class="btn btn-primary" type="submit">Guardar movimiento</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">AccountForm</span><span class="demo-states">número duplicado · moneda deshabilitada</span></div>
+          <div class="stage">
+            <form class="form-card" data-form="Cuenta" novalidate>
+              <div class="form-head"><h4 class="form-title">Nueva cuenta</h4><span class="micro">6 cuentas activas</span></div>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="af-bank">Institución</label>
+                  <select class="input" id="af-bank">
+                    <option>Bancolombia</option>
+                    <option>Davivienda</option>
+                    <option>Nequi</option>
+                    <option>Efectivo</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="af-type">Tipo</label>
+                  <select class="input" id="af-type">
+                    <option>Cuenta de ahorros</option>
+                    <option>Cuenta corriente</option>
+                    <option>Tarjeta de crédito</option>
+                    <option>Billetera</option>
+                  </select>
+                </div>
+                <div class="field field-error">
+                  <label for="af-number">Número</label>
+                  <input class="input num" id="af-number" value="4821" aria-invalid="true" aria-describedby="af-number-e" />
+                  <span class="hint-error" id="af-number-e">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 15 14H1L8 1.5Zm0 4.2a.8.8 0 0 0-.8.9l.3 2.9h1l.3-2.9a.8.8 0 0 0-.8-.9Zm0 6.6a.9.9 0 1 0 0-1.8.9.9 0 0 0 0 1.8Z"/></svg>
+                    Ya existe una cuenta Bancolombia con el número 4821
+                  </span>
+                </div>
+                <div class="field">
+                  <label for="af-balance">Saldo inicial</label>
+                  <input class="input num" id="af-balance" value="8.940.000" inputmode="decimal" />
+                  <span class="hint">COP · sin decimales</span>
+                </div>
+                <div class="field field-wide">
+                  <label for="af-currency">Moneda</label>
+                  <select class="input" id="af-currency" disabled>
+                    <option>COP · peso colombiano</option>
+                  </select>
+                  <span class="hint-lock">Deshabilitado: la moneda base del workspace es COP</span>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-ghost" type="button">Cancelar</button>
+                <button class="btn btn-primary" type="submit">Crear cuenta</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">BudgetForm</span><span class="demo-states">asignado fuera de rango · alerta deshabilitada</span></div>
+          <div class="stage">
+            <form class="form-card" data-form="Presupuesto" novalidate>
+              <div class="form-head"><h4 class="form-title">Presupuesto de categoría</h4><span class="micro">noviembre 2026</span></div>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="bf-cat">Categoría</label>
+                  <select class="input" id="bf-cat">
+                    <option>Vivienda</option>
+                    <option>Alimentación</option>
+                    <option>Transporte</option>
+                    <option>Ocio</option>
+                    <option>Obligaciones financieras</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="bf-period">Periodo</label>
+                  <select class="input" id="bf-period">
+                    <option>Noviembre 2026</option>
+                    <option>Diciembre 2026</option>
+                  </select>
+                </div>
+                <div class="field field-wide field-error">
+                  <label for="bf-amount">Asignado</label>
+                  <input class="input num" id="bf-amount" value="12.500.000" inputmode="decimal" aria-invalid="true" aria-describedby="bf-amount-e" />
+                  <span class="hint-error" id="bf-amount-e">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 15 14H1L8 1.5Zm0 4.2a.8.8 0 0 0-.8.9l.3 2.9h1l.3-2.9a.8.8 0 0 0-.8-.9Zm0 6.6a.9.9 0 1 0 0-1.8.9.9 0 0 0 0 1.8Z"/></svg>
+                    Usa un valor entre $1 y $9.310.000, el ingreso del mes
+                  </span>
+                </div>
+                <div class="field">
+                  <label for="bf-alert">Umbral de alerta</label>
+                  <input class="input" id="bf-alert" value="90 %" disabled />
+                  <span class="hint-lock">Deshabilitado: se calcula al 90 % del asignado</span>
+                </div>
+                <div class="field" style="align-content:end">
+                  <label class="check" for="bf-recur"><input type="checkbox" id="bf-recur" checked /> Repetir cada mes</label>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-ghost" type="button">Descartar</button>
+                <button class="btn btn-primary" type="submit">Guardar presupuesto</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">DebtForm</span><span class="demo-states">tasa inválida · cuota calculada deshabilitada</span></div>
+          <div class="stage">
+            <form class="form-card" data-form="Deuda" novalidate>
+              <div class="form-head"><h4 class="form-title">Registrar deuda</h4><span class="micro">2 obligaciones activas</span></div>
+              <div class="form-grid">
+                <div class="field field-wide">
+                  <label for="df-name">Nombre</label>
+                  <input class="input" id="df-name" value="Crédito libre inversión" />
+                </div>
+                <div class="field">
+                  <label for="df-bank">Entidad</label>
+                  <select class="input" id="df-bank">
+                    <option>Bancolombia</option>
+                    <option>Davivienda</option>
+                    <option>Visa Bogotá</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="df-capital">Capital inicial</label>
+                  <input class="input num" id="df-capital" value="18.000.000" inputmode="decimal" />
+                </div>
+                <div class="field field-error">
+                  <label for="df-rate">Tasa efectiva anual</label>
+                  <input class="input num" id="df-rate" value="194 %" inputmode="decimal" aria-invalid="true" aria-describedby="df-rate-e" />
+                  <span class="hint-error" id="df-rate-e">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 15 14H1L8 1.5Zm0 4.2a.8.8 0 0 0-.8.9l.3 2.9h1l.3-2.9a.8.8 0 0 0-.8-.9Zm0 6.6a.9.9 0 1 0 0-1.8.9.9 0 0 0 0 1.8Z"/></svg>
+                    La tasa debe estar entre 0,1 % y 60 % efectiva anual
+                  </span>
+                </div>
+                <div class="field">
+                  <label for="df-term">Plazo en meses</label>
+                  <input class="input num" id="df-term" value="36" inputmode="numeric" />
+                </div>
+                <div class="field field-wide">
+                  <label for="df-fixed">Cuota fija</label>
+                  <input class="input num" id="df-fixed" value="$684.000" disabled />
+                  <span class="hint-lock">Deshabilitado: se calcula al guardar con capital, tasa y plazo</span>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-ghost" type="button">Cancelar</button>
+                <button class="btn btn-primary" type="submit">Registrar deuda</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">SavingsGoalForm</span><span class="demo-states">objetivo menor al acumulado · cuenta sin vincular</span></div>
+          <div class="stage">
+            <form class="form-card" data-form="Meta" novalidate>
+              <div class="form-head"><h4 class="form-title">Nueva meta</h4><span class="micro">2 metas activas</span></div>
+              <div class="form-grid">
+                <div class="field field-wide">
+                  <label for="gf-name">Nombre</label>
+                  <input class="input" id="gf-name" value="Viaje a Japón" />
+                </div>
+                <div class="field">
+                  <label for="gf-target">Monto objetivo</label>
+                  <input class="input num" id="gf-target" value="6.000.000" inputmode="decimal" />
+                </div>
+                <div class="field">
+                  <label for="gf-date">Fecha objetivo</label>
+                  <input class="input" id="gf-date" type="text" value="31 jul 2027" />
+                </div>
+                <div class="field field-wide field-error">
+                  <label for="gf-monthly">Aporte mensual</label>
+                  <input class="input num" id="gf-monthly" value="0" inputmode="decimal" aria-invalid="true" aria-describedby="gf-monthly-e" />
+                  <span class="hint-error" id="gf-monthly-e">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 15 14H1L8 1.5Zm0 4.2a.8.8 0 0 0-.8.9l.3 2.9h1l.3-2.9a.8.8 0 0 0-.8-.9Zm0 6.6a.9.9 0 1 0 0-1.8.9.9 0 0 0 0 1.8Z"/></svg>
+                    Con $0 no llegas a jul 2027: necesitas al menos $1.100.000 por mes
+                  </span>
+                </div>
+                <div class="field field-wide">
+                  <label for="gf-account">Cuenta destino</label>
+                  <select class="input" id="gf-account" disabled>
+                    <option>Sin cuenta vinculada</option>
+                  </select>
+                  <span class="hint-lock">Deshabilitado: crea una cuenta de ahorro para vincularla</span>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-ghost" type="button">Cancelar</button>
+                <button class="btn btn-primary" type="submit">Crear meta</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">RecurringRuleForm</span><span class="demo-states">fecha pasada · débito automático sin autorizar</span></div>
+          <div class="stage">
+            <form class="form-card" data-form="Regla recurrente" novalidate>
+              <div class="form-head"><h4 class="form-title">Regla recurrente</h4><span class="micro">próximo cobro</span></div>
+              <div class="form-grid">
+                <div class="field field-wide">
+                  <label for="rf-name">Concepto</label>
+                  <input class="input" id="rf-name" value="Seguro todo riesgo" />
+                </div>
+                <div class="field">
+                  <label for="rf-amount">Monto</label>
+                  <input class="input num" id="rf-amount" value="186.500" inputmode="decimal" />
+                </div>
+                <div class="field">
+                  <label for="rf-freq">Frecuencia</label>
+                  <select class="input" id="rf-freq">
+                    <option>Mensual</option>
+                    <option>Quincenal</option>
+                    <option>Trimestral</option>
+                    <option>Anual</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="rf-date">Próximo cobro</label>
+                  <input class="input" id="rf-date" type="text" value="15 nov 2026" aria-invalid="true" aria-describedby="rf-date-e" />
+                  <span class="hint-error" id="rf-date-e">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 15 14H1L8 1.5Zm0 4.2a.8.8 0 0 0-.8.9l.3 2.9h1l.3-2.9a.8.8 0 0 0-.8-.9Zm0 6.6a.9.9 0 1 0 0-1.8.9.9 0 0 0 0 1.8Z"/></svg>
+                    La fecha debe ser posterior al 28 de noviembre de 2026
+                  </span>
+                </div>
+                <div class="field">
+                  <label for="rf-acct">Cuenta de débito</label>
+                  <select class="input" id="rf-acct" disabled>
+                    <option>Sin débito automático</option>
+                  </select>
+                  <span class="hint-lock">Deshabilitado: requiere autorización de débito del banco</span>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-ghost" type="button">Cancelar</button>
+                <button class="btn btn-primary" type="submit">Programar regla</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5 · GENERALES ============ -->
+  <section class="section" aria-labelledby="sec-general-title">
+    <h2 id="sec-general-title" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Generales</h2>
+    <button class="acc-head" type="button" aria-expanded="true" aria-controls="sec-general">
+      <span class="acc-index">05</span>
+      <span class="acc-title">Generales</span>
+      <span class="acc-count">10 componentes</span>
+      <svg class="acc-caret" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6.5 8 10.5 12 6.5"/></svg>
+    </button>
+    <div class="acc-body" id="sec-general">
+      <p class="section-lede">Controles de datos y estados del sistema. Ordenar, paginar, filtrar, buscar y confirmar funcionan de verdad: el popover, el menú y el diálogo abren y cierran con Escape o clic fuera.</p>
+
+      <div class="grid-2">
+        <div class="demo span-2">
+          <div class="demo-head"><span class="demo-name">DataTable</span><span class="demo-states">orden activo · 2 páginas · encabezados con scope</span></div>
+          <div class="stage">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h4 class="panel-title">Movimientos de noviembre</h4>
+                  <span class="panel-sub">6 movimientos · 3 por página · orden por descripción</span>
+                </div>
+                <span class="badge">octubre — noviembre</span>
+              </div>
+              <table class="tbl">
+                <caption class="sr-only">Movimientos de noviembre, ordenables por descripción, categoría o monto</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" aria-sort="ascending" id="dtThName"><button class="th-sort" type="button" data-sort="name">Descripción<i class="arrow" aria-hidden="true">↑</i></button></th>
+                    <th scope="col" aria-sort="none" id="dtThCat"><button class="th-sort" type="button" data-sort="cat">Categoría<i class="arrow" aria-hidden="true"></i></button></th>
+                    <th scope="col" aria-sort="none" id="dtThAmount"><button class="th-sort" type="button" data-sort="amount">Monto<i class="arrow" aria-hidden="true"></i></button></th>
+                    <th scope="col" class="right">Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="dtBody">
+                  <tr data-name="arriendo apartamento" data-cat="vivienda" data-amount="-1850000">
+                    <td>Arriendo apartamento</td>
+                    <td><span class="cat-cell"><i style="background:var(--chart-2)"></i>Vivienda</span></td>
+                    <td class="amount neg">−$1.850.000</td>
+                    <td class="right"><span class="badge ok"><span class="dot"></span>Conciliado</span></td>
+                  </tr>
+                  <tr data-name="enel energía" data-cat="servicios" data-amount="-186300">
+                    <td>Enel energía</td>
+                    <td><span class="cat-cell"><i style="background:var(--chart-6)"></i>Servicios</span></td>
+                    <td class="amount neg">−$186.300</td>
+                    <td class="right"><span class="badge ok"><span class="dot"></span>Conciliado</span></td>
+                  </tr>
+                  <tr data-name="éxito chapinero" data-cat="alimentación" data-amount="-213400">
+                    <td>Éxito Chapinero</td>
+                    <td><span class="cat-cell"><i style="background:var(--chart-4)"></i>Alimentación</span></td>
+                    <td class="amount neg">−$213.400</td>
+                    <td class="right"><span class="badge ok"><span class="dot"></span>Conciliado</span></td>
+                  </tr>
+                  <tr data-name="nómina noviembre" data-cat="salario" data-amount="7450000">
+                    <td>Nómina noviembre</td>
+                    <td><span class="cat-cell"><i style="background:var(--chart-1)"></i>Salario</span></td>
+                    <td class="amount pos">+$7.450.000</td>
+                    <td class="right"><span class="badge ok"><span class="dot"></span>Conciliado</span></td>
+                  </tr>
+                  <tr data-name="rappi" data-cat="alimentación" data-amount="-64700">
+                    <td>Rappi</td>
+                    <td><span class="cat-cell"><i style="background:var(--chart-4)"></i>Alimentación</span></td>
+                    <td class="amount neg">−$64.700</td>
+                    <td class="right"><span class="badge ok"><span class="dot"></span>Conciliado</span></td>
+                  </tr>
+                  <tr data-name="uber aeropuerto" data-cat="transporte" data-amount="-18900">
+                    <td>Uber aeropuerto</td>
+                    <td><span class="cat-cell"><i style="background:var(--chart-3)"></i>Transporte</span></td>
+                    <td class="amount neg">−$18.900</td>
+                    <td class="right"><span class="badge info"><span class="dot"></span>Por confirmar</span></td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="dt-foot">
+                <span class="micro" id="dtLabel">1–3 de 6 movimientos</span>
+                <div class="pager" role="group" aria-label="Paginación de movimientos">
+                  <button class="pg" type="button" id="dtPrev" aria-label="Página anterior" disabled>‹</button>
+                  <button class="pg" type="button" data-page="1" aria-current="page">1</button>
+                  <button class="pg" type="button" data-page="2">2</button>
+                  <button class="pg" type="button" id="dtNext" aria-label="Página siguiente">›</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">DateRangePicker</span><span class="demo-states">rango manual · atajos</span></div>
+          <div class="stage">
+            <div class="panel" style="display:grid;gap:12px">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="drStart">Desde</label>
+                  <input class="input" id="drStart" type="text" value="1 nov 2026" data-iso="2026-11-01" />
+                </div>
+                <div class="field">
+                  <label for="drEnd">Hasta</label>
+                  <input class="input" id="drEnd" type="text" value="28 nov 2026" data-iso="2026-11-28" />
+                </div>
+              </div>
+              <div class="pill-tabs" role="group" aria-label="Atajos de rango">
+                <button type="button" data-range="month" aria-pressed="true">este mes</button>
+                <button type="button" data-range="prev" aria-pressed="false">mes anterior</button>
+                <button type="button" data-range="year" aria-pressed="false">este año</button>
+              </div>
+              <p class="micro" id="drSummary" style="margin:0">28 días · 1 nov 2026 – 28 nov 2026</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">SearchInput</span><span class="demo-states">reposo · con texto · limpiar</span></div>
+          <div class="stage">
+            <div class="panel" style="display:grid;gap:12px">
+              <div class="field">
+                <label for="searchInput">Buscar movimientos</label>
+                <div style="display:flex;gap:8px">
+                  <input class="input" id="searchInput" type="search" placeholder="Descripción, cuenta o categoría" autocomplete="off" />
+                  <button class="btn btn-secondary" type="button" id="searchClear" aria-label="Limpiar búsqueda">Limpiar</button>
+                </div>
+              </div>
+              <p class="micro" id="searchMeta" style="margin:0">84 movimientos en noviembre · escribe para filtrar</p>
+              <p class="micro" style="margin:0">atajo ⌘K o Ctrl+K enfoca el campo de la topbar.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">FilterPopover</span><span class="demo-states">abierto · 3 filtros aplicados · quitar filtro</span></div>
+          <div class="stage" style="min-height:470px;align-content:start">
+            <div class="pop-wrap">
+              <button class="btn btn-secondary" type="button" id="filterBtn" aria-expanded="true" aria-controls="filterPopover" aria-label="Filtros de movimientos, 3 aplicados">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 4h12M4.5 8h7M6.5 12h3"/></svg>
+                Filtros · <span id="filterCount" class="num">3</span>
+              </button>
+              <div class="pop" id="filterPopover" role="dialog" aria-label="Filtros de movimientos">
+                <div class="pop-head">
+                  <p class="pop-title">Filtros aplicados</p>
+                  <button class="link" type="button" id="filterClear">limpiar todo</button>
+                </div>
+                <div class="chips" id="filterChips">
+                  <span class="fchip" data-filter="categoría">Categoría: Alimentación<button type="button" aria-label="Quitar filtro de categoría">×</button></span>
+                  <span class="fchip" data-filter="tipo">Tipo: Gasto<button type="button" aria-label="Quitar filtro de tipo">×</button></span>
+                  <span class="fchip" data-filter="cuenta">Cuenta: Visa Bogotá<button type="button" aria-label="Quitar filtro de cuenta">×</button></span>
+                </div>
+                <div class="pop-fields">
+                  <div class="field">
+                    <label for="popCat">Categoría</label>
+                    <select class="input" id="popCat"><option>Alimentación</option><option>Vivienda</option><option>Transporte</option><option>Ocio</option></select>
+                  </div>
+                  <div class="field">
+                    <label for="popType">Tipo</label>
+                    <select class="input" id="popType"><option>Gasto</option><option>Ingreso</option><option>Transferencia</option></select>
+                  </div>
+                  <div class="field">
+                    <label for="popAccount">Cuenta</label>
+                    <select class="input" id="popAccount"><option>Visa Bogotá · 7712</option><option>Bancolombia · Ahorros 4821</option><option>Nequi</option></select>
+                  </div>
+                </div>
+                <div class="pop-foot">
+                  <span class="micro" id="filterSummary">3 filtros aplicados · 3 resultados</span>
+                  <button class="btn btn-primary btn-sm" type="button" id="filterApply">Aplicar</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">DropdownMenu</span><span class="demo-states">abierto · 4 opciones y separador</span></div>
+          <div class="stage" style="min-height:470px;align-content:start">
+            <div class="pop-wrap">
+              <button class="btn btn-secondary" type="button" id="menuBtn" aria-expanded="true" aria-controls="dropdownMenu">
+                Más acciones
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6.5 8 10.5 12 6.5"/></svg>
+              </button>
+              <div class="menu" id="dropdownMenu" role="menu" aria-label="Acciones del movimiento Éxito Chapinero">
+                <button class="menu-item" type="button" role="menuitem" data-menu="Editar movimiento">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M11 2.6 13.4 5 6 12.4H3.6V10z"/></svg>
+                  Editar movimiento
+                </button>
+                <button class="menu-item" type="button" role="menuitem" data-menu="Duplicar">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg>
+                  Duplicar
+                </button>
+                <button class="menu-item" type="button" role="menuitem" data-menu="Descargar comprobante">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2v8M4.6 6.6 8 10l3.4-3.4M2.5 13.5h11"/></svg>
+                  Descargar comprobante
+                </button>
+                <button class="menu-item" type="button" role="menuitem" data-menu="Marcar como conciliado">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 8.4 6 11.9 13.5 4.4"/></svg>
+                  Marcar como conciliado
+                </button>
+                <div class="menu-sep" role="separator"></div>
+                <button class="menu-item is-danger" type="button" role="menuitem" data-menu="Eliminar movimiento">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V2.8h3v1.7M4.5 4.5l.6 8.7h5.8l.6-8.7"/></svg>
+                  Eliminar movimiento
+                </button>
+              </div>
+            </div>
+            <p class="micro" id="menuValue">ninguna acción elegida</p>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">ConfirmationDialog</span><span class="demo-states">abierto · acción destructiva · Escape y fondo</span></div>
+          <div class="stage" style="gap:12px">
+            <div class="row">
+              <button class="btn btn-danger" type="button" id="dlgOpen">Eliminar «Éxito Chapinero»</button>
+              <span class="micro">abre el diálogo</span>
+            </div>
+            <div class="dlg-stage">
+              <p class="micro" style="position:absolute;margin:0">diálogo cerrado · usa el botón de arriba</p>
+              <div class="overlay" id="confirmDialog">
+                <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle" aria-describedby="dlgText">
+                  <h3 id="dlgTitle">Eliminar «Éxito Chapinero»</h3>
+                  <p id="dlgText">Se borra el movimiento de $213.400 y su historial de conciliación. Esta acción no se puede deshacer.</p>
+                  <p class="micro" style="margin:0">Impacto: el gasto de alimentación de noviembre baja a $1.026.600.</p>
+                  <div class="dialog-foot">
+                    <button class="btn btn-secondary" type="button" id="dlgCancel">Cancelar</button>
+                    <button class="btn btn-destructive" type="button" id="dlgConfirm">Eliminar movimiento</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">EmptyState</span><span class="demo-states">sin datos · acción de salida</span></div>
+          <div class="stage">
+            <div class="panel">
+              <div class="empty">
+                <span class="empty-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3.5" width="12" height="9" rx="2"/><path d="M2 7h12M5.5 10h2"/></svg>
+                </span>
+                <h4>Diciembre aún no tiene presupuestos</h4>
+                <p>Copia los de noviembre o crea uno por categoría. Sin presupuesto no hay alertas de gasto.</p>
+                <div class="row" style="justify-content:center;margin-top:4px">
+                  <button class="btn btn-primary btn-sm" type="button" data-toast-success>Crear presupuesto</button>
+                  <button class="btn btn-ghost btn-sm" type="button">Copiar noviembre</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">LoadingSkeleton</span><span class="demo-states">cargando · sin animación de barrido</span></div>
+          <div class="stage">
+            <div class="panel">
+              <div class="panel-head">
+                <h4 class="panel-title">Cargando movimientos</h4>
+                <span class="panel-sub">Bancolombia</span>
+              </div>
+              <div class="skel-list" role="status" aria-label="Cargando movimientos de noviembre">
+                <div class="skel-row"><span class="skel box"></span><span class="skel w60"></span><span class="skel money"></span></div>
+                <div class="skel-row"><span class="skel box"></span><span class="skel w40"></span><span class="skel money"></span></div>
+                <div class="skel-row"><span class="skel box"></span><span class="skel w60"></span><span class="skel money"></span></div>
+              </div>
+              <p class="micro" style="margin:10px 0 0">tres filas fantasma con la misma altura que la tabla real.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head"><span class="demo-name">ErrorState</span><span class="demo-states">causa y dos salidas</span></div>
+          <div class="stage">
+            <div class="panel">
+              <div class="error-state" role="alert">
+                <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="var(--danger)" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4"/></svg>
+                <div>
+                  <h4>No pudimos cargar tus cuentas</h4>
+                  <p>La sincronización con Bancolombia se detuvo. Los saldos que ves son del 26 de noviembre.</p>
+                  <p class="cause">Causa: la autorización de la cuenta expiró el 26 de noviembre de 2026.</p>
+                </div>
+                <div class="row">
+                  <button class="btn btn-secondary btn-sm" type="button" data-toast-success>Reintentar</button>
+                  <button class="btn btn-ghost btn-sm" type="button">Reconectar banco</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo span-2">
+          <div class="demo-head"><span class="demo-name">Toast</span><span class="demo-states">éxito · error · descartable</span></div>
+          <div class="stage">
+            <div class="toast-stack" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+              <div class="toast ok" role="status">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2.5 8.4 6 11.9 13.5 4.4"/></svg>
+                <div>
+                  <p class="toast-title">Presupuesto guardado</p>
+                  <p class="toast-text">Alimentación · $1.600.000 para diciembre de 2026.</p>
+                </div>
+                <button class="toast-x" type="button" aria-label="Cerrar aviso de presupuesto guardado">×</button>
+              </div>
+              <div class="toast err" role="alert">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4"/></svg>
+                <div>
+                  <p class="toast-title">No se pudo guardar la meta</p>
+                  <p class="toast-text">Falta vincular una cuenta de ahorro. Revísala en Ajustes.</p>
+                </div>
+                <button class="toast-x" type="button" aria-label="Cerrar aviso de error al guardar la meta">×</button>
+              </div>
+            </div>
+            <div class="row">
+              <button class="btn btn-secondary btn-sm" type="button" data-toast-success>Mostrar aviso de éxito</button>
+              <button class="btn btn-secondary btn-sm" type="button" data-toast-error>Mostrar aviso de error</button>
+              <span class="micro">los avisos se descartan solos a los 5 segundos o con la ×</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+<div class="toast-host" id="toastHost" role="status" aria-live="polite"></div>
+<script>
+  (function () {
+    var root = document.documentElement;
+    var toArray = function (list) { return Array.prototype.slice.call(list); };
+
+    /* ---------- tema persistido ---------- */
+    var themeButtons = toArray(document.querySelectorAll("[data-theme-set]"));
+    var themeToggles = toArray(document.querySelectorAll("[data-theme-toggle]"));
+    var topbarTheme = document.getElementById("themeBtn");
+
+    function currentTheme() { return root.getAttribute("data-theme") === "light" ? "light" : "dark"; }
+
+    function paintTheme() {
+      var name = currentTheme();
+      themeButtons.forEach(function (b) {
+        b.setAttribute("aria-pressed", String(b.getAttribute("data-theme-set") === name));
+      });
+      if (topbarTheme) topbarTheme.setAttribute("aria-label", name === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
+      try { localStorage.setItem("financeos-theme", name); } catch (e) {}
+    }
+
+    function setTheme(name) {
+      root.setAttribute("data-theme", name);
+      paintTheme();
+    }
+
+    function toggleTheme() { setTheme(currentTheme() === "dark" ? "light" : "dark"); }
+
+    themeButtons.forEach(function (b) {
+      b.addEventListener("click", function () { setTheme(b.getAttribute("data-theme-set")); });
+    });
+    if (topbarTheme) topbarTheme.addEventListener("click", toggleTheme);
+    themeToggles.forEach(function (b) { b.addEventListener("click", toggleTheme); });
+
+    var stored = null;
+    try { stored = localStorage.getItem("financeos-theme"); } catch (e) {}
+    setTheme(stored === "light" ? "light" : "dark");
+
+    /* ---------- avisos ---------- */
+    var toastHost = document.getElementById("toastHost");
+    var ICON_OK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2.5 8.4 6 11.9 13.5 4.4"/></svg>';
+    var ICON_ERR = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4"/></svg>';
+
+    function bindDismiss(node) {
+      toArray(node.querySelectorAll(".toast-x")).forEach(function (x) {
+        x.addEventListener("click", function () { node.parentNode.removeChild(node); });
+      });
+    }
+
+    function showToast(kind, title, text) {
+      if (!toastHost) return;
+      var el = document.createElement("div");
+      el.className = "toast " + (kind === "err" ? "err" : "ok");
+      el.setAttribute("role", kind === "err" ? "alert" : "status");
+      el.innerHTML = (kind === "err" ? ICON_ERR : ICON_OK) +
+        '<div><p class="toast-title"></p><p class="toast-text"></p></div>' +
+        '<button class="toast-x" type="button" aria-label="Cerrar aviso">\u00d7</button>';
+      el.querySelector(".toast-title").textContent = title;
+      el.querySelector(".toast-text").textContent = text;
+      toastHost.appendChild(el);
+      bindDismiss(el);
+      window.setTimeout(function () {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, 5200);
+    }
+
+    toArray(document.querySelectorAll(".toast")).forEach(bindDismiss);
+
+    toArray(document.querySelectorAll("[data-toast-success]")).forEach(function (b) {
+      b.addEventListener("click", function () {
+        showToast("ok", "Cambio guardado", "Los cambios quedaron registrados en Finanzas personales.");
+      });
+    });
+    toArray(document.querySelectorAll("[data-toast-error]")).forEach(function (b) {
+      b.addEventListener("click", function () {
+        showToast("err", "No se pudo completar", "Revisa la conexión con el banco y vuelve a intentarlo.");
+      });
+    });
+
+    /* ---------- formularios ---------- */
+    toArray(document.querySelectorAll("form[data-form]")).forEach(function (form) {
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        showToast("ok", form.getAttribute("data-form") + " guardado", "Respuesta simulada de la API: 201 · hoy 08:14 · America/Bogota.");
+      });
+    });
+
+    /* ---------- acordeón de secciones ---------- */
+    toArray(document.querySelectorAll(".acc-head")).forEach(function (head) {
+      head.addEventListener("click", function () {
+        var body = document.getElementById(head.getAttribute("aria-controls"));
+        if (!body) return;
+        var open = head.getAttribute("aria-expanded") === "true";
+        head.setAttribute("aria-expanded", String(!open));
+        body.hidden = open;
+      });
+    });
+
+    /* ---------- navegación móvil ---------- */
+    var mobTitle = document.getElementById("mobTitle");
+    var mobTabs = toArray(document.querySelectorAll("[data-mtab]"));
+    mobTabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        mobTabs.forEach(function (t) { t.removeAttribute("aria-current"); });
+        tab.setAttribute("aria-current", "page");
+        if (mobTitle) mobTitle.textContent = tab.getAttribute("data-mtab");
+      });
+    });
+
+    /* ---------- data table: orden y paginación ---------- */
+    var dtBody = document.getElementById("dtBody");
+    var dtRows = dtBody ? toArray(dtBody.querySelectorAll("tr")) : [];
+    var dtLabel = document.getElementById("dtLabel");
+    var dtPrev = document.getElementById("dtPrev");
+    var dtNext = document.getElementById("dtNext");
+    var pageBtns = toArray(document.querySelectorAll("[data-page]"));
+    var sortMap = {
+      name: document.getElementById("dtThName"),
+      cat: document.getElementById("dtThCat"),
+      amount: document.getElementById("dtThAmount")
+    };
+    var dtState = { key: "name", dir: "asc", page: 1 };
+    var PAGE_SIZE = 3;
+
+    function paintSort() {
+      Object.keys(sortMap).forEach(function (key) {
+        var th = sortMap[key];
+        if (!th) return;
+        var active = dtState.key === key;
+        th.setAttribute("aria-sort", active ? (dtState.dir === "asc" ? "ascending" : "descending") : "none");
+        var arrow = th.querySelector(".arrow");
+        if (arrow) arrow.textContent = active ? (dtState.dir === "asc" ? "\u2191" : "\u2193") : "";
+      });
+    }
+
+    function renderDt() {
+      if (!dtBody) return;
+      var pages = Math.max(1, Math.ceil(dtRows.length / PAGE_SIZE));
+      if (dtState.page > pages) dtState.page = pages;
+      dtRows.forEach(function (row, i) {
+        row.hidden = i < (dtState.page - 1) * PAGE_SIZE || i >= dtState.page * PAGE_SIZE;
+      });
+      var from = (dtState.page - 1) * PAGE_SIZE + 1;
+      var to = Math.min(dtState.page * PAGE_SIZE, dtRows.length);
+      if (dtLabel) dtLabel.textContent = from + "\u2013" + to + " de " + dtRows.length + " movimientos";
+      if (dtPrev) dtPrev.disabled = dtState.page === 1;
+      if (dtNext) dtNext.disabled = dtState.page === pages;
+      pageBtns.forEach(function (b) {
+        var n = Number(b.getAttribute("data-page"));
+        b.hidden = n > pages;
+        if (n === dtState.page) b.setAttribute("aria-current", "page");
+        else b.removeAttribute("aria-current");
+      });
+      paintSort();
+    }
+
+    function sortRows() {
+      dtRows.sort(function (a, b) {
+        var dir = dtState.dir === "asc" ? 1 : -1;
+        if (dtState.key === "amount") {
+          return (Number(a.getAttribute("data-amount")) - Number(b.getAttribute("data-amount"))) * dir;
+        }
+        var va = String(a.getAttribute("data-" + dtState.key) || "");
+        var vb = String(b.getAttribute("data-" + dtState.key) || "");
+        return va.localeCompare(vb, "es") * dir;
+      });
+      dtRows.forEach(function (row) { dtBody.appendChild(row); });
+    }
+
+    toArray(document.querySelectorAll("[data-sort]")).forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var key = btn.getAttribute("data-sort");
+        if (dtState.key === key) dtState.dir = dtState.dir === "asc" ? "desc" : "asc";
+        else { dtState.key = key; dtState.dir = key === "amount" ? "desc" : "asc"; }
+        dtState.page = 1;
+        sortRows();
+        renderDt();
+      });
+    });
+
+    pageBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        dtState.page = Number(btn.getAttribute("data-page"));
+        renderDt();
+      });
+    });
+    if (dtPrev) dtPrev.addEventListener("click", function () { if (dtState.page > 1) { dtState.page -= 1; renderDt(); } });
+    if (dtNext) dtNext.addEventListener("click", function () {
+      var pages = Math.max(1, Math.ceil(dtRows.length / PAGE_SIZE));
+      if (dtState.page < pages) { dtState.page += 1; renderDt(); }
+    });
+
+    /* ---------- rango de fechas ---------- */
+    var drStart = document.getElementById("drStart");
+    var drEnd = document.getElementById("drEnd");
+    var drSummary = document.getElementById("drSummary");
+    var drButtons = toArray(document.querySelectorAll("[data-range]"));
+    var ranges = {
+      month: { start: "2026-11-01", end: "2026-11-28", startLabel: "1 nov 2026", endLabel: "28 nov 2026", label: "28 d\u00edas \u00b7 1 nov 2026 \u2013 28 nov 2026" },
+      prev: { start: "2026-10-01", end: "2026-10-31", startLabel: "1 oct 2026", endLabel: "31 oct 2026", label: "31 d\u00edas \u00b7 1 oct 2026 \u2013 31 oct 2026" },
+      year: { start: "2026-01-01", end: "2026-11-28", startLabel: "1 ene 2026", endLabel: "28 nov 2026", label: "332 d\u00edas \u00b7 1 ene 2026 \u2013 28 nov 2026" }
+    };
+
+    function isoOf(input) { return input.getAttribute("data-iso") || ""; }
+
+    function paintRange() {
+      if (!drSummary || !drStart || !drEnd) return;
+      var start = isoOf(drStart);
+      var end = isoOf(drEnd);
+      var ms = new Date(end).getTime() - new Date(start).getTime();
+      var days = Math.max(0, Math.round(ms / 86400000) + 1);
+      drSummary.textContent = days + " d\u00edas \u00b7 " + drStart.value + " \u2013 " + drEnd.value;
+    }
+
+    drButtons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var cfg = ranges[btn.getAttribute("data-range")];
+        if (!cfg) return;
+        if (drStart) { drStart.value = cfg.startLabel; drStart.setAttribute("data-iso", cfg.start); }
+        if (drEnd) { drEnd.value = cfg.endLabel; drEnd.setAttribute("data-iso", cfg.end); }
+        drButtons.forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); });
+        if (drSummary) drSummary.textContent = cfg.label;
+      });
+    });
+    if (drStart) drStart.addEventListener("change", paintRange);
+    if (drEnd) drEnd.addEventListener("change", paintRange);
+
+    /* ---------- búsqueda ---------- */
+    var searchInput = document.getElementById("searchInput");
+    var searchClear = document.getElementById("searchClear");
+    var searchMeta = document.getElementById("searchMeta");
+    var searchSample = ["nómina noviembre", "arriendo apartamento", "éxito chapinero", "uber aeropuerto", "enel energía", "rappi", "gimnasio bodytech"];
+
+    function paintSearch() {
+      if (!searchInput || !searchMeta) return;
+      var query = searchInput.value.trim().toLowerCase();
+      if (query === "") {
+        searchMeta.textContent = "84 movimientos en noviembre \u00b7 escribe para filtrar";
+        return;
+      }
+      var hits = searchSample.filter(function (item) { return item.indexOf(query) !== -1; }).length;
+      searchMeta.textContent = hits + (hits === 1 ? " coincidencia" : " coincidencias") + " para \u00ab" + searchInput.value.trim() + "\u00bb en noviembre";
+    }
+
+    if (searchInput) searchInput.addEventListener("input", paintSearch);
+    if (searchClear) {
+      searchClear.addEventListener("click", function () {
+        if (!searchInput) return;
+        searchInput.value = "";
+        paintSearch();
+        searchInput.focus();
+      });
+    }
+
+    /* ---------- filtros ---------- */
+    var filterBtn = document.getElementById("filterBtn");
+    var filterPopover = document.getElementById("filterPopover");
+    var filterChips = document.getElementById("filterChips");
+    var filterCount = document.getElementById("filterCount");
+    var filterSummary = document.getElementById("filterSummary");
+    var filterClear = document.getElementById("filterClear");
+    var filterApply = document.getElementById("filterApply");
+
+    function chipCount() {
+      return filterChips ? filterChips.querySelectorAll(".fchip").length : 0;
+    }
+
+    function paintFilters() {
+      var n = chipCount();
+      if (filterCount) filterCount.textContent = String(n);
+      if (filterBtn) filterBtn.setAttribute("aria-label", n === 0 ? "Filtros de movimientos, ninguno aplicado" : "Filtros de movimientos, " + n + " aplicados");
+      if (filterSummary) {
+        filterSummary.textContent = n === 0
+          ? "sin filtros aplicados \u00b7 84 resultados"
+          : n + (n === 1 ? " filtro aplicado" : " filtros aplicados") + " \u00b7 " + Math.max(0, 84 - n * 27) + " resultados";
+      }
+    }
+
+    function setPopover(open) {
+      if (!filterPopover || !filterBtn) return;
+      filterPopover.hidden = !open;
+      filterBtn.setAttribute("aria-expanded", String(open));
+    }
+
+    if (filterBtn) {
+      filterBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        setPopover(filterPopover.hidden);
+      });
+    }
+    if (filterChips) {
+      filterChips.addEventListener("click", function (e) {
+        var target = e.target;
+        if (!target || target.tagName !== "BUTTON") return;
+        var chip = target.closest(".fchip");
+        if (chip) chip.parentNode.removeChild(chip);
+        paintFilters();
+      });
+    }
+    if (filterClear) {
+      filterClear.addEventListener("click", function () {
+        if (filterChips) toArray(filterChips.querySelectorAll(".fchip")).forEach(function (c) { c.parentNode.removeChild(c); });
+        paintFilters();
+      });
+    }
+    if (filterApply) {
+      filterApply.addEventListener("click", function () {
+        setPopover(false);
+        var n = chipCount();
+        showToast("ok", "Filtros aplicados", n === 0 ? "Sin filtros: 84 movimientos." : n + " filtros \u00b7 " + Math.max(0, 84 - n * 27) + " movimientos.");
+      });
+    }
+
+    /* ---------- menú de acciones ---------- */
+    var menuBtn = document.getElementById("menuBtn");
+    var dropdownMenu = document.getElementById("dropdownMenu");
+    var menuValue = document.getElementById("menuValue");
+
+    function setMenu(open) {
+      if (!dropdownMenu || !menuBtn) return;
+      dropdownMenu.hidden = !open;
+      menuBtn.setAttribute("aria-expanded", String(open));
+    }
+
+    if (menuBtn) {
+      menuBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        setMenu(dropdownMenu.hidden);
+      });
+    }
+    if (dropdownMenu) {
+      dropdownMenu.addEventListener("click", function (e) {
+        var item = e.target.closest(".menu-item");
+        if (!item) return;
+        var label = item.getAttribute("data-menu");
+        setMenu(false);
+        if (menuValue) menuValue.textContent = "acción elegida: " + label.toLowerCase();
+        showToast("ok", label, "Acción aplicada al movimiento Éxito Chapinero.");
+      });
+    }
+
+    /* ---------- diálogo de confirmación ---------- */
+    var dialog = document.getElementById("confirmDialog");
+    var dlgOpen = document.getElementById("dlgOpen");
+    var dlgCancel = document.getElementById("dlgCancel");
+    var dlgConfirm = document.getElementById("dlgConfirm");
+
+    function openDialog() {
+      if (!dialog) return;
+      dialog.hidden = false;
+      if (dlgCancel) dlgCancel.focus();
+    }
+
+    function closeDialog() {
+      if (!dialog) return;
+      dialog.hidden = true;
+      if (dlgOpen) dlgOpen.focus();
+    }
+
+    if (dlgOpen) dlgOpen.addEventListener("click", openDialog);
+    if (dlgCancel) dlgCancel.addEventListener("click", closeDialog);
+    if (dlgConfirm) {
+      dlgConfirm.addEventListener("click", function () {
+        closeDialog();
+        showToast("ok", "Movimiento eliminado", "Éxito Chapinero \u00b7 \u2212$213.400 \u00b7 28 nov 2026.");
+      });
+    }
+    if (dialog) {
+      dialog.addEventListener("click", function (e) {
+        if (e.target === dialog) closeDialog();
+      });
+    }
+
+    /* ---------- cierre por Escape y clic fuera ---------- */
+    function closeFloating() {
+      setPopover(false);
+      setMenu(false);
+      if (dialog && !dialog.hidden) closeDialog();
+    }
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { closeFloating(); return; }
+      if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
+        var quick = document.getElementById("topbar-q");
+        if (quick) { e.preventDefault(); quick.focus(); }
+      }
+    });
+
+    document.addEventListener("click", function (e) {
+      if (filterPopover && !filterPopover.hidden && !filterPopover.contains(e.target) && e.target !== filterBtn) setPopover(false);
+      if (dropdownMenu && !dropdownMenu.hidden && !dropdownMenu.contains(e.target) && e.target !== menuBtn) setMenu(false);
+    });
+
+    /* ---------- estado inicial ---------- */
+    paintFilters();
+    paintSearch();
+    renderDt();
+  })();
+</script>
+</body>
+</html>

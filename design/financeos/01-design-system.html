@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FinanceOS · Sistema de diseño</title>
+<style>
+  :root {
+    --font-sans: ui-sans-serif, -apple-system, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --radius-card: 12px;
+    --radius-input: 8px;
+    --radius-pill: 999px;
+    --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 40px; --s-8: 48px;
+    --dur: 180ms;
+    --ease: cubic-bezier(.2, .6, .2, 1);
+  }
+
+  html[data-theme="dark"] {
+    --app: #0B0F14;
+    --sidebar: #101720;
+    --surface-1: #151D27;
+    --surface-2: #1B2633;
+    --surface-3: #202C39;
+    --input-bg: #111A24;
+    --text-1: #F1F5F9;
+    --text-2: #94A3B8;
+    --text-3: #64748B;
+    --border: #293646;
+    --border-strong: #3A4A5E;
+    --accent: #10B981;
+    --accent-hover: #059669;
+    --accent-active: #047857;
+    --accent-subtle: #0E3A2E;
+    --accent-on: #04231B;
+    --success: #10B981;
+    --warning: #F59E0B;
+    --danger: #EF4444;
+    --info: #3B82F6;
+    --neutral: #64748B;
+    --chart-1: #10B981;
+    --chart-2: #3B82F6;
+    --chart-3: #A78BFA;
+    --chart-4: #F59E0B;
+    --chart-5: #64748B;
+    --chart-6: #22D3EE;
+    --shadow-pop: 0 16px 40px -16px rgba(0, 0, 0, .72);
+    --grid-line: #1E2937;
+  }
+
+  html[data-theme="light"] {
+    --app: #F5F7FA;
+    --sidebar: #FFFFFF;
+    --surface-1: #FFFFFF;
+    --surface-2: #F1F5F9;
+    --surface-3: #FFFFFF;
+    --input-bg: #F8FAFC;
+    --text-1: #0F172A;
+    --text-2: #475569;
+    --text-3: #94A3B8;
+    --border: #E2E8F0;
+    --border-strong: #CBD5E1;
+    --accent: #10B981;
+    --accent-hover: #059669;
+    --accent-active: #047857;
+    --accent-subtle: #D1FAE5;
+    --accent-on: #FFFFFF;
+    --success: #10B981;
+    --warning: #F59E0B;
+    --danger: #EF4444;
+    --info: #3B82F6;
+    --neutral: #64748B;
+    --chart-1: #059669;
+    --chart-2: #2563EB;
+    --chart-3: #7C3AED;
+    --chart-4: #B45309;
+    --chart-5: #64748B;
+    --chart-6: #0891B2;
+    --shadow-pop: 0 16px 40px -20px rgba(15, 23, 42, .28);
+    --grid-line: #E8EDF3;
+  }
+
+  * { box-sizing: border-box; }
+  html { background: var(--app); }
+  body {
+    margin: 0;
+    background: var(--app);
+    color: var(--text-1);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.57;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "tnum" 1, "cv05" 1;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  .board { max-width: 1440px; margin: 0 auto; padding: var(--s-8) var(--s-6) 96px; }
+
+  /* ---------- header ---------- */
+  .masthead {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--s-5);
+    padding-bottom: var(--s-5);
+    border-bottom: 1px solid var(--border);
+  }
+  .lockup { display: flex; align-items: center; gap: var(--s-3); }
+  .wordmark { font-size: 19px; letter-spacing: -.021em; font-weight: 600; }
+  .wordmark span { color: var(--text-2); font-weight: 500; }
+  .masthead h1 { margin: var(--s-5) 0 6px; font-size: 34px; line-height: 1.16; letter-spacing: -.028em; font-weight: 600; }
+  .masthead p { margin: 0; color: var(--text-2); max-width: 62ch; }
+  .theme-switch { display: flex; gap: 2px; padding: 3px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-pill); }
+  .theme-switch button {
+    appearance: none; border: 0; background: transparent; color: var(--text-2);
+    font: inherit; font-size: 12px; padding: 6px 14px; border-radius: var(--radius-pill);
+    cursor: pointer; transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+  }
+  .theme-switch button:hover { color: var(--text-1); }
+  .theme-switch button[aria-pressed="true"] { background: var(--surface-3); color: var(--text-1); box-shadow: inset 0 0 0 1px var(--border-strong); }
+
+  /* ---------- sections ---------- */
+  .section { padding-top: var(--s-7); }
+  .section > h2 {
+    margin: 0 0 var(--s-2);
+    font-size: 19px; line-height: 1.3; font-weight: 600; letter-spacing: -.014em;
+  }
+  .section > .lede { margin: 0 0 var(--s-5); color: var(--text-2); font-size: 13px; max-width: 76ch; }
+  .rule { height: 1px; background: var(--border); border: 0; margin: 0 0 var(--s-5); }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); }
+  .grid-auto { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: var(--s-3); }
+
+  .panel {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    padding: var(--s-5);
+  }
+  .panel-label { font-size: 12px; color: var(--text-3); margin: 0 0 var(--s-3); }
+
+  /* ---------- swatches ---------- */
+  .swatch { border: 1px solid var(--border); border-radius: var(--radius-input); overflow: hidden; }
+  .swatch .chip { height: 56px; }
+  .swatch .meta { padding: 8px 10px; background: var(--surface-1); }
+  .swatch .token { font-size: 11.5px; color: var(--text-1); }
+  .swatch .value { font-size: 11.5px; color: var(--text-3); letter-spacing: .01em; }
+
+  /* ---------- type scale ---------- */
+  .type-row { display: grid; grid-template-columns: 116px 1fr; gap: var(--s-4); align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .type-row:last-child { border-bottom: 0; }
+  .type-meta { font-size: 11.5px; color: var(--text-3); }
+  .t-display { font-size: 40px; line-height: 1.1; letter-spacing: -.032em; font-weight: 600; }
+  .t-page { font-size: 26px; line-height: 1.2; letter-spacing: -.022em; font-weight: 600; }
+  .t-section { font-size: 19px; line-height: 1.3; letter-spacing: -.014em; font-weight: 600; }
+  .t-card { font-size: 15px; line-height: 1.4; font-weight: 600; }
+  .t-body { font-size: 14px; line-height: 1.57; }
+  .t-small { font-size: 13px; line-height: 1.5; color: var(--text-2); }
+  .t-micro { font-size: 12px; line-height: 1.35; color: var(--text-3); }
+  .t-money-lg { font-size: 34px; line-height: 1.1; letter-spacing: -.028em; font-weight: 600; }
+  .t-money-md { font-size: 24px; line-height: 1.2; letter-spacing: -.02em; font-weight: 600; }
+
+  /* ---------- spacing ---------- */
+  .space-row { display: flex; align-items: center; gap: var(--s-4); padding: 7px 0; }
+  .space-bar { height: 12px; background: var(--accent); border-radius: 3px; opacity: .85; }
+  .space-key { width: 92px; font-size: 12px; color: var(--text-3); }
+
+  /* ---------- radii ---------- */
+  .radius-demo { display: flex; gap: var(--s-4); flex-wrap: wrap; }
+  .radius-box { width: 88px; height: 64px; background: var(--surface-2); border: 1px solid var(--border-strong); display: grid; place-items: center; font-size: 11.5px; color: var(--text-3); }
+
+  /* ---------- buttons ---------- */
+  .row { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; }
+  .btn {
+    appearance: none; border: 1px solid transparent; border-radius: var(--radius-input);
+    font: inherit; font-size: 13.5px; font-weight: 500; padding: 9px 16px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px;
+    transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  }
+  .btn-primary { background: var(--accent); color: var(--accent-on); }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:active { background: var(--accent-active); }
+  .btn-secondary { background: var(--surface-2); color: var(--text-1); border-color: var(--border); }
+  .btn-secondary:hover { border-color: var(--border-strong); background: var(--surface-3); }
+  .btn-ghost { background: transparent; color: var(--text-2); }
+  .btn-ghost:hover { background: var(--surface-2); color: var(--text-1); }
+  .btn-danger { background: transparent; color: var(--danger); border-color: color-mix(in oklab, var(--danger) 42%, transparent); }
+  .btn-danger:hover { background: color-mix(in oklab, var(--danger) 12%, transparent); }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; }
+  .btn-primary[disabled]:hover { background: var(--accent); }
+  .btn-loading { color: transparent; position: relative; }
+  .btn-loading::after {
+    content: ""; position: absolute; inset: 0; margin: auto; width: 14px; height: 14px;
+    border: 2px solid var(--accent-on); border-right-color: transparent; border-radius: 50%;
+    animation: spin 700ms linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .state-note { font-size: 11.5px; color: var(--text-3); }
+
+  /* ---------- inputs ---------- */
+  .field { display: grid; gap: 6px; min-width: 220px; }
+  .field label { font-size: 12.5px; color: var(--text-2); }
+  .input {
+    width: 100%; background: var(--input-bg); color: var(--text-1);
+    border: 1px solid var(--border); border-radius: var(--radius-input);
+    font: inherit; font-size: 13.5px; padding: 9px 12px;
+    transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  }
+  .input::placeholder { color: var(--text-3); }
+  .input:hover { border-color: var(--border-strong); }
+  .input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent); }
+  .field-error .input { border-color: var(--danger); }
+  .field-error .input:focus { box-shadow: 0 0 0 3px color-mix(in oklab, var(--danger) 22%, transparent); }
+  .hint { font-size: 11.5px; color: var(--text-3); }
+  .hint-error { font-size: 11.5px; color: var(--danger); display: flex; gap: 6px; align-items: center; }
+
+  /* ---------- badges / status ---------- */
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 500; padding: 3px 9px; border-radius: var(--radius-pill);
+    border: 1px solid var(--border); color: var(--text-2); background: var(--surface-2);
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+  .badge-ok { color: var(--success); border-color: color-mix(in oklab, var(--success) 34%, transparent); background: color-mix(in oklab, var(--success) 12%, transparent); }
+  .badge-warn { color: var(--warning); border-color: color-mix(in oklab, var(--warning) 34%, transparent); background: color-mix(in oklab, var(--warning) 12%, transparent); }
+  .badge-danger { color: var(--danger); border-color: color-mix(in oklab, var(--danger) 34%, transparent); background: color-mix(in oklab, var(--danger) 12%, transparent); }
+  .badge-info { color: var(--info); border-color: color-mix(in oklab, var(--info) 34%, transparent); background: color-mix(in oklab, var(--info) 12%, transparent); }
+
+  /* ---------- progress ---------- */
+  .bar { height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+  .bar > i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+  .bar.warn > i { background: var(--warning); }
+  .bar.over > i { background: var(--danger); }
+
+  /* ---------- table pattern ---------- */
+  table.demo { width: 100%; border-collapse: collapse; }
+  table.demo th {
+    text-align: left; font-size: 11.5px; font-weight: 500; color: var(--text-3);
+    padding: 0 0 10px; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  table.demo td { padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+  table.demo tr:last-child td { border-bottom: 0; }
+  .right { text-align: right; }
+  .amount-neg { color: var(--text-1); }
+  .amount-pos { color: var(--success); }
+
+  /* ---------- chart palette ---------- */
+  .legend { display: grid; gap: 10px; }
+  .legend-row { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .legend-swatch { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .legend-value { margin-left: auto; color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+  /* ---------- brand marks ---------- */
+  .marks { display: flex; align-items: flex-end; gap: var(--s-6); flex-wrap: wrap; }
+  .mark-item { display: grid; gap: 8px; justify-items: center; }
+  .mark-item span { font-size: 11px; color: var(--text-3); }
+
+  /* ---------- do / dont ---------- */
+  .note-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); }
+  .note { border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--s-4); background: var(--surface-1); }
+  .note h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+  .note ul { margin: 0; padding-left: 18px; color: var(--text-2); font-size: 12.5px; line-height: 1.6; }
+  .note.yes h3 { color: var(--success); }
+  .note.no h3 { color: var(--danger); }
+
+  @media (max-width: 900px) {
+    .grid-2, .grid-3, .note-grid { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+<body>
+<main class="board">
+
+  <header class="masthead">
+    <div>
+      <div class="lockup">
+        <svg width="30" height="30" viewBox="0 0 32 32" role="img" aria-label="Marca FinanceOS">
+          <rect width="32" height="32" rx="9" fill="#10B981"/>
+          <rect x="8.5" y="9" width="5" height="14" rx="1.6" fill="#04231B"/>
+          <rect x="18" y="9" width="5" height="8.5" rx="1.6" fill="#04231B" opacity=".55"/>
+        </svg>
+        <span class="wordmark">Finance<span>OS</span></span>
+      </div>
+      <h1>Sistema de diseño</h1>
+      <p>Tokens semánticos, escala tipográfica y componentes base. Todo valor de este tablero es una variable CSS: el tema cambia por token, no por selector.</p>
+    </div>
+    <div class="theme-switch" role="group" aria-label="Tema">
+      <button type="button" data-theme-set="dark" aria-pressed="true">Oscuro</button>
+      <button type="button" data-theme-set="light" aria-pressed="false">Claro</button>
+    </div>
+  </header>
+
+  <section class="section" aria-labelledby="t-brand">
+    <h2 id="t-brand">Marca</h2>
+    <p class="lede">Dos pesos de una misma barra: saldo y progreso. Sin símbolo de moneda, legible a 16 px.</p>
+    <hr class="rule" />
+    <div class="panel">
+      <div class="marks">
+        <div class="mark-item">
+          <svg width="72" height="72" viewBox="0 0 32 32" role="img" aria-label="Marca 72 px">
+            <rect width="32" height="32" rx="9" fill="#10B981"/>
+            <rect x="8.5" y="9" width="5" height="14" rx="1.6" fill="#04231B"/>
+            <rect x="18" y="9" width="5" height="8.5" rx="1.6" fill="#04231B" opacity=".55"/>
+          </svg>
+          <span>72</span>
+        </div>
+        <div class="mark-item">
+          <svg width="40" height="40" viewBox="0 0 32 32" role="img" aria-label="Marca 40 px">
+            <rect width="32" height="32" rx="9" fill="#10B981"/>
+            <rect x="8.5" y="9" width="5" height="14" rx="1.6" fill="#04231B"/>
+            <rect x="18" y="9" width="5" height="8.5" rx="1.6" fill="#04231B" opacity=".55"/>
+          </svg>
+          <span>40</span>
+        </div>
+        <div class="mark-item">
+          <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Marca 24 px">
+            <rect width="32" height="32" rx="9" fill="#10B981"/>
+            <rect x="8.5" y="9" width="5" height="14" rx="1.6" fill="#04231B"/>
+            <rect x="18" y="9" width="5" height="8.5" rx="1.6" fill="#04231B" opacity=".55"/>
+          </svg>
+          <span>24</span>
+        </div>
+        <div class="mark-item">
+          <svg width="16" height="16" viewBox="0 0 32 32" role="img" aria-label="Marca 16 px">
+            <rect width="32" height="32" rx="9" fill="#10B981"/>
+            <rect x="8.5" y="9" width="5" height="14" rx="1.6" fill="#04231B"/>
+            <rect x="18" y="9" width="5" height="8.5" rx="1.6" fill="#04231B" opacity=".55"/>
+          </svg>
+          <span>16</span>
+        </div>
+        <div class="mark-item" style="margin-left: var(--s-6);">
+          <svg width="184" height="34" viewBox="0 0 184 34" role="img" aria-label="FinanceOS">
+            <rect width="32" height="32" y="1" rx="9" fill="#10B981"/>
+            <rect x="8.5" y="10" width="5" height="14" rx="1.6" fill="#04231B"/>
+            <rect x="18" y="10" width="5" height="8.5" rx="1.6" fill="#04231B" opacity=".55"/>
+            <text x="44" y="24" font-family="ui-sans-serif, -apple-system, Segoe UI, Inter, sans-serif" font-size="18" font-weight="600" letter-spacing="-0.4" fill="currentColor">Finance<tspan fill="currentColor" opacity=".55">OS</tspan></text>
+          </svg>
+          <span>Lockup horizontal</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="t-color">
+    <h2 id="t-color">Color</h2>
+    <p class="lede">Superficies nombradas por profundidad, no por color. El acento esmeralda aparece solo en acción primaria, avance positivo y selección activa.</p>
+    <hr class="rule" />
+
+    <div class="grid-2">
+      <div class="panel">
+        <p class="panel-label">Superficies y texto</p>
+        <div class="grid-auto">
+          <div class="swatch"><div class="chip" style="background: var(--app)"></div><div class="meta"><div class="token">--app</div><div class="value" id="v-app"></div></div></div>
+          <div class="swatch"><div class="chip" style="background: var(--sidebar)"></div><div class="meta"><div class="token">--sidebar</div><div class="value" id="v-sidebar"></div></div></div>
+          <div class="swatch"><div class="chip" style="background: var(--surface-1)"></div><div class="meta"><div class="token">--surface-1</div><div class="value" id="v-s1"></div></div></div>
+          <div class="swatch"><div class="chip" style="background: var(--surface-2)"></div><div class="meta"><div class="token">--surface-2</div><div class="value" id="v-s2"></div></div></div>
+          <div class="swatch"><div class="chip" style="background: var(--surface-3)"></div><div class="meta"><div class="token">--surface-3</div><div class="value" id="v-s3"></div></div></div>
+          <div class="swatch"><div class="chip" style="background: var(--input-bg)"></div><div class="meta"><div class="token">--input-bg</div><div class="value" id="v-in"></div></div></div>
+          <div class="swatch"><div class="chip" style="background: var(--border)"></div><div class="meta"><div class="token">--border</div><div class="value" id="v-bd"></div></div></div>
+          <div class="swatch"><div class="chip" style="background: var(--text-1)"></div><div class="meta"><div class="token">--text-1</div><div class="value" id="v-t1"></div></div></div>
+          <div class="swatch"><div class="chip" style="background: var(--text-2)"></div><div class="meta"><div class="token">--text-2</div><div class="value" id="v-t2"></div></div></div>
+          <div class="swatch"><div class="chip" style="background: var(--text-3)"></div><div class="meta"><div class="token">--text-3</div><div class="value" id="v-t3"></div></div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <p class="panel-label">Acento y semántica</p>
+        <div class="grid-auto">
+          <div class="swatch"><div class="chip" style="background: var(--accent)"></div><div class="meta"><div class="token">--accent</div><div class="value">#10B981</div></div></div>
+          <div class="swatch"><div class="chip" style="background: var(--accent-hover)"></div><div class="meta"><div class="token">--accent-hover</div><div class="value">#059669</div></div></div>
+          <div class="swatch"><div class="chip" style="background: var(--accent-active)"></div><div class="meta"><div class="token">--accent-active</div><div class="value">#047857</div></div></div>
+          <div class="swatch"><div class="chip" style="background: var(--accent-subtle)"></div><div class="meta"><div class="token">--accent-subtle</div><div class="value" id="v-sub"></div></div></div>
+          <div class="swatch"><div class="chip" style="background: var(--success)"></div><div class="meta"><div class="token">--success</div><div class="value">#10B981</div></div></div>
+          <div class="swatch"><div class="chip" style="background: var(--warning)"></div><div class="meta"><div class="token">--warning</div><div class="value">#F59E0B</div></div></div>
+          <div class="swatch"><div class="chip" style="background: var(--danger)"></div><div class="meta"><div class="token">--danger</div><div class="value">#EF4444</div></div></div>
+          <div class="swatch"><div class="chip" style="background: var(--info)"></div><div class="meta"><div class="token">--info</div><div class="value">#3B82F6</div></div></div>
+        </div>
+
+        <p class="panel-label" style="margin-top: var(--s-5)">Series de datos</p>
+        <div class="legend">
+          <div class="legend-row"><span class="legend-swatch" style="background: var(--chart-1)"></span>Ingresos / positivo<span class="legend-value">--chart-1</span></div>
+          <div class="legend-row"><span class="legend-swatch" style="background: var(--chart-2)"></span>Gastos / comparativo<span class="legend-value">--chart-2</span></div>
+          <div class="legend-row"><span class="legend-swatch" style="background: var(--chart-3)"></span>Deuda<span class="legend-value">--chart-3</span></div>
+          <div class="legend-row"><span class="legend-swatch" style="background: var(--chart-4)"></span>Ahorro / alerta<span class="legend-value">--chart-4</span></div>
+          <div class="legend-row"><span class="legend-swatch" style="background: var(--chart-5)"></span>Neutro<span class="legend-value">--chart-5</span></div>
+          <div class="legend-row"><span class="legend-swatch" style="background: var(--chart-6)"></span>Patrimonio<span class="legend-value">--chart-6</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="t-type">
+    <h2 id="t-type">Tipografía</h2>
+    <p class="lede">Inter con cifras tabulares en todos los importes; el ancho fijo permite comparar columnas de dinero sin que los dígitos salten.</p>
+    <hr class="rule" />
+    <div class="grid-2">
+      <div class="panel">
+        <div class="type-row"><div class="type-meta">Display · 40 / 44</div><div class="t-display" style="margin:0">Patrimonio neto</div></div>
+        <div class="type-row"><div class="type-meta">Página · 26 / 32</div><div class="t-page" style="margin:0">Movimientos</div></div>
+        <div class="type-row"><div class="type-meta">Sección · 19 / 26</div><div class="t-section" style="margin:0">Presupuesto de noviembre</div></div>
+        <div class="type-row"><div class="type-meta">Tarjeta · 15 / 22</div><div class="t-card" style="margin:0">Crédito de consumo</div></div>
+        <div class="type-row"><div class="type-meta">Cuerpo · 14 / 22</div><div class="t-body" style="margin:0">Los abonos a capital reducen el pasivo y no se registran como gasto.</div></div>
+        <div class="type-row"><div class="type-meta">Secundario · 13 / 20</div><div class="t-small" style="margin:0">Actualizado hoy a las 08:14 · America/Bogota</div></div>
+        <div class="type-row"><div class="type-meta">Micro · 12 / 16</div><div class="t-micro" style="margin:0">Banco Davivienda · cuenta de ahorros</div></div>
+      </div>
+      <div class="panel">
+        <p class="panel-label">Importes</p>
+        <div class="t-money-lg num" style="color: var(--text-1)">$48.250.000</div>
+        <div class="t-micro" style="margin-bottom: var(--s-5)">Patrimonio neto · 34 px</div>
+        <div class="t-money-md num">$9.310.000</div>
+        <div class="t-micro" style="margin-bottom: var(--s-5)">Ingreso del mes · 24 px</div>
+        <div class="row" style="gap: var(--s-5)">
+          <div><div class="num" style="font-size:15px">−$6.870.000</div><div class="t-micro">Gasto</div></div>
+          <div><div class="num" style="font-size:15px; color: var(--success)">+$2.440.000</div><div class="t-micro">Flujo neto</div></div>
+          <div><div class="num" style="font-size:15px">28,4 %</div><div class="t-micro">Tasa de ahorro</div></div>
+        </div>
+        <p class="t-micro" style="margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--border)">
+          Formato es-CO: punto de miles, coma decimal, sin decimales en COP. Signo menos con U+2212, no guion.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="t-space">
+    <h2 id="t-space">Espacio y radio</h2>
+    <p class="lede">Escala única de 4 a 48. Radio 12 en superficies de contenido, 8 en controles; nada más redondeado que eso.</p>
+    <hr class="rule" />
+    <div class="grid-2">
+      <div class="panel">
+        <div class="space-row"><span class="space-key">--s-1 · 4</span><span class="space-bar" style="width:4px"></span></div>
+        <div class="space-row"><span class="space-key">--s-2 · 8</span><span class="space-bar" style="width:8px"></span></div>
+        <div class="space-row"><span class="space-key">--s-3 · 12</span><span class="space-bar" style="width:12px"></span></div>
+        <div class="space-row"><span class="space-key">--s-4 · 16</span><span class="space-bar" style="width:16px"></span></div>
+        <div class="space-row"><span class="space-key">--s-5 · 24</span><span class="space-bar" style="width:24px"></span></div>
+        <div class="space-row"><span class="space-key">--s-6 · 32</span><span class="space-bar" style="width:32px"></span></div>
+        <div class="space-row"><span class="space-key">--s-7 · 40</span><span class="space-bar" style="width:40px"></span></div>
+        <div class="space-row"><span class="space-key">--s-8 · 48</span><span class="space-bar" style="width:48px"></span></div>
+      </div>
+      <div class="panel">
+        <p class="panel-label">Radios</p>
+        <div class="radius-demo">
+          <div class="radius-box" style="border-radius: var(--radius-card)">12</div>
+          <div class="radius-box" style="border-radius: var(--radius-input)">8</div>
+          <div class="radius-box" style="border-radius: var(--radius-pill)">pill</div>
+        </div>
+        <p class="panel-label" style="margin-top: var(--s-5)">Elevación</p>
+        <div class="radius-box" style="width: 100%; height: 84px; border-radius: var(--radius-card); box-shadow: var(--shadow-pop); background: var(--surface-3); color: var(--text-2)">
+          Solo para menús y diálogos flotantes
+        </div>
+        <p class="t-micro" style="margin-top: var(--s-4)">Las superficies de contenido no llevan sombra: se separan con borde de 1 px.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="t-comp">
+    <h2 id="t-comp">Componentes</h2>
+    <p class="lede">Estados reales, no decorativos: cada botón y campo de este tablero responde a hover, foco y teclado.</p>
+    <hr class="rule" />
+
+    <div class="grid-2">
+      <div class="panel">
+        <p class="panel-label">Botones</p>
+        <div class="row">
+          <button class="btn btn-primary" type="button">Nuevo movimiento</button>
+          <button class="btn btn-secondary" type="button">Exportar</button>
+          <button class="btn btn-ghost" type="button">Cancelar</button>
+          <button class="btn btn-danger" type="button">Revertir</button>
+        </div>
+        <div class="row" style="margin-top: var(--s-4)">
+          <button class="btn btn-primary btn-loading" type="button" aria-label="Guardando">Guardando</button>
+          <button class="btn btn-secondary" type="button" disabled>Requiere cuenta</button>
+          <span class="state-note">Cargando, deshabilitado</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <p class="panel-label">Campos</p>
+        <div class="row" style="align-items: flex-start">
+          <div class="field">
+            <label for="f1">Monto</label>
+            <input class="input num" id="f1" value="1.240.000" inputmode="decimal" />
+            <span class="hint">COP · sin decimales</span>
+          </div>
+          <div class="field field-error">
+            <label for="f2">Cuenta</label>
+            <input class="input" id="f2" value="" placeholder="Selecciona una cuenta" aria-invalid="true" aria-describedby="f2e" />
+            <span class="hint-error" id="f2e">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 15 14H1L8 1.5Zm0 4.2a.8.8 0 0 0-.8.9l.3 2.9h1l.3-2.9a.8.8 0 0 0-.8-.9Zm0 6.6a.9.9 0 1 0 0-1.8.9.9 0 0 0 0 1.8Z"/></svg>
+              Elige la cuenta de origen para continuar
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top: var(--s-5)">
+      <div class="panel">
+        <p class="panel-label">Estados y categorías</p>
+        <div class="row">
+          <span class="badge badge-ok"><span class="dot"></span>Conciliado</span>
+          <span class="badge badge-warn"><span class="dot"></span>Por confirmar</span>
+          <span class="badge badge-danger"><span class="dot"></span>Excedido</span>
+          <span class="badge badge-info"><span class="dot"></span>Programado</span>
+          <span class="badge">Vivienda</span>
+          <span class="badge">Alimentación</span>
+        </div>
+        <p class="panel-label" style="margin-top: var(--s-5)">Progreso de presupuesto</p>
+        <div style="display: grid; gap: 14px">
+          <div>
+            <div class="row" style="justify-content: space-between; margin-bottom: 6px">
+              <span style="font-size: 13px">Vivienda</span>
+              <span class="t-micro num">$1.850.000 / $2.000.000 · 93 %</span>
+            </div>
+            <div class="bar warn" role="img" aria-label="Vivienda: 93 por ciento consumido"><i style="width: 93%"></i></div>
+          </div>
+          <div>
+            <div class="row" style="justify-content: space-between; margin-bottom: 6px">
+              <span style="font-size: 13px">Alimentación</span>
+              <span class="t-micro num">$1.240.000 / $1.600.000 · 78 %</span>
+            </div>
+            <div class="bar" role="img" aria-label="Alimentación: 78 por ciento consumido"><i style="width: 78%"></i></div>
+          </div>
+          <div>
+            <div class="row" style="justify-content: space-between; margin-bottom: 6px">
+              <span style="font-size: 13px">Ocio</span>
+              <span class="t-micro num">$410.000 / $350.000 · 117 %</span>
+            </div>
+            <div class="bar over" role="img" aria-label="Ocio: 117 por ciento consumido, excedido"><i style="width: 100%"></i></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <p class="panel-label">Patrón de tabla</p>
+        <table class="demo">
+          <caption class="t-micro" style="text-align:left; padding-bottom:10px">Movimientos recientes</caption>
+          <thead>
+            <tr>
+              <th scope="col">Descripción</th>
+              <th scope="col">Categoría</th>
+              <th scope="col" class="right">Monto</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Arriendo apartamento</td>
+              <td><span class="badge">Vivienda</span></td>
+              <td class="right num amount-neg">−$1.850.000</td>
+            </tr>
+            <tr>
+              <td>Nómina noviembre</td>
+              <td><span class="badge">Salario</span></td>
+              <td class="right num amount-pos">+$7.450.000</td>
+            </tr>
+            <tr>
+              <td>Éxito Chapinero</td>
+              <td><span class="badge">Alimentación</span></td>
+              <td class="right num amount-neg">−$213.400</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="t-rules">
+    <h2 id="t-rules">Reglas de composición</h2>
+    <p class="lede">Lo que mantiene el tablero lejos del dashboard genérico de tarjetas idénticas.</p>
+    <hr class="rule" />
+    <div class="note-grid">
+      <div class="note yes">
+        <h3>Sí</h3>
+        <ul>
+          <li>Una cifra ancla por pantalla; el resto en una franja de valores alineados a la derecha.</li>
+          <li>Separar con reglas de 1 px y jerarquía tipográfica antes que con tarjetas.</li>
+          <li>El acento solo en acción primaria, avance positivo y elemento activo.</li>
+          <li>Cifras tabulares y misma alineación en toda columna monetaria.</li>
+          <li>Estado siempre con texto además de color.</li>
+        </ul>
+      </div>
+      <div class="note no">
+        <h3>No</h3>
+        <ul>
+          <li>Seis tarjetas KPI idénticas con la misma sombra suave.</li>
+          <li>Gradientes, glassmorphism o brillos de fondo.</li>
+          <li>Radios distintos para elementos del mismo nivel.</li>
+          <li>Etiquetas en mayúsculas espaciadas como decoración.</li>
+          <li>Gráficas con rejilla densa, ejes innecesarios o sombras.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var buttons = Array.prototype.slice.call(document.querySelectorAll("[data-theme-set]"));
+    var values = {
+      "v-app": ["--app"], "v-sidebar": ["--sidebar"], "v-s1": ["--surface-1"], "v-s2": ["--surface-2"],
+      "v-s3": ["--surface-3"], "v-in": ["--input-bg"], "v-bd": ["--border"], "v-t1": ["--text-1"],
+      "v-t2": ["--text-2"], "v-t3": ["--text-3"], "v-sub": ["--accent-subtle"]
+    };
+    function paintValues() {
+      var cs = getComputedStyle(root);
+      Object.keys(values).forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.textContent = cs.getPropertyValue(values[id][0]).trim().toUpperCase();
+      });
+    }
+    function setTheme(name) {
+      root.setAttribute("data-theme", name);
+      buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-theme-set") === name)); });
+      try { localStorage.setItem("financeos-theme", name); } catch (e) {}
+      paintValues();
+    }
+    buttons.forEach(function (b) {
+      b.addEventListener("click", function () { setTheme(b.getAttribute("data-theme-set")); });
+    });
+    var stored;
+    try { stored = localStorage.getItem("financeos-theme"); } catch (e) {}
+    setTheme(stored === "light" ? "light" : "dark");
+  })();
+</script>
+</body>
+</html>

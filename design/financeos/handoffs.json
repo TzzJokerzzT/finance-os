@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "01-design-system.html",
+  "handoffs": {
+    "01-design-system.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-12-02T03:13:17.718Z",
+      "startedAt": "2026-12-02T03:13:28.049Z",
+      "implementedAt": null,
+      "feature": "odd/tasks/financeos-design.md",
+      "note": "Pausado: la prioridad cambió a sincronizar OpenPencil con los 13 artboards. La implementación en código (tokens en globals.css + componentes) queda pendiente."
+    }
+  }
+}

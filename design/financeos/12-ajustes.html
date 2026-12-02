@@ -1,0 +1,1338 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FinanceOS · Ajustes</title>
+<style>
+  :root {
+    --font-sans: ui-sans-serif, -apple-system, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --radius-card: 12px;
+    --radius-input: 8px;
+    --radius-pill: 999px;
+    --dur: 180ms;
+    --ease: cubic-bezier(.2,.6,.2,1);
+  }
+  html[data-theme="dark"] {
+    --app:#0B0F14; --sidebar:#101720; --surface-1:#151D27; --surface-2:#1B2633; --surface-3:#202C39;
+    --input-bg:#111A24; --text-1:#F1F5F9; --text-2:#94A3B8; --text-3:#64748B; --border:#293646; --border-strong:#3A4A5E;
+    --accent:#10B981; --accent-hover:#059669; --accent-active:#047857; --accent-subtle:#0E3A2E; --accent-on:#04231B;
+    --success:#10B981; --warning:#F59E0B; --danger:#EF4444; --info:#3B82F6;
+    --chart-1:#10B981; --chart-2:#3B82F6; --chart-3:#A78BFA; --chart-4:#F59E0B; --chart-5:#64748B; --chart-6:#22D3EE;
+    --grid:#1E2937; --shadow-pop:0 20px 44px -20px rgba(0,0,0,.75);
+  }
+  html[data-theme="light"] {
+    --app:#F5F7FA; --sidebar:#FFFFFF; --surface-1:#FFFFFF; --surface-2:#F1F5F9; --surface-3:#FFFFFF;
+    --input-bg:#F8FAFC; --text-1:#0F172A; --text-2:#475569; --text-3:#94A3B8; --border:#E2E8F0; --border-strong:#CBD5E1;
+    --accent:#10B981; --accent-hover:#059669; --accent-active:#047857; --accent-subtle:#D1FAE5; --accent-on:#FFFFFF;
+    --success:#10B981; --warning:#F59E0B; --danger:#EF4444; --info:#3B82F6;
+    --chart-1:#059669; --chart-2:#2563EB; --chart-3:#7C3AED; --chart-4:#B45309; --chart-5:#64748B; --chart-6:#0891B2;
+    --grid:#E8EDF3; --shadow-pop:0 20px 44px -24px rgba(15,23,42,.3);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; background: var(--app); color: var(--text-1);
+    font-family: var(--font-sans); font-size: 14px; line-height: 1.57;
+    -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 1;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .shell { display: grid; grid-template-columns: 248px minmax(0,1fr); min-height: 1080px; max-width: 1440px; margin: 0 auto; }
+
+  /* ---------------- sidebar ---------------- */
+  .sidebar {
+    background: var(--sidebar); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 18px 12px 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; }
+  .brand-name { font-size: 15px; font-weight: 600; letter-spacing: -.02em; }
+  .brand-name span { color: var(--text-3); font-weight: 500; }
+  .brand-ws { font-size: 11.5px; color: var(--text-3); margin-top: 1px; }
+
+  .nav { display: grid; gap: 1px; }
+  .nav-item {
+    position: relative; display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: var(--radius-input);
+    color: var(--text-2); text-decoration: none; font-size: 13.5px;
+    transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+  }
+  .nav-item svg { flex: none; opacity: .85; }
+  .nav-item:hover { background: var(--surface-1); color: var(--text-1); }
+  .nav-item[aria-current="page"] { background: var(--surface-2); color: var(--text-1); font-weight: 500; }
+  .nav-item[aria-current="page"]::before {
+    content: ""; position: absolute; left: -12px; top: 7px; bottom: 7px; width: 2px;
+    background: var(--accent); border-radius: 0 2px 2px 0;
+  }
+  .nav-item[aria-current="page"] svg { opacity: 1; color: var(--accent); }
+  .nav-sep { height: 1px; background: var(--border); margin: 12px 8px; }
+
+  .sidebar-foot { margin-top: auto; display: grid; gap: 2px; padding-top: 14px; }
+  .user {
+    display: flex; align-items: center; gap: 10px; padding: 8px 8px 4px; margin-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+  .avatar {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--surface-2);
+    border: 1px solid var(--border); display: grid; place-items: center;
+    font-size: 11px; font-weight: 600; color: var(--text-2); flex: none;
+  }
+  .user-name { font-size: 12.5px; line-height: 1.3; }
+  .user-sub { font-size: 11px; color: var(--text-3); }
+
+  /* ---------------- main ---------------- */
+  .main { display: flex; flex-direction: column; min-width: 0; }
+  .topbar {
+    height: 64px; flex: none; display: flex; align-items: center; gap: 16px;
+    padding: 0 28px; border-bottom: 1px solid var(--border); background: var(--app);
+  }
+  .page-title { font-size: 15px; font-weight: 600; letter-spacing: -.012em; }
+  .crumbs { font-size: 11.5px; color: var(--text-3); }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .icon-btn {
+    width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--radius-input);
+    background: transparent; border: 1px solid transparent; color: var(--text-2); cursor: pointer;
+    transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+  }
+  .icon-btn:hover { background: var(--surface-1); color: var(--text-1); }
+
+  .content { padding: 28px 28px 32px; display: flex; flex-direction: column; gap: 20px; }
+
+  /* ---------------- controls ---------------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px;
+    border-radius: var(--radius-input); font: inherit; font-size: 12.5px; font-weight: 500;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text-1); cursor: pointer;
+    transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+  }
+  .btn:hover { background: var(--surface-3); border-color: var(--border-strong); }
+  .btn:active { background: var(--surface-2); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-on); }
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn-primary:active { background: var(--accent-active); }
+  .btn-ghost { background: transparent; border-color: transparent; color: var(--text-2); }
+  .btn-ghost:hover { background: var(--surface-2); color: var(--text-1); border-color: var(--border); }
+  .btn-danger { background: transparent; border-color: color-mix(in oklab, var(--danger) 55%, var(--border)); color: var(--danger); }
+  .btn-danger:hover { background: color-mix(in oklab, var(--danger) 12%, transparent); border-color: var(--danger); }
+  .btn-danger:active { background: color-mix(in oklab, var(--danger) 18%, transparent); }
+  .btn-sm { height: 26px; padding: 0 9px; font-size: 11.5px; }
+
+  .field {
+    height: 32px; padding: 0 10px; border-radius: var(--radius-input); width: 100%;
+    border: 1px solid var(--border); background: var(--input-bg); color: var(--text-1);
+    font: inherit; font-size: 12.5px;
+    transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  }
+  .field:hover { border-color: var(--border-strong); }
+  .field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 20%, transparent); }
+  .field[aria-invalid="true"] { border-color: var(--danger); }
+  select.field {
+    appearance: none; padding-right: 26px; cursor: pointer;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none' stroke='%2364748B' stroke-width='1.6'><path d='M4 6.5 8 10.5 12 6.5'/></svg>");
+    background-repeat: no-repeat; background-position: right 8px center;
+  }
+  .hint { font-size: 11px; color: var(--text-3); margin: 0; }
+  .err-text { font-size: 11.5px; color: var(--danger); margin: 0; }
+  .ok-text { font-size: 11.5px; color: var(--accent); margin: 0; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500;
+    padding: 2px 8px; border-radius: var(--radius-pill); border: 1px solid var(--border);
+    color: var(--text-2); background: var(--surface-2); white-space: nowrap;
+  }
+  .badge.pending { color: var(--info); border-color: color-mix(in oklab, var(--info) 32%, transparent); background: color-mix(in oklab, var(--info) 10%, transparent); }
+  .badge.danger { color: var(--danger); border-color: color-mix(in oklab, var(--danger) 32%, transparent); background: color-mix(in oklab, var(--danger) 10%, transparent); }
+  .badge.accent { color: var(--accent); border-color: color-mix(in oklab, var(--accent) 32%, transparent); background: color-mix(in oklab, var(--accent) 10%, transparent); }
+  .badge.warn { color: var(--warning); border-color: color-mix(in oklab, var(--warning) 32%, transparent); background: color-mix(in oklab, var(--warning) 10%, transparent); }
+
+  /* ---------------- layout ---------------- */
+  .layout { display: grid; grid-template-columns: 208px minmax(0,1fr); gap: 24px; align-items: start; }
+  .subnav { display: grid; gap: 2px; }
+  .subnav-item {
+    position: relative; text-align: left; width: 100%; padding: 7px 10px; border-radius: var(--radius-input);
+    border: 1px solid transparent; background: transparent; color: var(--text-2);
+    font: inherit; font-size: 12.5px; cursor: pointer;
+    transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+  }
+  .subnav-item:hover { background: var(--surface-1); color: var(--text-1); }
+  .subnav-item[aria-current="true"] { background: var(--surface-2); border-color: var(--border); color: var(--text-1); font-weight: 500; }
+  .subnav-item[aria-current="true"]::before {
+    content: ""; position: absolute; left: -12px; top: 7px; bottom: 7px; width: 2px;
+    background: var(--accent); border-radius: 0 2px 2px 0;
+  }
+  .subnav-note { margin: 10px 4px 0; font-size: 11px; color: var(--text-3); }
+
+  .panel {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-card);
+    padding: 18px 20px; min-width: 0; display: grid; gap: 16px;
+  }
+  .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .panel-title { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.012em; }
+  .panel-sub { margin: 3px 0 0; font-size: 12px; color: var(--text-3); max-width: 62ch; }
+  .divider { border-top: 1px solid var(--border); padding-top: 16px; display: grid; gap: 12px; }
+  .section-title { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: -.008em; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .fgroup { display: grid; gap: 4px; }
+
+  .strip { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 12px 0; }
+  .strip-cell { padding: 0 16px; border-left: 1px solid var(--border); }
+  .strip-cell:first-child { padding-left: 0; border-left: 0; }
+  .strip-cell:last-child { padding-right: 0; }
+  .strip-label { display: block; font-size: 11.5px; color: var(--text-3); margin-bottom: 3px; }
+  .strip-value { font-size: 13.5px; color: var(--text-1); }
+
+  /* ---------------- perfil ---------------- */
+  .profile { display: flex; align-items: center; gap: 16px; }
+  .avatar-lg {
+    width: 64px; height: 64px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--border);
+    display: grid; place-items: center; font-size: 20px; font-weight: 600; color: var(--text-2);
+    background-size: cover; background-position: center; flex: none;
+  }
+  .profile-actions { display: grid; gap: 6px; justify-items: start; }
+
+  /* ---------------- moneda ---------------- */
+  .example {
+    display: grid; grid-template-columns: repeat(3, minmax(0,1fr));
+    border: 1px solid var(--border); border-radius: var(--radius-input); background: var(--input-bg);
+    padding: 14px 0;
+  }
+  .ex-cell { padding: 0 16px; border-left: 1px solid var(--border); display: grid; gap: 4px; align-content: start; }
+  .ex-cell:first-child { border-left: 0; padding-left: 0; }
+  .ex-cell:last-child { padding-right: 0; }
+  .ex-label { font-size: 11.5px; color: var(--text-3); }
+  .ex-value { font-size: 17px; font-weight: 600; letter-spacing: -.014em; }
+  .ex-date { font-size: 12.5px; color: var(--text-1); }
+
+  /* ---------------- tema ---------------- */
+  .theme-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+  .theme-card {
+    display: grid; gap: 8px; padding: 10px; background: var(--surface-1); text-align: left;
+    border: 1px solid var(--border); border-radius: var(--radius-input); color: var(--text-1);
+    font: inherit; cursor: pointer;
+    transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+  }
+  .theme-card:hover { border-color: var(--border-strong); }
+  .theme-card[aria-checked="true"] { border-color: var(--accent); background: var(--surface-2); }
+  .swatch { border: 1px solid var(--border); border-radius: 6px; padding: 8px; display: grid; gap: 6px; align-content: start; min-height: 60px; }
+  .swatch.dark { background: #0B0F14; border-color: #293646; }
+  .swatch.light { background: #F5F7FA; border-color: #E2E8F0; }
+  .swatch.system { background: #F5F7FA; border-color: #E2E8F0; position: relative; }
+  .swatch.system::after { content: ""; position: absolute; right: 8px; bottom: 8px; width: 22px; height: 15px; background: #0B0F14; border: 1px solid #293646; border-radius: 3px; }
+  .sw-line { height: 6px; border-radius: 3px; }
+  .swatch.dark .sw-line { background: #1B2633; }
+  .swatch.light .sw-line { background: #E2E8F0; }
+  .swatch.system .sw-line { background: #E2E8F0; }
+  .sw-line.wide { width: 100%; }
+  .sw-line.mid { width: 62%; }
+  .sw-line.dot { width: 20px; height: 12px; background: #10B981; }
+  .theme-name { font-size: 12.5px; font-weight: 500; }
+  .theme-note { font-size: 11px; color: var(--text-3); }
+
+  /* ---------------- switches ---------------- */
+  .setting { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 12px 0; border-top: 1px solid var(--border); }
+  .setting:first-of-type { border-top: 0; padding-top: 0; }
+  .setting-title { font-size: 13px; }
+  .setting-desc { font-size: 11.5px; color: var(--text-3); max-width: 58ch; margin: 2px 0 0; }
+  .setting-control { display: flex; align-items: center; gap: 10px; flex: none; }
+  .state-text { font-size: 11.5px; color: var(--text-2); min-width: 74px; text-align: right; }
+  .switch {
+    width: 38px; height: 22px; border-radius: var(--radius-pill); border: 1px solid var(--border);
+    background: var(--surface-2); padding: 2px; display: flex; align-items: center; cursor: pointer;
+    transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+  }
+  .switch > span { width: 16px; height: 16px; border-radius: 50%; background: var(--text-3); transition: transform var(--dur) var(--ease), background var(--dur) var(--ease); }
+  .switch[aria-checked="true"] { background: color-mix(in oklab, var(--accent) 24%, transparent); border-color: color-mix(in oklab, var(--accent) 45%, transparent); }
+  .switch[aria-checked="true"] > span { transform: translateX(16px); background: var(--accent); }
+
+  .skeleton { display: grid; gap: 8px; padding: 12px 0 0; }
+  .sk { height: 10px; border-radius: 4px; background: var(--surface-2); }
+  .sk.w80 { width: 80%; } .sk.w55 { width: 55%; } .sk.w34 { width: 34%; }
+  .loading-text { font-size: 12px; color: var(--text-2); }
+
+  .error {
+    border: 1px solid color-mix(in oklab, var(--danger) 40%, var(--border));
+    background: color-mix(in oklab, var(--danger) 8%, transparent);
+    border-radius: var(--radius-input); padding: 12px; display: grid; gap: 8px; justify-items: start;
+  }
+  .error-title { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; }
+  .error-cause { margin: 0; font-size: 12px; color: var(--text-2); max-width: 60ch; }
+  .error-actions { display: flex; gap: 8px; }
+
+  .empty { border: 1px dashed var(--border-strong); border-radius: var(--radius-input); padding: 14px; display: grid; gap: 8px; justify-items: start; }
+  .empty-title { font-size: 12.5px; font-weight: 500; }
+  .empty-text { margin: 0; font-size: 12px; color: var(--text-2); }
+
+  /* ---------------- tablas ---------------- */
+  table.grid { width: 100%; border-collapse: collapse; }
+  table.grid th { text-align: left; font-size: 11.5px; font-weight: 500; color: var(--text-3); padding: 0 12px 9px 0; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  table.grid td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--border); font-size: 12.5px; vertical-align: middle; }
+  table.grid th:last-child, table.grid td:last-child { padding-right: 0; }
+  table.grid tbody tr:last-child td { border-bottom: 0; }
+  .right { text-align: right; }
+  .cell-main { display: grid; gap: 1px; }
+  .cell-sub { font-size: 11px; color: var(--text-3); }
+  .inline-select { height: 28px; font-size: 12px; width: auto; min-width: 128px; }
+
+  .audit { list-style: none; margin: 0; padding: 0; }
+  .audit li { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); font-size: 12.5px; }
+  .audit li:first-child { border-top: 0; }
+  .audit-date { width: 74px; flex: none; font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .audit-body { display: grid; gap: 1px; }
+  .audit-what { color: var(--text-1); }
+  .audit-meta { font-size: 11px; color: var(--text-3); }
+
+  /* ---------------- workspace ---------------- */
+  .danger-zone { border: 1px solid color-mix(in oklab, var(--danger) 42%, var(--border)); border-radius: var(--radius-input); padding: 14px; display: grid; gap: 10px; }
+  .danger-title { font-size: 13px; font-weight: 500; color: var(--text-1); }
+  .danger-text { margin: 0; font-size: 12px; color: var(--text-2); max-width: 66ch; }
+
+  /* ---------------- diálogo ---------------- */
+  .dialog-backdrop {
+    position: fixed; inset: 0; background: rgba(2, 6, 12, .58); display: grid; place-items: center;
+    padding: 24px; z-index: 40;
+  }
+  .dialog {
+    width: 100%; max-width: 440px; background: var(--surface-3); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-card); box-shadow: var(--shadow-pop); padding: 18px 20px;
+    display: grid; gap: 12px;
+  }
+  .dialog h2 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.012em; }
+  .dialog p { margin: 0; font-size: 12.5px; color: var(--text-2); }
+  .dialog strong { color: var(--text-1); font-weight: 600; }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition-duration: .001ms !important; animation-duration: .001ms !important; } }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <aside class="sidebar" aria-label="Navegación principal">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 32 32" role="img" aria-label="FinanceOS">
+        <rect width="32" height="32" rx="9" fill="#10B981"/>
+        <rect x="8.5" y="9" width="5" height="14" rx="1.6" fill="#04231B"/>
+        <rect x="18" y="9" width="5" height="8.5" rx="1.6" fill="#04231B" opacity=".55"/>
+      </svg>
+      <div>
+        <div class="brand-name">Finance<span>OS</span></div>
+        <div class="brand-ws" id="brandWorkspace">Finanzas personales</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <a class="nav-item" href="#panel">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.4"/><rect x="9" y="2" width="5" height="3.4" rx="1.4"/><rect x="2" y="9" width="5" height="5" rx="1.4"/><rect x="9" y="7.4" width="5" height="6.6" rx="1.4"/></svg>
+        Panel
+      </a>
+      <a class="nav-item" href="#cuentas">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="4" width="12" height="9" rx="2"/><path d="M2 7h12"/></svg>
+        Cuentas
+      </a>
+      <a class="nav-item" href="#movimientos">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 5h9M8 2l3 3-3 3"/><path d="M14 11H5M8 8l-3 3 3 3"/></svg>
+        Movimientos
+      </a>
+      <a class="nav-item" href="#presupuestos">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4v4l3 1.6"/></svg>
+        Presupuestos
+      </a>
+      <a class="nav-item" href="#deudas">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 3h6.5a3.5 3.5 0 0 1 0 7H3"/><path d="M3 3v10"/><path d="M5.5 6.5h5"/></svg>
+        Deudas y créditos
+      </a>
+      <a class="nav-item" href="#metas">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2.6"/></svg>
+        Metas de ahorro
+      </a>
+      <a class="nav-item" href="#analitica">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 13V8M6.5 13V4M11 13V6.5M14 13V2.5"/></svg>
+        Analítica
+      </a>
+      <a class="nav-item" href="#consultas">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2.5 3.5h11v7h-5l-3 2.5v-2.5h-3z"/></svg>
+        Consultas
+      </a>
+      <a class="nav-item" href="#reportes">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 2h6l3 3v9H4z"/><path d="M10 2v3h3"/><path d="M6.5 9h4"/></svg>
+        Reportes
+      </a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="nav-sep" role="presentation"></div>
+      <a class="nav-item" href="#ajustes" aria-current="page">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"/></svg>
+        Ajustes
+      </a>
+      <div class="user">
+        <span class="avatar" id="sideAvatar" aria-hidden="true">AR</span>
+        <div>
+          <div class="user-name" id="sideUserName">Alejandra Ríos</div>
+          <div class="user-sub">Propietaria</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <div class="page-title">Ajustes</div>
+        <div class="crumbs">Cuenta, preferencias y workspace</div>
+      </div>
+      <div class="topbar-right">
+        <button class="icon-btn" type="button" id="themeBtn" aria-label="Cambiar a tema claro">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M13 9.4A5.6 5.6 0 0 1 6.6 3a5.6 5.6 0 1 0 6.4 6.4z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="layout">
+
+        <nav class="subnav" aria-label="Secciones de ajustes" id="subnav">
+          <button class="subnav-item" type="button" data-panel="perfil" aria-current="true">Perfil</button>
+          <button class="subnav-item" type="button" data-panel="moneda">Moneda y zona horaria</button>
+          <button class="subnav-item" type="button" data-panel="tema">Tema</button>
+          <button class="subnav-item" type="button" data-panel="notificaciones">Notificaciones</button>
+          <button class="subnav-item" type="button" data-panel="seguridad">Seguridad</button>
+          <button class="subnav-item" type="button" data-panel="workspace">Workspace</button>
+          <p class="subnav-note">Los cambios de esta pantalla se guardan al confirmarlos, no al escribir.</p>
+        </nav>
+
+        <div>
+
+          <!-- ================= PERFIL ================= -->
+          <section class="panel" data-panel-view="perfil" aria-labelledby="perfilTitle">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title" id="perfilTitle">Perfil</h2>
+                <p class="panel-sub">Tu identidad dentro de Finanzas personales.</p>
+              </div>
+              <span class="badge">Cuenta verificada</span>
+            </div>
+
+            <div class="profile">
+              <div class="avatar-lg" id="avatarLg"><span id="avatarInitials">AR</span></div>
+              <div class="profile-actions">
+                <label class="btn btn-sm" for="avatarFile">Cambiar foto</label>
+                <input class="sr-only" id="avatarFile" type="file" accept="image/png,image/jpeg" />
+                <p class="hint">JPG o PNG · hasta 2 MB. La foto se ve en la sidebar.</p>
+              </div>
+            </div>
+
+            <form id="profileForm" novalidate style="display: grid; gap: 12px;">
+              <div class="field-row">
+                <div class="fgroup">
+                  <label class="hint" for="profileName">Nombre</label>
+                  <input class="field" id="profileName" type="text" value="Alejandra Ríos" autocomplete="name" />
+                </div>
+                <div class="fgroup">
+                  <label class="hint" for="profileEmail">Correo</label>
+                  <input class="field" id="profileEmail" type="email" value="alejandra.rios@finanzas.co" autocomplete="email" />
+                </div>
+              </div>
+              <p class="err-text" id="profileError" role="alert" hidden></p>
+              <div class="setting-control" style="justify-content: flex-start;">
+                <button class="btn btn-primary" type="submit">Guardar cambios</button>
+                <span class="hint" id="profileStatus" role="status" aria-live="polite">Sin cambios sin guardar.</span>
+              </div>
+            </form>
+
+            <div class="strip" aria-label="Resumen de la cuenta">
+              <div class="strip-cell">
+                <span class="strip-label">Miembro desde</span>
+                <div class="strip-value num">enero de 2024</div>
+              </div>
+              <div class="strip-cell">
+                <span class="strip-label">Última revisión de seguridad</span>
+                <div class="strip-value num">22 nov 2026</div>
+              </div>
+              <div class="strip-cell">
+                <span class="strip-label">Dispositivo principal</span>
+                <div class="strip-value">Chrome · macOS</div>
+              </div>
+            </div>
+
+            <div class="divider">
+              <h3 class="section-title">Cambio de contraseña</h3>
+              <form id="passwordForm" novalidate style="display: grid; gap: 12px;">
+                <div class="field-row">
+                  <div class="fgroup">
+                    <label class="hint" for="pwCurrent">Contraseña actual</label>
+                    <input class="field" id="pwCurrent" type="password" autocomplete="current-password" />
+                  </div>
+                  <div class="fgroup">
+                    <label class="hint" for="pwNew">Contraseña nueva</label>
+                    <input class="field" id="pwNew" type="password" autocomplete="new-password" />
+                  </div>
+                </div>
+                <div class="fgroup">
+                  <label class="hint" for="pwConfirm">Repite la contraseña nueva</label>
+                  <input class="field" id="pwConfirm" type="password" autocomplete="new-password" style="max-width: 296px;" />
+                </div>
+                <p class="err-text" id="pwError" role="alert" hidden></p>
+                <p class="ok-text" id="pwOk" role="status" aria-live="polite" hidden></p>
+                <div>
+                  <button class="btn" type="submit">Cambiar contraseña</button>
+                </div>
+              </form>
+              <p class="hint">Mínimo 8 caracteres, con una mayúscula y un número. Cerrar sesión en otros dispositivos después del cambio es opcional.</p>
+            </div>
+          </section>
+
+          <!-- ================= MONEDA ================= -->
+          <section class="panel" data-panel-view="moneda" aria-labelledby="monedaTitle" hidden>
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title" id="monedaTitle">Moneda y zona horaria</h2>
+                <p class="panel-sub">Definen cómo se formatean los importes y las fechas en toda la aplicación.</p>
+              </div>
+              <span class="badge" id="baseCurrencyBadge">Base · COP</span>
+            </div>
+
+            <div class="field-row">
+              <div class="fgroup">
+                <label class="hint" for="currency">Moneda de presentación</label>
+                <select class="field" id="currency">
+                  <option value="COP" selected>Peso colombiano · COP</option>
+                  <option value="USD">Dólar estadounidense · USD</option>
+                  <option value="EUR">Euro · EUR</option>
+                </select>
+              </div>
+              <div class="fgroup">
+                <label class="hint" for="timezone">Zona horaria</label>
+                <select class="field" id="timezone">
+                  <option value="America/Bogota" selected>America/Bogota</option>
+                  <option value="America/Mexico_City">America/Mexico_City</option>
+                  <option value="Europe/Madrid">Europe/Madrid</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="fgroup" style="max-width: 296px;">
+              <label class="hint" for="dateFormat">Formato de fecha</label>
+              <select class="field" id="dateFormat">
+                <option value="long" selected>28 de noviembre de 2026</option>
+                <option value="medium">28 nov 2026</option>
+                <option value="numeric">28/11/2026</option>
+              </select>
+            </div>
+
+            <div class="example" aria-label="Ejemplo de formato en vivo">
+              <div class="ex-cell">
+                <span class="ex-label">Importe de ejemplo</span>
+                <div class="ex-value num" id="exAmount">$4.250.000</div>
+                <span class="hint">Saldo de Bancolombia · Ahorros 4821</span>
+              </div>
+              <div class="ex-cell">
+                <span class="ex-label">Gasto de ejemplo</span>
+                <div class="ex-value num" id="exExpense">−$1.850.000</div>
+                <span class="hint">Arriendo apartamento · signo menos U+2212</span>
+              </div>
+              <div class="ex-cell">
+                <span class="ex-label">Fecha y hora de ejemplo</span>
+                <div class="ex-date" id="exDate">28 de noviembre de 2026 a las 08:14</div>
+                <span class="hint" id="exTz">GMT−5 · America/Bogota</span>
+              </div>
+            </div>
+
+            <div class="setting-control" style="justify-content: flex-start;">
+              <button class="btn btn-primary" type="button" id="saveLocale">Guardar preferencias</button>
+              <span class="hint" id="localeStatus" role="status" aria-live="polite">Moneda base del workspace: COP. Cambiar la presentación no convierte los valores guardados.</span>
+            </div>
+          </section>
+
+          <!-- ================= TEMA ================= -->
+          <section class="panel" data-panel-view="tema" aria-labelledby="temaTitle" hidden>
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title" id="temaTitle">Tema</h2>
+                <p class="panel-sub">Se aplica al instante y se guarda en este navegador con la clave <span class="num">financeos-theme</span>.</p>
+              </div>
+            </div>
+
+            <div class="theme-grid" role="radiogroup" aria-label="Tema de la interfaz">
+              <button class="theme-card" type="button" role="radio" aria-checked="false" data-theme-opt="light">
+                <span class="swatch light" aria-hidden="true">
+                  <span class="sw-line dot"></span><span class="sw-line wide"></span><span class="sw-line mid"></span>
+                </span>
+                <span class="theme-name">Claro</span>
+                <span class="theme-note">Fondo claro, texto oscuro.</span>
+              </button>
+              <button class="theme-card" type="button" role="radio" aria-checked="true" data-theme-opt="dark">
+                <span class="swatch dark" aria-hidden="true">
+                  <span class="sw-line dot"></span><span class="sw-line wide"></span><span class="sw-line mid"></span>
+                </span>
+                <span class="theme-name">Oscuro</span>
+                <span class="theme-note">Fondo oscuro, menos brillo.</span>
+              </button>
+              <button class="theme-card" type="button" role="radio" aria-checked="false" data-theme-opt="system">
+                <span class="swatch system" aria-hidden="true">
+                  <span class="sw-line dot"></span><span class="sw-line wide"></span><span class="sw-line mid"></span>
+                </span>
+                <span class="theme-name">Sistema</span>
+                <span class="theme-note">Sigue la preferencia del equipo.</span>
+              </button>
+            </div>
+
+            <p class="hint" id="themeNow">Ahora: oscuro · guardado en este dispositivo.</p>
+
+            <div class="strip" aria-label="Detalles del tema">
+              <div class="strip-cell">
+                <span class="strip-label">Contraste</span>
+                <div class="strip-value">AA en ambos temas</div>
+              </div>
+              <div class="strip-cell">
+                <span class="strip-label">Movimiento reducido</span>
+                <div class="strip-value">Respeta prefers-reduced-motion</div>
+              </div>
+              <div class="strip-cell">
+                <span class="strip-label">Clave de guardado</span>
+                <div class="strip-value num">financeos-theme</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ================= NOTIFICACIONES ================= -->
+          <section class="panel" data-panel-view="notificaciones" aria-labelledby="notifTitle" hidden>
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title" id="notifTitle">Notificaciones</h2>
+                <p class="panel-sub">Solo se envían por correo y push; nunca incluyen cifras completas de tus cuentas.</p>
+              </div>
+            </div>
+
+            <div class="setting">
+              <div>
+                <div class="setting-title" id="n1Label">Umbral de presupuesto</div>
+                <p class="setting-desc" id="thresholdDesc">Avisar cuando una categoría supere el 90 % de su presupuesto asignado.</p>
+              </div>
+              <div class="setting-control">
+                <label class="sr-only" for="threshold">Umbral de presupuesto</label>
+                <select class="field" id="threshold" style="width: auto; height: 28px; font-size: 12px;">
+                  <option value="80">80 %</option>
+                  <option value="90" selected>90 %</option>
+                  <option value="100">100 %</option>
+                </select>
+                <span class="state-text" id="n1State">Activado</span>
+                <button class="switch" type="button" role="switch" id="n1" aria-checked="true" aria-labelledby="n1Label"><span></span></button>
+              </div>
+            </div>
+
+            <div class="setting">
+              <div>
+                <div class="setting-title" id="n2Label">Vencimientos de deudas</div>
+                <p class="setting-desc">Recordatorio dos días antes de cada cuota: Visa Bogotá el 5 y crédito el 10.</p>
+              </div>
+              <div class="setting-control">
+                <span class="state-text" id="n2State">Activado</span>
+                <button class="switch" type="button" role="switch" id="n2" aria-checked="true" aria-labelledby="n2Label"><span></span></button>
+              </div>
+            </div>
+
+            <div class="setting">
+              <div>
+                <div class="setting-title" id="n3Label">Gastos inusuales</div>
+                <p class="setting-desc">Avisa cuando un gasto supere el doble del promedio de su categoría en los últimos 3 meses.</p>
+              </div>
+              <div class="setting-control">
+                <span class="state-text" id="n3State">Activado</span>
+                <button class="switch" type="button" role="switch" id="n3" aria-checked="true" aria-labelledby="n3Label"><span></span></button>
+              </div>
+            </div>
+
+            <div class="setting">
+              <div>
+                <div class="setting-title" id="n4Label">Sincronización automática</div>
+                <p class="setting-desc">Revisa Bancolombia y Davivienda cada 6 horas y avisa si una conexión falla.</p>
+              </div>
+              <div class="setting-control">
+                <span class="state-text" id="n4State">Desactivado</span>
+                <button class="switch" type="button" role="switch" id="n4" aria-checked="false" aria-labelledby="n4Label"><span></span></button>
+              </div>
+            </div>
+
+            <div id="syncStatus" aria-live="polite"></div>
+          </section>
+
+          <!-- ================= SEGURIDAD ================= -->
+          <section class="panel" data-panel-view="seguridad" aria-labelledby="segTitle" hidden>
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title" id="segTitle">Seguridad</h2>
+                <p class="panel-sub">Sesiones abiertas y registro de lo que pasó en la cuenta.</p>
+              </div>
+              <span class="badge accent">2FA activo por correo</span>
+            </div>
+
+            <div>
+              <h3 class="section-title" style="margin-bottom: 8px;">Sesiones activas</h3>
+              <table class="grid">
+                <caption class="sr-only">Sesiones activas con dispositivo, ubicación y última actividad</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Dispositivo</th>
+                    <th scope="col">Ubicación</th>
+                    <th scope="col">Última actividad</th>
+                    <th scope="col" class="right">Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="sessionRows">
+                  <tr data-current="true">
+                    <td><div class="cell-main"><span>Este dispositivo · Chrome</span><span class="cell-sub">macOS · sesión actual</span></div></td>
+                    <td>Bogotá, Colombia</td>
+                    <td class="num">28 nov 2026 · 08:14</td>
+                    <td class="right"><span class="badge accent">Sesión actual</span></td>
+                  </tr>
+                  <tr data-session="iphone">
+                    <td><div class="cell-main"><span>iPhone 14</span><span class="cell-sub">Safari · app instalada</span></div></td>
+                    <td>Bogotá, Colombia</td>
+                    <td class="num">27 nov 2026 · 21:40</td>
+                    <td class="right"><button class="btn btn-sm" type="button" data-close-session="iPhone 14">Cerrar</button></td>
+                  </tr>
+                  <tr data-session="ipad">
+                    <td><div class="cell-main"><span>iPad Air</span><span class="cell-sub">Safari</span></div></td>
+                    <td>Medellín, Colombia</td>
+                    <td class="num">22 nov 2026 · 09:02</td>
+                    <td class="right"><button class="btn btn-sm" type="button" data-close-session="iPad Air">Cerrar</button></td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="setting-control" style="justify-content: flex-start; margin-top: 10px;">
+                <button class="btn" type="button" id="closeOthers">Cerrar sesión en otros dispositivos</button>
+                <span class="hint" id="sessionStatus" role="status" aria-live="polite">2 sesiones adicionales abiertas.</span>
+              </div>
+            </div>
+
+            <div class="divider">
+              <div class="panel-head" style="align-items: center;">
+                <h3 class="section-title">Registro de auditoría</h3>
+                <div class="setting-control">
+                  <label class="sr-only" for="auditFilter">Filtrar registro de auditoría</label>
+                  <select class="field inline-select" id="auditFilter">
+                    <option value="all" selected>Todos los eventos</option>
+                    <option value="login">Inicios de sesión</option>
+                    <option value="export">Exportaciones</option>
+                    <option value="permission">Cambios de permisos</option>
+                  </select>
+                </div>
+              </div>
+
+              <ul class="audit" id="auditList">
+                <li data-kind="login">
+                  <span class="audit-date">28 nov 2026</span>
+                  <div class="audit-body"><span class="audit-what">Inicio de sesión</span><span class="audit-meta">Chrome · macOS · Bogotá · este dispositivo</span></div>
+                </li>
+                <li data-kind="export">
+                  <span class="audit-date">22 nov 2026</span>
+                  <div class="audit-body"><span class="audit-what">Exportación generada</span><span class="audit-meta">ingresos-gastos_2026-11.xlsx · 96 KB</span></div>
+                </li>
+                <li data-kind="login">
+                  <span class="audit-date">22 nov 2026</span>
+                  <div class="audit-body"><span class="audit-what">Inicio de sesión</span><span class="audit-meta">Safari · iPad Air · Medellín</span></div>
+                </li>
+                <li data-kind="export">
+                  <span class="audit-date">07 nov 2026</span>
+                  <div class="audit-body"><span class="audit-what">Exportación generada</span><span class="audit-meta">saldos_2026-11.pdf · 132 KB</span></div>
+                </li>
+              </ul>
+
+              <div class="empty" id="auditEmpty" hidden>
+                <span class="empty-title">Sin eventos de ese tipo</span>
+                <p class="empty-text">No hay cambios de permisos registrados en los últimos 30 días. Los roles solo se modifican desde Workspace.</p>
+                <button class="btn btn-sm" type="button" id="auditReset">Ver todos los eventos</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ================= WORKSPACE ================= -->
+          <section class="panel" data-panel-view="workspace" aria-labelledby="wsTitle" hidden>
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title" id="wsTitle">Workspace</h2>
+                <p class="panel-sub">Nombre, miembros y rol con el que compartes el libro.</p>
+              </div>
+              <span class="badge" id="wsMemberBadge">3 miembros</span>
+            </div>
+
+            <form id="workspaceForm" novalidate style="display: grid; gap: 10px;">
+              <div class="fgroup" style="max-width: 380px;">
+                <label class="hint" for="wsName">Nombre del workspace</label>
+                <input class="field" id="wsName" type="text" value="Finanzas personales" />
+              </div>
+              <div class="setting-control" style="justify-content: flex-start;">
+                <button class="btn" type="submit">Guardar nombre</button>
+                <span class="hint" id="wsStatus" role="status" aria-live="polite">El nombre aparece en la sidebar y en los reportes.</span>
+              </div>
+            </form>
+
+            <div class="divider">
+              <h3 class="section-title">Miembros</h3>
+              <table class="grid">
+                <caption class="sr-only">Miembros del workspace con su rol</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Persona</th>
+                    <th scope="col">Correo</th>
+                    <th scope="col">Rol</th>
+                    <th scope="col" class="right">Desde</th>
+                  </tr>
+                </thead>
+                <tbody id="memberRows">
+                  <tr>
+                    <td><div class="cell-main"><span>Alejandra Ríos</span><span class="cell-sub">Propietaria</span></div></td>
+                    <td>alejandra.rios@finanzas.co</td>
+                    <td><span class="badge">Propietaria</span></td>
+                    <td class="right num">ene 2024</td>
+                  </tr>
+                  <tr>
+                    <td><div class="cell-main"><span>Diego Salazar</span><span class="cell-sub">Administrador</span></div></td>
+                    <td>diego.salazar@finanzas.co</td>
+                    <td>
+                      <label class="sr-only" for="role1">Rol de Diego Salazar</label>
+                      <select class="field inline-select" id="role1" data-member-role="Diego Salazar">
+                        <option value="Administrador" selected>Administrador</option>
+                        <option value="Lectura">Lectura</option>
+                      </select>
+                    </td>
+                    <td class="right num">mar 2025</td>
+                  </tr>
+                  <tr>
+                    <td><div class="cell-main"><span>Camila Ospina</span><span class="cell-sub">Lectura</span></div></td>
+                    <td>camila.ospina@finanzas.co</td>
+                    <td>
+                      <label class="sr-only" for="role2">Rol de Camila Ospina</label>
+                      <select class="field inline-select" id="role2" data-member-role="Camila Ospina">
+                        <option value="Administrador">Administrador</option>
+                        <option value="Lectura" selected>Lectura</option>
+                      </select>
+                    </td>
+                    <td class="right num">ago 2026</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="hint" id="roleStatus" role="status" aria-live="polite">Los roles de lectura no pueden editar movimientos ni exportar.</p>
+
+              <form id="inviteForm" novalidate style="display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; max-width: 480px;">
+                <div class="fgroup" style="flex: 1 1 240px;">
+                  <label class="hint" for="inviteEmail">Invitar por correo</label>
+                  <input class="field" id="inviteEmail" type="email" placeholder="nombre@correo.co" autocomplete="off" />
+                </div>
+                <button class="btn" type="submit" style="margin-top: 18px;">Invitar</button>
+              </form>
+              <p class="err-text" id="inviteError" role="alert" hidden></p>
+            </div>
+
+            <div class="divider">
+              <div class="danger-zone">
+                <div>
+                  <div class="danger-title">Eliminar este workspace</div>
+                  <p class="danger-text">Se borran 84 movimientos de noviembre, 6 cuentas, 2 deudas y 2 metas para los 3 miembros. La eliminación se puede cancelar durante 7 días; después es definitiva.</p>
+                </div>
+                <div class="setting-control" style="justify-content: flex-start;">
+                  <button class="btn btn-danger" type="button" id="openDelete">Eliminar workspace</button>
+                  <span class="hint" id="deleteStatus" role="status" aria-live="polite">Nada programado.</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="dialog-backdrop" id="deleteDialog" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle" aria-describedby="dlgDesc">
+    <h2 id="dlgTitle">Eliminar workspace</h2>
+    <p id="dlgDesc">Esta acción borra el libro de <strong>Finanzas personales</strong> y quita el acceso a 3 miembros. Escribe el nombre exacto del workspace para confirmar.</p>
+    <div class="fgroup">
+      <label class="hint" for="confirmName">Nombre del workspace</label>
+      <input class="field" id="confirmName" type="text" autocomplete="off" aria-describedby="confirmHelp" />
+      <p class="hint" id="confirmHelp">Debe coincidir con el nombre actual: <span id="confirmHint" class="num">Finanzas personales</span></p>
+    </div>
+    <p class="err-text" id="dlgError" role="alert" hidden>El nombre no coincide. No se eliminó nada.</p>
+    <div class="dialog-actions">
+      <button class="btn btn-ghost" type="button" id="cancelDelete">Cancelar</button>
+      <button class="btn btn-danger" type="button" id="confirmDelete" disabled>Eliminar workspace</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var THEME_KEY = "financeos-theme";
+    var LOCALE_KEY = "financeos-locale";
+    var media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+    /* ================= tema ================= */
+    var themeValue = "dark";
+
+    function resolveTheme(value) {
+      if (value === "system") return (media && media.matches) ? "dark" : "light";
+      return value === "light" ? "light" : "dark";
+    }
+    function paintThemeUI() {
+      root.setAttribute("data-theme", resolveTheme(themeValue));
+      Array.prototype.forEach.call(document.querySelectorAll("[data-theme-opt]"), function (card) {
+        card.setAttribute("aria-checked", card.getAttribute("data-theme-opt") === themeValue ? "true" : "false");
+      });
+      var now = document.getElementById("themeNow");
+      if (now) {
+        var resolved = resolveTheme(themeValue);
+        var source = themeValue === "system" ? "según la preferencia del sistema" : "guardado en este dispositivo";
+        now.textContent = "Ahora: " + (resolved === "dark" ? "oscuro" : "claro") + " · " + source + ".";
+      }
+      var btn = document.getElementById("themeBtn");
+      if (btn) btn.setAttribute("aria-label", root.getAttribute("data-theme") === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
+    }
+    function setTheme(value, persist) {
+      themeValue = value;
+      if (persist) { try { localStorage.setItem(THEME_KEY, value); } catch (e) {} }
+      paintThemeUI();
+    }
+
+    try {
+      var storedTheme = localStorage.getItem(THEME_KEY);
+      if (storedTheme === "light" || storedTheme === "dark" || storedTheme === "system") themeValue = storedTheme;
+    } catch (e) {}
+    paintThemeUI();
+
+    Array.prototype.forEach.call(document.querySelectorAll("[data-theme-opt]"), function (card) {
+      card.addEventListener("click", function () { setTheme(card.getAttribute("data-theme-opt"), true); });
+    });
+    var themeBtn = document.getElementById("themeBtn");
+    if (themeBtn) themeBtn.addEventListener("click", function () {
+      var current = root.getAttribute("data-theme");
+      setTheme(current === "dark" ? "light" : "dark", true);
+    });
+    if (media && media.addEventListener) {
+      media.addEventListener("change", function () { if (themeValue === "system") paintThemeUI(); });
+    }
+
+    /* ================= navegación secundaria ================= */
+    var subItems = Array.prototype.slice.call(document.querySelectorAll(".subnav-item"));
+    var panelViews = Array.prototype.slice.call(document.querySelectorAll("[data-panel-view]"));
+
+    function showPanel(name) {
+      panelViews.forEach(function (view) { view.hidden = view.getAttribute("data-panel-view") !== name; });
+      subItems.forEach(function (item) {
+        if (item.getAttribute("data-panel") === name) item.setAttribute("aria-current", "true");
+        else item.removeAttribute("aria-current");
+      });
+    }
+    subItems.forEach(function (item) {
+      item.addEventListener("click", function () { showPanel(item.getAttribute("data-panel")); });
+    });
+
+    /* ================= perfil ================= */
+    var profileForm = document.getElementById("profileForm");
+    var profileName = document.getElementById("profileName");
+    var profileEmail = document.getElementById("profileEmail");
+    var profileError = document.getElementById("profileError");
+    var profileStatus = document.getElementById("profileStatus");
+    var sideUserName = document.getElementById("sideUserName");
+    var sideAvatar = document.getElementById("sideAvatar");
+    var avatarInitials = document.getElementById("avatarInitials");
+    var avatarLg = document.getElementById("avatarLg");
+
+    function initials(name) {
+      var parts = name.trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return "—";
+      var first = parts[0].charAt(0);
+      var second = parts.length > 1 ? parts[parts.length - 1].charAt(0) : "";
+      return (first + second).toUpperCase();
+    }
+
+    if (profileForm) profileForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = profileName.value.trim();
+      var email = profileEmail.value.trim();
+      profileError.hidden = true;
+      profileName.removeAttribute("aria-invalid");
+      profileEmail.removeAttribute("aria-invalid");
+
+      if (name.length < 3) {
+        profileError.textContent = "El nombre necesita al menos 3 caracteres.";
+        profileError.hidden = false;
+        profileName.setAttribute("aria-invalid", "true");
+        profileName.focus();
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        profileError.textContent = "El correo no tiene un formato válido: falta el arroba o el dominio.";
+        profileError.hidden = false;
+        profileEmail.setAttribute("aria-invalid", "true");
+        profileEmail.focus();
+        return;
+      }
+      sideUserName.textContent = name;
+      sideAvatar.textContent = initials(name);
+      avatarInitials.textContent = initials(name);
+      profileStatus.textContent = "Cambios guardados · 28 nov 2026, 08:14.";
+    });
+
+    var avatarFile = document.getElementById("avatarFile");
+    if (avatarFile) avatarFile.addEventListener("change", function () {
+      var file = avatarFile.files && avatarFile.files[0];
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        profileError.textContent = "La imagen supera 2 MB. Elige un archivo más pequeño.";
+        profileError.hidden = false;
+        return;
+      }
+      var url = URL.createObjectURL(file);
+      avatarLg.style.backgroundImage = "url(" + url + ")";
+      avatarLg.style.backgroundSize = "cover";
+      avatarInitials.hidden = true;
+      sideAvatar.style.backgroundImage = "url(" + url + ")";
+      sideAvatar.style.backgroundSize = "cover";
+      sideAvatar.textContent = "";
+      profileStatus.textContent = "Foto actualizada en este dispositivo.";
+    });
+
+    var passwordForm = document.getElementById("passwordForm");
+    var pwCurrent = document.getElementById("pwCurrent");
+    var pwNew = document.getElementById("pwNew");
+    var pwConfirm = document.getElementById("pwConfirm");
+    var pwError = document.getElementById("pwError");
+    var pwOk = document.getElementById("pwOk");
+
+    if (passwordForm) passwordForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      pwError.hidden = true;
+      pwOk.hidden = true;
+      if (!pwCurrent.value) {
+        pwError.textContent = "Escribe la contraseña actual para poder cambiarla.";
+        pwError.hidden = false;
+        pwCurrent.focus();
+        return;
+      }
+      if (pwNew.value.length < 8 || !/[A-Z]/.test(pwNew.value) || !/[0-9]/.test(pwNew.value)) {
+        pwError.textContent = "La contraseña nueva necesita 8 caracteres, una mayúscula y un número.";
+        pwError.hidden = false;
+        pwNew.focus();
+        return;
+      }
+      if (pwNew.value !== pwConfirm.value) {
+        pwError.textContent = "Las dos contraseñas nuevas no coinciden. No se cambió nada.";
+        pwError.hidden = false;
+        pwConfirm.focus();
+        return;
+      }
+      passwordForm.reset();
+      pwOk.textContent = "Contraseña actualizada · 28 nov 2026, 08:15. Las sesiones abiertas siguen activas.";
+      pwOk.hidden = false;
+    });
+
+    /* ================= moneda y zona ================= */
+    var currency = document.getElementById("currency");
+    var timezone = document.getElementById("timezone");
+    var dateFormat = document.getElementById("dateFormat");
+    var exAmount = document.getElementById("exAmount");
+    var exExpense = document.getElementById("exExpense");
+    var exDate = document.getElementById("exDate");
+    var exTz = document.getElementById("exTz");
+    var localeStatus = document.getElementById("localeStatus");
+    var baseBadge = document.getElementById("baseCurrencyBadge");
+
+    var CUR = { COP: { sym: "$", dec: 0 }, USD: { sym: "US$", dec: 2 }, EUR: { sym: "€", dec: 2 } };
+    var TZ = { "America/Bogota": "GMT−5", "America/Mexico_City": "GMT−6", "Europe/Madrid": "GMT+1" };
+    var SAMPLE = new Date("2026-11-28T13:14:00Z");
+    var MONTH_STYLE = { long: "long", medium: "short", numeric: "2-digit" };
+
+    function formatMoney(n) {
+      var conf = CUR[currency.value] || CUR.COP;
+      var body = Math.abs(n).toLocaleString("es-CO", { minimumFractionDigits: conf.dec, maximumFractionDigits: conf.dec });
+      return (n < 0 ? "−" : "") + conf.sym + body;
+    }
+    function paintExample() {
+      exAmount.textContent = formatMoney(4250000);
+      exExpense.textContent = formatMoney(-1850000);
+      try {
+        exDate.textContent = new Intl.DateTimeFormat("es-CO", {
+          year: "numeric", month: MONTH_STYLE[dateFormat.value] || "long", day: "numeric",
+          hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+          timeZone: timezone.value
+        }).format(SAMPLE);
+      } catch (e) {
+        exDate.textContent = "28 de noviembre de 2026 a las 08:14";
+      }
+      exTz.textContent = (TZ[timezone.value] || "GMT−5") + " · " + timezone.value;
+      baseBadge.textContent = "Base · COP";
+      localeStatus.textContent = "Ejemplo en vivo con " + currency.value + ", " + timezone.value + " y formato " + dateFormat.value + ". La moneda base del workspace sigue en COP.";
+    }
+    [currency, timezone, dateFormat].forEach(function (select) {
+      if (select) select.addEventListener("change", paintExample);
+    });
+    try {
+      var storedLocale = JSON.parse(localStorage.getItem(LOCALE_KEY) || "null");
+      if (storedLocale && CUR[storedLocale.currency]) currency.value = storedLocale.currency;
+      if (storedLocale && TZ[storedLocale.timezone]) timezone.value = storedLocale.timezone;
+      if (storedLocale && MONTH_STYLE[storedLocale.dateFormat]) dateFormat.value = storedLocale.dateFormat;
+    } catch (e) {}
+    paintExample();
+
+    var saveLocale = document.getElementById("saveLocale");
+    if (saveLocale) saveLocale.addEventListener("click", function () {
+      try {
+        localStorage.setItem(LOCALE_KEY, JSON.stringify({
+          currency: currency.value, timezone: timezone.value, dateFormat: dateFormat.value
+        }));
+      } catch (e) {}
+      localeStatus.textContent = "Preferencias guardadas · " + currency.value + " · " + timezone.value + " · formato " + dateFormat.value + ".";
+    });
+
+    /* ================= notificaciones ================= */
+    function wireSwitch(id, stateId) {
+      var sw = document.getElementById(id);
+      var state = document.getElementById(stateId);
+      if (!sw || !state) return;
+      state.textContent = sw.getAttribute("aria-checked") === "true" ? "Activado" : "Desactivado";
+      sw.addEventListener("click", function () {
+        var on = sw.getAttribute("aria-checked") !== "true";
+        sw.setAttribute("aria-checked", on ? "true" : "false");
+        state.textContent = on ? "Activado" : "Desactivado";
+      });
+    }
+    wireSwitch("n1", "n1State");
+    wireSwitch("n2", "n2State");
+    wireSwitch("n3", "n3State");
+
+    var threshold = document.getElementById("threshold");
+    var thresholdDesc = document.getElementById("thresholdDesc");
+    if (threshold) threshold.addEventListener("change", function () {
+      thresholdDesc.textContent = "Avisar cuando una categoría supere el " + threshold.value + " % de su presupuesto asignado.";
+    });
+
+    var syncStatus = document.getElementById("syncStatus");
+    var n4 = document.getElementById("n4");
+    var n4State = document.getElementById("n4State");
+    var syncOn = false;
+
+    function syncErrorHtml() {
+      return '<div class="error" role="alert" style="margin-top: 12px;">' +
+        '<div class="error-title">' +
+          '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="var(--danger)" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5v3.6"/><path d="M8 11h.01"/></svg>' +
+          "No se pudo activar la sincronización" +
+        "</div>" +
+        '<p class="error-cause">La última conexión con Bancolombia falló hace 3 horas (credenciales expiradas). La sincronización queda desactivada hasta reintentar.</p>' +
+        '<div class="error-actions">' +
+          '<button class="btn btn-sm" type="button" id="syncRetry">Reintentar</button>' +
+          '<button class="btn btn-sm btn-ghost" type="button" id="syncDismiss">Descartar</button>' +
+        "</div></div>";
+    }
+
+    if (n4) n4.addEventListener("click", function () {
+      if (syncOn) {
+        syncOn = false;
+        n4.setAttribute("aria-checked", "false");
+        n4State.textContent = "Desactivado";
+        syncStatus.innerHTML = "";
+        return;
+      }
+      n4.setAttribute("aria-checked", "true");
+      n4State.textContent = "Activando";
+      syncStatus.innerHTML = '<div class="skeleton" aria-hidden="true"><div class="loading-text">Comprobando conexión con Bancolombia…</div><div class="sk w55"></div><div class="sk w34"></div></div>';
+      window.setTimeout(function () {
+        syncOn = false;
+        n4.setAttribute("aria-checked", "false");
+        n4State.textContent = "Desactivado";
+        syncStatus.innerHTML = syncErrorHtml();
+        var retry = document.getElementById("syncRetry");
+        var dismiss = document.getElementById("syncDismiss");
+        if (retry) retry.addEventListener("click", function () {
+          syncStatus.innerHTML = '<div class="skeleton" aria-hidden="true"><div class="loading-text">Reconectando la cuenta…</div><div class="sk w55"></div></div>';
+          window.setTimeout(function () {
+            syncOn = true;
+            n4.setAttribute("aria-checked", "true");
+            n4State.textContent = "Activado";
+            syncStatus.innerHTML = '<p class="ok-text">Sincronización activada · próxima revisión a las 14:14.</p>';
+          }, 900);
+        });
+        if (dismiss) dismiss.addEventListener("click", function () { syncStatus.innerHTML = ""; });
+      }, 900);
+    });
+
+    /* ================= seguridad ================= */
+    var sessionRows = document.getElementById("sessionRows");
+    var sessionStatus = document.getElementById("sessionStatus");
+    var closeOthers = document.getElementById("closeOthers");
+
+    function countOthers() {
+      return sessionRows.querySelectorAll("tr[data-session]").length;
+    }
+    function refreshSessionState() {
+      var n = countOthers();
+      sessionStatus.textContent = n === 0
+        ? "Solo queda esta sesión abierta."
+        : n + (n === 1 ? " sesión adicional abierta." : " sesiones adicionales abiertas.");
+      closeOthers.disabled = n === 0;
+    }
+    sessionRows.addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-close-session]");
+      if (!btn) return;
+      var row = btn.closest("tr");
+      var device = btn.getAttribute("data-close-session");
+      row.parentNode.removeChild(row);
+      refreshSessionState();
+      sessionStatus.textContent = "Sesión cerrada en " + device + " · " + (countOthers() || "0") + " restantes.";
+    });
+    if (closeOthers) closeOthers.addEventListener("click", function () {
+      var rows = sessionRows.querySelectorAll("tr[data-session]");
+      var n = rows.length;
+      Array.prototype.forEach.call(rows, function (row) { row.parentNode.removeChild(row); });
+      refreshSessionState();
+      sessionStatus.textContent = n + (n === 1 ? " sesión cerrada" : " sesiones cerradas") + " · solo esta sesión sigue abierta.";
+    });
+    refreshSessionState();
+
+    var auditFilter = document.getElementById("auditFilter");
+    var auditList = document.getElementById("auditList");
+    var auditEmpty = document.getElementById("auditEmpty");
+
+    function filterAudit() {
+      var kind = auditFilter.value;
+      var shown = 0;
+      Array.prototype.forEach.call(auditList.querySelectorAll("li"), function (li) {
+        var match = kind === "all" || li.getAttribute("data-kind") === kind;
+        li.hidden = !match;
+        if (match) shown++;
+      });
+      auditList.hidden = shown === 0;
+      auditEmpty.hidden = shown !== 0;
+    }
+    if (auditFilter) auditFilter.addEventListener("change", filterAudit);
+    var auditReset = document.getElementById("auditReset");
+    if (auditReset) auditReset.addEventListener("click", function () {
+      auditFilter.value = "all";
+      filterAudit();
+      auditFilter.focus();
+    });
+
+    /* ================= workspace ================= */
+    var workspaceForm = document.getElementById("workspaceForm");
+    var wsName = document.getElementById("wsName");
+    var wsStatus = document.getElementById("wsStatus");
+    var brandWorkspace = document.getElementById("brandWorkspace");
+    var confirmHint = document.getElementById("confirmHint");
+
+    if (workspaceForm) workspaceForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = wsName.value.trim();
+      if (name.length < 3) {
+        wsStatus.textContent = "El nombre necesita al menos 3 caracteres.";
+        wsName.setAttribute("aria-invalid", "true");
+        wsName.focus();
+        return;
+      }
+      wsName.removeAttribute("aria-invalid");
+      brandWorkspace.textContent = name;
+      confirmHint.textContent = name;
+      wsStatus.textContent = "Nombre actualizado · se refleja en la sidebar y en la cabecera de los reportes.";
+    });
+
+    var roleStatus = document.getElementById("roleStatus");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-member-role]"), function (select) {
+      select.addEventListener("change", function () {
+        var who = select.getAttribute("data-member-role");
+        var row = select.closest("tr");
+        var sub = row.querySelector(".cell-sub");
+        if (sub) sub.textContent = select.value;
+        roleStatus.textContent = "Rol de " + who + " actualizado a " + select.value.toLowerCase() + ".";
+      });
+    });
+
+    var inviteForm = document.getElementById("inviteForm");
+    var inviteEmail = document.getElementById("inviteEmail");
+    var inviteError = document.getElementById("inviteError");
+    var memberRows = document.getElementById("memberRows");
+    var wsMemberBadge = document.getElementById("wsMemberBadge");
+
+    function countMembers() { return memberRows.querySelectorAll("tr").length; }
+
+    if (inviteForm) inviteForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var email = inviteEmail.value.trim();
+      inviteError.hidden = true;
+      inviteEmail.removeAttribute("aria-invalid");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        inviteError.textContent = "El correo no tiene un formato válido: falta el arroba o el dominio.";
+        inviteError.hidden = false;
+        inviteEmail.setAttribute("aria-invalid", "true");
+        inviteEmail.focus();
+        return;
+      }
+      var tr = document.createElement("tr");
+      tr.innerHTML =
+        '<td><div class="cell-main"><span>Invitación pendiente</span><span class="cell-sub">Lectura</span></div></td>' +
+        "<td>" + email.replace(/[<>&]/g, "") + "</td>" +
+        '<td><span class="badge pending">Invitada</span></td>' +
+        '<td class="right num">28 nov 2026</td>';
+      memberRows.appendChild(tr);
+      wsMemberBadge.textContent = countMembers() + " miembros";
+      inviteEmail.value = "";
+      roleStatus.textContent = "Invitación enviada a " + email + " con rol de lectura.";
+    });
+
+    /* ---------- diálogo de eliminación ---------- */
+    var dialog = document.getElementById("deleteDialog");
+    var openDelete = document.getElementById("openDelete");
+    var cancelDelete = document.getElementById("cancelDelete");
+    var confirmDelete = document.getElementById("confirmDelete");
+    var confirmName = document.getElementById("confirmName");
+    var dlgError = document.getElementById("dlgError");
+    var deleteStatus = document.getElementById("deleteStatus");
+
+    function openDialog() {
+      confirmName.value = "";
+      confirmDelete.disabled = true;
+      dlgError.hidden = true;
+      confirmName.removeAttribute("aria-invalid");
+      dialog.hidden = false;
+      confirmName.focus();
+    }
+    function closeDialog() {
+      dialog.hidden = true;
+      openDelete.focus();
+    }
+    function expectedName() {
+      var name = wsName.value.trim();
+      return name || brandWorkspace.textContent.trim();
+    }
+    if (openDelete) openDelete.addEventListener("click", openDialog);
+    if (cancelDelete) cancelDelete.addEventListener("click", closeDialog);
+    dialog.addEventListener("click", function (e) { if (e.target === dialog) closeDialog(); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !dialog.hidden) closeDialog();
+    });
+    if (confirmName) confirmName.addEventListener("input", function () {
+      var match = confirmName.value === expectedName();
+      confirmDelete.disabled = !match;
+      dlgError.hidden = true;
+      confirmName.toggleAttribute("aria-invalid", !match && confirmName.value.length > 0);
+    });
+    if (confirmDelete) confirmDelete.addEventListener("click", function () {
+      if (confirmName.value !== expectedName()) {
+        dlgError.hidden = false;
+        confirmName.setAttribute("aria-invalid", "true");
+        return;
+      }
+      dialog.hidden = true;
+      deleteStatus.textContent = "Eliminación programada para el 5 de diciembre de 2026. Puedes cancelarla desde el correo de confirmación.";
+      openDelete.focus();
+    });
+
+    showPanel("perfil");
+    filterAudit();
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,900 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FinanceOS · Consultas</title>
+<style>
+  :root {
+    --font-sans: ui-sans-serif, -apple-system, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --radius-card: 12px;
+    --radius-input: 8px;
+    --radius-pill: 999px;
+    --dur: 180ms;
+    --ease: cubic-bezier(.2,.6,.2,1);
+  }
+  html[data-theme="dark"] {
+    --app:#0B0F14; --sidebar:#101720; --surface-1:#151D27; --surface-2:#1B2633; --surface-3:#202C39;
+    --input-bg:#111A24; --text-1:#F1F5F9; --text-2:#94A3B8; --text-3:#64748B; --border:#293646; --border-strong:#3A4A5E;
+    --accent:#10B981; --accent-hover:#059669; --accent-active:#047857; --accent-subtle:#0E3A2E; --accent-on:#04231B;
+    --success:#10B981; --warning:#F59E0B; --danger:#EF4444; --info:#3B82F6;
+    --chart-1:#10B981; --chart-2:#3B82F6; --chart-3:#A78BFA; --chart-4:#F59E0B; --chart-5:#64748B; --chart-6:#22D3EE;
+    --grid:#1E2937; --shadow-pop:0 20px 44px -20px rgba(0,0,0,.75);
+  }
+  html[data-theme="light"] {
+    --app:#F5F7FA; --sidebar:#FFFFFF; --surface-1:#FFFFFF; --surface-2:#F1F5F9; --surface-3:#FFFFFF;
+    --input-bg:#F8FAFC; --text-1:#0F172A; --text-2:#475569; --text-3:#94A3B8; --border:#E2E8F0; --border-strong:#CBD5E1;
+    --accent:#10B981; --accent-hover:#059669; --accent-active:#047857; --accent-subtle:#D1FAE5; --accent-on:#FFFFFF;
+    --success:#10B981; --warning:#F59E0B; --danger:#EF4444; --info:#3B82F6;
+    --chart-1:#059669; --chart-2:#2563EB; --chart-3:#7C3AED; --chart-4:#B45309; --chart-5:#64748B; --chart-6:#0891B2;
+    --grid:#E8EDF3; --shadow-pop:0 20px 44px -24px rgba(15,23,42,.3);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; background: var(--app); color: var(--text-1);
+    font-family: var(--font-sans); font-size: 14px; line-height: 1.57;
+    -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 1;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .shell { display: grid; grid-template-columns: 248px minmax(0,1fr); min-height: 1080px; max-width: 1440px; margin: 0 auto; }
+
+  /* ---------------- sidebar ---------------- */
+  .sidebar {
+    background: var(--sidebar); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 18px 12px 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; }
+  .brand-name { font-size: 15px; font-weight: 600; letter-spacing: -.02em; }
+  .brand-name span { color: var(--text-3); font-weight: 500; }
+  .brand-ws { font-size: 11.5px; color: var(--text-3); margin-top: 1px; }
+
+  .nav { display: grid; gap: 1px; }
+  .nav-item {
+    position: relative; display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: var(--radius-input);
+    color: var(--text-2); text-decoration: none; font-size: 13.5px;
+    transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+  }
+  .nav-item svg { flex: none; opacity: .85; }
+  .nav-item:hover { background: var(--surface-1); color: var(--text-1); }
+  .nav-item[aria-current="page"] { background: var(--surface-2); color: var(--text-1); font-weight: 500; }
+  .nav-item[aria-current="page"]::before {
+    content: ""; position: absolute; left: -12px; top: 7px; bottom: 7px; width: 2px;
+    background: var(--accent); border-radius: 0 2px 2px 0;
+  }
+  .nav-item[aria-current="page"] svg { opacity: 1; color: var(--accent); }
+  .nav-sep { height: 1px; background: var(--border); margin: 12px 8px; }
+
+  .sidebar-foot { margin-top: auto; display: grid; gap: 2px; padding-top: 14px; }
+  .user {
+    display: flex; align-items: center; gap: 10px; padding: 8px 8px 4px; margin-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+  .avatar {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--surface-2);
+    border: 1px solid var(--border); display: grid; place-items: center;
+    font-size: 11px; font-weight: 600; color: var(--text-2); flex: none;
+  }
+  .user-name { font-size: 12.5px; line-height: 1.3; }
+  .user-sub { font-size: 11px; color: var(--text-3); }
+
+  /* ---------------- main ---------------- */
+  .main { display: flex; flex-direction: column; min-width: 0; }
+  .topbar {
+    height: 64px; flex: none; display: flex; align-items: center; gap: 16px;
+    padding: 0 28px; border-bottom: 1px solid var(--border); background: var(--app);
+  }
+  .page-title { font-size: 15px; font-weight: 600; letter-spacing: -.012em; }
+  .crumbs { font-size: 11.5px; color: var(--text-3); }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .icon-btn {
+    width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--radius-input);
+    background: transparent; border: 1px solid transparent; color: var(--text-2); cursor: pointer;
+    transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+  }
+  .icon-btn:hover { background: var(--surface-1); color: var(--text-1); }
+
+  .content { padding: 28px 28px 32px; display: flex; flex-direction: column; gap: 20px; }
+
+  /* ---------------- controls ---------------- */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
+    border-radius: var(--radius-input); font: inherit; font-size: 12.5px; font-weight: 500;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text-1); cursor: pointer;
+    transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+  }
+  .btn:hover { background: var(--surface-3); border-color: var(--border-strong); }
+  .btn:active { background: var(--surface-2); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-on); }
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn-primary:active { background: var(--accent-active); }
+  .btn-ghost { background: transparent; border-color: transparent; color: var(--text-2); }
+  .btn-ghost:hover { background: var(--surface-2); color: var(--text-1); border-color: var(--border); }
+  .btn-sm { height: 26px; padding: 0 9px; font-size: 11.5px; }
+
+  .field {
+    height: 32px; padding: 0 10px; border-radius: var(--radius-input);
+    border: 1px solid var(--border); background: var(--input-bg); color: var(--text-1);
+    font: inherit; font-size: 12.5px;
+    transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  }
+  .field:hover { border-color: var(--border-strong); }
+  .field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 20%, transparent); }
+  select.field {
+    appearance: none; padding-right: 26px; cursor: pointer;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none' stroke='%2364748B' stroke-width='1.6'><path d='M4 6.5 8 10.5 12 6.5'/></svg>");
+    background-repeat: no-repeat; background-position: right 8px center;
+  }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500;
+    padding: 2px 8px; border-radius: var(--radius-pill); border: 1px solid var(--border);
+    color: var(--text-2); background: var(--surface-2); white-space: nowrap;
+  }
+  .badge.warn { color: var(--warning); border-color: color-mix(in oklab, var(--warning) 32%, transparent); background: color-mix(in oklab, var(--warning) 10%, transparent); }
+  .badge.pending { color: var(--info); border-color: color-mix(in oklab, var(--info) 32%, transparent); background: color-mix(in oklab, var(--info) 10%, transparent); }
+  .badge.danger { color: var(--danger); border-color: color-mix(in oklab, var(--danger) 32%, transparent); background: color-mix(in oklab, var(--danger) 10%, transparent); }
+  .badge.accent { color: var(--accent); border-color: color-mix(in oklab, var(--accent) 32%, transparent); background: color-mix(in oklab, var(--accent) 10%, transparent); }
+
+  /* ---------------- layout ---------------- */
+  .layout { display: grid; grid-template-columns: 264px minmax(0,1fr); gap: 24px; align-items: start; }
+
+  .panel {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-card);
+    padding: 16px 18px; min-width: 0;
+  }
+  .panel-title { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+  .panel-sub { font-size: 11.5px; color: var(--text-3); }
+
+  /* ---------------- historial ---------------- */
+  .hist { padding: 16px 14px; display: flex; flex-direction: column; }
+  .hist-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 4px 10px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+  .hist-count { font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .hist-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .hist-item {
+    position: relative; width: 100%; text-align: left; display: grid; gap: 2px;
+    padding: 8px 10px; border-radius: var(--radius-input); border: 1px solid transparent;
+    background: transparent; color: var(--text-2); font: inherit; cursor: pointer;
+    transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+  }
+  .hist-item:hover { background: var(--surface-2); color: var(--text-1); }
+  .hist-item[aria-current="true"] { background: var(--surface-2); border-color: var(--border); color: var(--text-1); }
+  .hist-item[aria-current="true"]::before {
+    content: ""; position: absolute; left: -14px; top: 8px; bottom: 8px; width: 2px;
+    background: var(--accent); border-radius: 0 2px 2px 0;
+  }
+  .hist-name { font-size: 13px; }
+  .hist-meta { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .hist-foot { margin-top: auto; padding: 10px 4px 0; border-top: 1px solid var(--border); font-size: 11px; color: var(--text-3); }
+
+  /* ---------------- resumen del periodo ---------------- */
+  .chatcol { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .summary { display: grid; gap: 10px; }
+  .summary-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .summary-head .panel-title { font-size: 13px; }
+  .ctx-select { height: 28px; font-size: 12px; }
+  .cards { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
+  .metric { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 11px 14px; }
+  .metric-label { display: block; font-size: 11.5px; color: var(--text-3); margin-bottom: 4px; }
+  .metric-value { font-size: 18px; font-weight: 600; letter-spacing: -.016em; }
+  .metric-value.pos { color: var(--success); }
+  .metric-note { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+
+  /* ---------------- hilo ---------------- */
+  .thread-panel { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .thread-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .thread { display: flex; flex-direction: column; gap: 18px; overflow-y: auto; max-height: 668px; padding: 6px 2px 4px; }
+  .thread-item { display: flex; flex-direction: column; gap: 18px; }
+  .msg { display: flex; flex-direction: column; gap: 6px; }
+  .msg-user { align-items: flex-end; }
+  .msg-ai { align-items: flex-start; }
+  .bubble {
+    max-width: 72%; background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 12px 12px 4px 12px; padding: 9px 12px; font-size: 13.5px;
+  }
+  .bubble p { margin: 0; }
+  .answer { width: 100%; display: grid; gap: 12px; }
+  .msg-meta { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+  .calc { border: 1px solid var(--border); border-radius: var(--radius-input); background: var(--input-bg); overflow: hidden; }
+  .calc-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+  .calc-title { font-size: 11.5px; font-weight: 500; color: var(--text-2); }
+  .calc-body { padding: 12px; display: grid; gap: 8px; }
+  .calc-value { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 600; letter-spacing: -.022em; }
+  .calc-label { margin: -4px 0 0; font-size: 12px; color: var(--text-2); }
+  .calc-source { margin: 0; padding-top: 9px; border-top: 1px solid var(--border); display: grid; gap: 5px; }
+  .calc-source > div { display: flex; justify-content: space-between; gap: 16px; font-size: 11.5px; }
+  .calc-source dt { color: var(--text-3); }
+  .calc-source dd { margin: 0; color: var(--text-2); text-align: right; }
+
+  .interp { display: grid; gap: 6px; }
+  .interp-label {
+    justify-self: start; font-size: 11px; color: var(--text-2);
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-pill);
+    padding: 1px 8px;
+  }
+  .interp p { margin: 0; font-size: 13px; color: var(--text-1); }
+
+  .chart-inline { border: 1px solid var(--border); border-radius: var(--radius-input); padding: 12px; display: grid; gap: 8px; }
+  .chart-inline-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 11.5px; color: var(--text-3); }
+  .cbar { display: grid; grid-template-columns: 92px minmax(0,1fr) 88px; gap: 10px; align-items: center; font-size: 12px; color: var(--text-2); }
+  .cbar-track { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+  .cbar-track > i { display: block; height: 100%; border-radius: 999px; }
+  .cbar-amount { text-align: right; color: var(--text-1); font-variant-numeric: tabular-nums; }
+
+  .empty { border: 1px dashed var(--border-strong); border-radius: var(--radius-input); padding: 14px; display: grid; gap: 8px; justify-items: start; }
+  .empty-title { font-size: 13px; font-weight: 500; }
+  .empty-text { margin: 0; font-size: 12px; color: var(--text-2); }
+
+  .error {
+    border: 1px solid color-mix(in oklab, var(--danger) 40%, var(--border));
+    background: color-mix(in oklab, var(--danger) 8%, transparent);
+    border-radius: var(--radius-input); padding: 12px; display: grid; gap: 8px;
+  }
+  .error-title { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; }
+  .error-cause { margin: 0; font-size: 12px; color: var(--text-2); }
+  .error-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .skeleton { display: grid; gap: 8px; padding: 2px 0; }
+  .sk { height: 10px; border-radius: 4px; background: var(--surface-2); }
+  .sk.w70 { width: 70%; }
+  .sk.w50 { width: 50%; }
+  .sk.w34 { width: 34%; }
+  .loading-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .loading-text { font-size: 12.5px; color: var(--text-2); }
+
+  /* ---------------- compositor ---------------- */
+  .composer { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .chips-label { font-size: 11.5px; color: var(--text-3); margin-right: 2px; }
+  .chip {
+    height: 26px; padding: 0 10px; border-radius: var(--radius-pill);
+    border: 1px solid var(--border); background: var(--surface-1); color: var(--text-2);
+    font: inherit; font-size: 11.5px; cursor: pointer;
+    transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+  }
+  .chip:hover { background: var(--surface-2); color: var(--text-1); border-color: var(--border-strong); }
+  .composer-box {
+    border: 1px solid var(--border); border-radius: var(--radius-input); background: var(--input-bg);
+    padding: 10px 10px 8px; display: grid; gap: 6px;
+    transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  }
+  .composer-box:hover { border-color: var(--border-strong); }
+  .composer-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 20%, transparent); }
+  .composer textarea {
+    border: 0; background: transparent; color: var(--text-1); font: inherit; font-size: 13.5px;
+    resize: none; min-height: 40px; padding: 2px; line-height: 1.45;
+  }
+  .composer textarea:focus { outline: none; }
+  .composer textarea::placeholder { color: var(--text-3); }
+  .composer-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .hint { font-size: 11px; color: var(--text-3); }
+
+  .notice {
+    display: flex; align-items: flex-start; gap: 8px; margin: 0;
+    padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-input);
+    background: var(--surface-1); font-size: 11.5px; color: var(--text-2);
+  }
+  .notice svg { flex: none; margin-top: 1px; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition-duration: .001ms !important; animation-duration: .001ms !important; } }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <aside class="sidebar" aria-label="Navegación principal">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 32 32" role="img" aria-label="FinanceOS">
+        <rect width="32" height="32" rx="9" fill="#10B981"/>
+        <rect x="8.5" y="9" width="5" height="14" rx="1.6" fill="#04231B"/>
+        <rect x="18" y="9" width="5" height="8.5" rx="1.6" fill="#04231B" opacity=".55"/>
+      </svg>
+      <div>
+        <div class="brand-name">Finance<span>OS</span></div>
+        <div class="brand-ws">Finanzas personales</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <a class="nav-item" href="#panel">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.4"/><rect x="9" y="2" width="5" height="3.4" rx="1.4"/><rect x="2" y="9" width="5" height="5" rx="1.4"/><rect x="9" y="7.4" width="5" height="6.6" rx="1.4"/></svg>
+        Panel
+      </a>
+      <a class="nav-item" href="#cuentas">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="4" width="12" height="9" rx="2"/><path d="M2 7h12"/></svg>
+        Cuentas
+      </a>
+      <a class="nav-item" href="#movimientos">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 5h9M8 2l3 3-3 3"/><path d="M14 11H5M8 8l-3 3 3 3"/></svg>
+        Movimientos
+      </a>
+      <a class="nav-item" href="#presupuestos">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4v4l3 1.6"/></svg>
+        Presupuestos
+      </a>
+      <a class="nav-item" href="#deudas">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 3h6.5a3.5 3.5 0 0 1 0 7H3"/><path d="M3 3v10"/><path d="M5.5 6.5h5"/></svg>
+        Deudas y créditos
+      </a>
+      <a class="nav-item" href="#metas">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2.6"/></svg>
+        Metas de ahorro
+      </a>
+      <a class="nav-item" href="#analitica">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 13V8M6.5 13V4M11 13V6.5M14 13V2.5"/></svg>
+        Analítica
+      </a>
+      <a class="nav-item" href="#consultas" aria-current="page">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2.5 3.5h11v7h-5l-3 2.5v-2.5h-3z"/></svg>
+        Consultas
+      </a>
+      <a class="nav-item" href="#reportes">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 2h6l3 3v9H4z"/><path d="M10 2v3h3"/><path d="M6.5 9h4"/></svg>
+        Reportes
+      </a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="nav-sep" role="presentation"></div>
+      <a class="nav-item" href="#ajustes">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"/></svg>
+        Ajustes
+      </a>
+      <div class="user">
+        <span class="avatar" aria-hidden="true">AR</span>
+        <div>
+          <div class="user-name">Alejandra Ríos</div>
+          <div class="user-sub">Propietaria</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <div class="page-title">Consultas</div>
+        <div class="crumbs">Asistente del libro · solo lectura</div>
+      </div>
+      <div class="topbar-right">
+        <button class="icon-btn" type="button" id="themeBtn" aria-label="Cambiar a tema claro">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M13 9.4A5.6 5.6 0 0 1 6.6 3a5.6 5.6 0 1 0 6.4 6.4z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="layout">
+
+        <aside class="panel hist" aria-labelledby="histTitle">
+          <div class="hist-head">
+            <h2 class="panel-title" id="histTitle">Conversaciones</h2>
+            <span class="hist-count">4 guardadas</span>
+          </div>
+          <ul class="hist-list">
+            <li>
+              <button class="hist-item" type="button" data-thread="t1" aria-current="true"
+                      data-title="Categoría de mayor gasto" data-sub="28 de noviembre de 2026 · 4 mensajes">
+                <span class="hist-name">Categoría de mayor gasto</span>
+                <span class="hist-meta">28 nov 2026 · 4 mensajes</span>
+              </button>
+            </li>
+            <li>
+              <button class="hist-item" type="button" data-thread="t2"
+                      data-title="Gasto de octubre" data-sub="26 de noviembre de 2026 · 4 mensajes">
+                <span class="hist-name">Gasto de octubre</span>
+                <span class="hist-meta">26 nov 2026 · 4 mensajes</span>
+              </button>
+            </li>
+            <li>
+              <button class="hist-item" type="button" data-thread="t3"
+                      data-title="Deuda total" data-sub="21 de noviembre de 2026 · 4 mensajes">
+                <span class="hist-name">Deuda total</span>
+                <span class="hist-meta">21 nov 2026 · 4 mensajes</span>
+              </button>
+            </li>
+            <li>
+              <button class="hist-item" type="button" data-thread="t4"
+                      data-title="Capacidad de gasto" data-sub="14 de noviembre de 2026 · 2 mensajes">
+                <span class="hist-name">Capacidad de gasto</span>
+                <span class="hist-meta">14 nov 2026 · 2 mensajes</span>
+              </button>
+            </li>
+          </ul>
+          <p class="hist-foot">Los hilos se guardan 90 días. El asistente nunca escribe en el libro.</p>
+        </aside>
+
+        <section class="chatcol" aria-label="Conversación con el asistente">
+
+          <section class="summary" aria-labelledby="periodLabel">
+            <div class="summary-head">
+              <h2 class="panel-title" id="periodLabel">Periodo en contexto</h2>
+              <label class="sr-only" for="ctx">Periodo en contexto</label>
+              <select class="field ctx-select" id="ctx">
+                <option value="nov" selected>Noviembre 2026</option>
+                <option value="oct">Octubre 2026</option>
+                <option value="year">Enero – noviembre 2026</option>
+              </select>
+            </div>
+            <div class="cards">
+              <article class="metric">
+                <span class="metric-label">Gastos</span>
+                <div class="metric-value num" data-ctx="gastos">$6.870.000</div>
+                <div class="metric-note" data-ctx-note="gastos">74 % del ingreso</div>
+              </article>
+              <article class="metric">
+                <span class="metric-label">Ingresos</span>
+                <div class="metric-value num" data-ctx="ingresos">$9.310.000</div>
+                <div class="metric-note" data-ctx-note="ingresos">nómina + freelance</div>
+              </article>
+              <article class="metric">
+                <span class="metric-label">Flujo neto</span>
+                <div class="metric-value num pos" data-ctx="flujo">+$2.440.000</div>
+                <div class="metric-note" data-ctx-note="flujo">tasa de ahorro 26 %</div>
+              </article>
+              <article class="metric">
+                <span class="metric-label">Deuda pendiente</span>
+                <div class="metric-value num" data-ctx="deuda">$8.900.000</div>
+                <div class="metric-note" data-ctx-note="deuda">2 obligaciones</div>
+              </article>
+            </div>
+          </section>
+
+          <div class="panel thread-panel">
+            <div class="thread-head">
+              <div>
+                <h2 class="panel-title" id="threadTitle">Categoría de mayor gasto</h2>
+                <div class="panel-sub" id="threadSub">28 de noviembre de 2026 · 4 mensajes</div>
+              </div>
+              <span class="badge">Solo lectura</span>
+            </div>
+
+            <div class="thread" id="thread" aria-live="polite">
+
+              <article class="thread-item" data-thread="t1">
+                <div class="msg msg-user">
+                  <div class="bubble"><p>¿Cuál es mi categoría de mayor gasto?</p></div>
+                  <span class="msg-meta">08:12</span>
+                </div>
+
+                <div class="msg msg-ai">
+                  <div class="answer">
+                    <div class="calc">
+                      <div class="calc-head">
+                        <span class="calc-title">Datos del libro</span>
+                        <span class="badge accent">Calculado</span>
+                      </div>
+                      <div class="calc-body">
+                        <p class="calc-value num">$2.226.000</p>
+                        <p class="calc-label">en Vivienda · 32 % del gasto del periodo</p>
+                        <dl class="calc-source">
+                          <div><dt>Rango</dt><dd>01 – 28 nov 2026</dd></div>
+                          <div><dt>Categorías usadas</dt><dd>todas las de gasto (6)</dd></div>
+                          <div><dt>Movimientos</dt><dd class="num">84</dd></div>
+                          <div><dt>Moneda</dt><dd>COP · es-CO</dd></div>
+                        </dl>
+                      </div>
+                    </div>
+
+                    <div class="chart-inline" role="img" aria-label="Gasto de noviembre por categoría: Vivienda $2.226.000, Alimentación $1.518.000, Transporte $934.000, Obligaciones $886.000, Ocio $701.000, otros $605.000.">
+                      <div class="chart-inline-head"><span>Gasto de noviembre por categoría</span><span>COP</span></div>
+                      <div class="cbar"><span>Vivienda</span><span class="cbar-track"><i style="width:100%; background: var(--chart-1)"></i></span><span class="cbar-amount">$2.226.000</span></div>
+                      <div class="cbar"><span>Alimentación</span><span class="cbar-track"><i style="width:68%; background: var(--chart-2)"></i></span><span class="cbar-amount">$1.518.000</span></div>
+                      <div class="cbar"><span>Transporte</span><span class="cbar-track"><i style="width:42%; background: var(--chart-3)"></i></span><span class="cbar-amount">$934.000</span></div>
+                      <div class="cbar"><span>Obligaciones</span><span class="cbar-track"><i style="width:40%; background: var(--chart-4)"></i></span><span class="cbar-amount">$886.000</span></div>
+                      <div class="cbar"><span>Ocio</span><span class="cbar-track"><i style="width:31%; background: var(--chart-6)"></i></span><span class="cbar-amount">$701.000</span></div>
+                      <div class="cbar"><span>Otros</span><span class="cbar-track"><i style="width:27%; background: var(--chart-5)"></i></span><span class="cbar-amount">$605.000</span></div>
+                    </div>
+
+                    <div class="interp">
+                      <span class="interp-label">interpretación</span>
+                      <p>Vivienda se lleva casi un tercio del mes, y el arriendo de $1.850.000 es el movimiento que la explica. Alimentación queda segunda con $1.518.000: es la categoría con más margen si quieres bajar el gasto sin tocar el arriendo. El total de las seis categorías suma $6.870.000, igual que la cifra de gastos del periodo.</p>
+                    </div>
+                  </div>
+                  <span class="msg-meta">08:12 · calculado sobre 84 movimientos · no se modificó ningún registro</span>
+                </div>
+
+                <div class="msg msg-user">
+                  <div class="bubble"><p>¿Y cuánto gasté el mes pasado?</p></div>
+                  <span class="msg-meta">08:14</span>
+                </div>
+
+                <div class="msg msg-ai">
+                  <div class="answer">
+                    <div class="calc">
+                      <div class="calc-head">
+                        <span class="calc-title">Datos del libro</span>
+                        <span class="badge accent">Calculado</span>
+                      </div>
+                      <div class="calc-body">
+                        <p class="calc-value num">$6.410.000</p>
+                        <p class="calc-label">gasto total en octubre de 2026</p>
+                        <dl class="calc-source">
+                          <div><dt>Rango</dt><dd>01 – 31 oct 2026</dd></div>
+                          <div><dt>Categorías usadas</dt><dd>todas (11 registradas)</dd></div>
+                          <div><dt>Movimientos</dt><dd class="num">79</dd></div>
+                        </dl>
+                      </div>
+                    </div>
+                    <div class="interp">
+                      <span class="interp-label">interpretación</span>
+                      <p>Octubre cerró en $6.410.000 de gasto sobre $7.500.000 de ingreso, un 85 %. Noviembre lleva $6.870.000 sobre $9.310.000, un 74 %: gastaste $460.000 más en absoluto, pero el ingreso creció lo suficiente para que la proporción mejore.</p>
+                    </div>
+                  </div>
+                  <span class="msg-meta">08:14 · calculado sobre 79 movimientos</span>
+                </div>
+              </article>
+
+              <article class="thread-item" data-thread="t2" hidden>
+                <div class="msg msg-user">
+                  <div class="bubble"><p>¿Cuánto gasté el mes pasado?</p></div>
+                  <span class="msg-meta">26 nov · 19:40</span>
+                </div>
+                <div class="msg msg-ai">
+                  <div class="answer">
+                    <div class="calc">
+                      <div class="calc-head">
+                        <span class="calc-title">Datos del libro</span>
+                        <span class="badge accent">Calculado</span>
+                      </div>
+                      <div class="calc-body">
+                        <p class="calc-value num">$6.410.000</p>
+                        <p class="calc-label">gasto total en octubre de 2026</p>
+                        <dl class="calc-source">
+                          <div><dt>Rango</dt><dd>01 – 31 oct 2026</dd></div>
+                          <div><dt>Categorías usadas</dt><dd>todas (11 registradas)</dd></div>
+                          <div><dt>Movimientos</dt><dd class="num">79</dd></div>
+                        </dl>
+                      </div>
+                    </div>
+                    <div class="interp">
+                      <span class="interp-label">interpretación</span>
+                      <p>Es $460.000 menos que los $6.870.000 de noviembre. Vivienda y Alimentación ya eran las dos categorías más grandes del mes anterior, así que el patrón se mantiene.</p>
+                    </div>
+                  </div>
+                  <span class="msg-meta">26 nov · 19:40 · calculado sobre 79 movimientos</span>
+                </div>
+                <div class="msg msg-user">
+                  <div class="bubble"><p>Compárame los últimos 24 meses.</p></div>
+                  <span class="msg-meta">26 nov · 19:41</span>
+                </div>
+                <div class="msg msg-ai">
+                  <div class="answer">
+                    <div class="error" role="alert">
+                      <div class="error-title">
+                        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="var(--danger)" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5v3.6"/><path d="M8 11h.01"/></svg>
+                        No pude completar la consulta
+                      </div>
+                      <p class="error-cause">El rango pedido (dic 2024 – nov 2026) reúne 1.842 movimientos y el límite por consulta es 1.500. No se generó ninguna cifra parcial.</p>
+                      <div class="error-actions">
+                        <button class="btn btn-sm" type="button" data-fill="Compárame los últimos 12 meses.">Acotar a 12 meses</button>
+                        <button class="btn btn-sm btn-ghost" type="button" data-focus-composer>Editar la pregunta</button>
+                      </div>
+                    </div>
+                  </div>
+                  <span class="msg-meta">26 nov · 19:41 · consulta rechazada antes de calcular</span>
+                </div>
+              </article>
+
+              <article class="thread-item" data-thread="t3" hidden>
+                <div class="msg msg-user">
+                  <div class="bubble"><p>¿Cuánto debo en total?</p></div>
+                  <span class="msg-meta">21 nov · 09:05</span>
+                </div>
+                <div class="msg msg-ai">
+                  <div class="answer">
+                    <div class="calc">
+                      <div class="calc-head">
+                        <span class="calc-title">Datos del libro</span>
+                        <span class="badge accent">Calculado</span>
+                      </div>
+                      <div class="calc-body">
+                        <p class="calc-value num">$8.900.000</p>
+                        <p class="calc-label">deuda pendiente al 28 de noviembre de 2026</p>
+                        <dl class="calc-source">
+                          <div><dt>Rango</dt><dd>saldos al 28 nov 2026</dd></div>
+                          <div><dt>Cuentas usadas</dt><dd>2 obligaciones (crédito y tarjeta)</dd></div>
+                          <div><dt>Próximos pagos</dt><dd>5 dic y 10 dic 2026</dd></div>
+                        </dl>
+                      </div>
+                    </div>
+                    <div class="interp">
+                      <span class="interp-label">interpretación</span>
+                      <p>El crédito libre inversión pesa $6.490.000 y la Visa $2.410.000. Con las cuotas actuales de $684.000 y $412.900 el crédito termina en mayo de 2028 y la tarjeta en noviembre de 2027. La deuda baja $420.000 frente al 31 de octubre.</p>
+                    </div>
+                  </div>
+                  <span class="msg-meta">21 nov · 09:05 · lectura de saldos, sin cambios</span>
+                </div>
+                <div class="msg msg-user">
+                  <div class="bubble"><p>¿Cuánto gasté en Educación este mes?</p></div>
+                  <span class="msg-meta">21 nov · 09:07</span>
+                </div>
+                <div class="msg msg-ai">
+                  <div class="answer">
+                    <div class="empty">
+                      <span class="empty-title">Sin movimientos en Educación</span>
+                      <p class="empty-text">El rango 01 – 28 nov 2026 no tiene movimientos en Educación, así que no hay cifra que calcular. No mostramos $0 para no confundirlo con un gasto registrado.</p>
+                      <button class="btn btn-sm" type="button" data-fill="¿Cuánto gasté en Educación en lo que va del año?">Preguntar por el año</button>
+                    </div>
+                    <div class="interp">
+                      <span class="interp-label">interpretación</span>
+                      <p>Puede ser un mes sin pagos educativos o movimientos aún sin categorizar: hay 1 movimiento por confirmar (Uber · aeropuerto).</p>
+                    </div>
+                  </div>
+                  <span class="msg-meta">21 nov · 09:07 · 0 de 84 movimientos coinciden</span>
+                </div>
+              </article>
+
+              <article class="thread-item" data-thread="t4" hidden>
+                <div class="msg msg-user">
+                  <div class="bubble"><p>¿Puedo permitirme un gasto de $1.500.000?</p></div>
+                  <span class="msg-meta">14 nov · 20:18</span>
+                </div>
+                <div class="msg msg-ai">
+                  <div class="answer">
+                    <div class="calc">
+                      <div class="calc-head">
+                        <span class="calc-title">Datos del libro</span>
+                        <span class="badge accent">Calculado</span>
+                      </div>
+                      <div class="calc-body">
+                        <p class="calc-value num">$12.480.000</p>
+                        <p class="calc-label">disponible hoy en cuentas líquidas</p>
+                        <dl class="calc-source">
+                          <div><dt>Rango</dt><dd>saldos al 28 nov 2026</dd></div>
+                          <div><dt>Cuentas usadas</dt><dd>Bancolombia, Davivienda, Nequi, efectivo</dd></div>
+                          <div><dt>Compromisos de diciembre</dt><dd class="num">$1.096.900</dd></div>
+                        </dl>
+                      </div>
+                    </div>
+                    <div class="interp">
+                      <span class="interp-label">interpretación</span>
+                      <p>Sí: tras el gasto quedarían $10.980.000, por encima de los $1.096.900 de cuotas de diciembre. El flujo neto del mes es +$2.440.000, así que el gasto no obliga a tocar el fondo de viaje ni el de emergencia.</p>
+                    </div>
+                  </div>
+                  <span class="msg-meta">14 nov · 20:18 · cálculo sobre 4 cuentas</span>
+                </div>
+              </article>
+
+            </div>
+
+            <form class="composer" id="composer" novalidate>
+              <div class="chips" aria-label="Preguntas sugeridas">
+                <span class="chips-label">Preguntas sugeridas</span>
+                <button class="chip" type="button" data-q="¿Cuánto gasté el mes pasado?">¿Cuánto gasté el mes pasado?</button>
+                <button class="chip" type="button" data-q="¿Cuál es mi categoría de mayor gasto?">¿Cuál es mi categoría de mayor gasto?</button>
+                <button class="chip" type="button" data-q="¿Cuánto ahorré este año?">¿Cuánto ahorré este año?</button>
+                <button class="chip" type="button" data-q="¿Puedo permitirme un gasto de $1.500.000?">¿Puedo permitirme un gasto de $1.500.000?</button>
+                <button class="chip" type="button" data-q="¿Cuánto debo en total?">¿Cuánto debo en total?</button>
+              </div>
+
+              <div class="composer-box">
+                <label class="sr-only" for="msg">Escribe tu consulta sobre el libro</label>
+                <textarea id="msg" rows="2" placeholder="Pregúntale al libro: gastos, deudas, metas o capacidad de gasto" autocomplete="off"></textarea>
+                <div class="composer-foot">
+                  <span class="hint">Enter envía · Shift + Enter salta de línea</span>
+                  <button class="btn btn-primary" type="submit" id="send">Enviar</button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <p class="notice">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 7.2v4"/><path d="M8 4.8h.01"/></svg>
+            <span>El asistente solo lee el libro. No modifica registros ni ejecuta pagos: para pagar o editar un movimiento ve a Movimientos o Deudas.</span>
+          </p>
+
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var THEME_KEY = "financeos-theme";
+
+    function paintThemeButton() {
+      var btn = document.getElementById("themeBtn");
+      if (!btn) return;
+      btn.setAttribute("aria-label", root.getAttribute("data-theme") === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
+    }
+    try {
+      var stored = localStorage.getItem(THEME_KEY);
+      if (stored === "light" || stored === "dark") root.setAttribute("data-theme", stored);
+    } catch (e) {}
+    paintThemeButton();
+    var themeBtn = document.getElementById("themeBtn");
+    if (themeBtn) themeBtn.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+      paintThemeButton();
+    });
+
+    /* ---------- periodo en contexto ---------- */
+    var CTX = {
+      nov: { gastos: ["$6.870.000", "74 % del ingreso"], ingresos: ["$9.310.000", "nómina + freelance"], flujo: ["+$2.440.000", "tasa de ahorro 26 %"], deuda: ["$8.900.000", "2 obligaciones"] },
+      oct: { gastos: ["$6.410.000", "85 % del ingreso"], ingresos: ["$7.500.000", "nómina"], flujo: ["+$1.090.000", "tasa de ahorro 15 %"], deuda: ["$9.310.000", "2 obligaciones"] },
+      year: { gastos: ["$73.610.000", "78 % del ingreso"], ingresos: ["$94.700.000", "incluye primas"], flujo: ["+$21.090.000", "tasa de ahorro 22 %"], deuda: ["$8.900.000", "2 obligaciones"] }
+    };
+    function applyCtx(key) {
+      var set = CTX[key] || CTX.nov;
+      Object.keys(set).forEach(function (k) {
+        var value = document.querySelector('[data-ctx="' + k + '"]');
+        var note = document.querySelector('[data-ctx-note="' + k + '"]');
+        if (value) value.textContent = set[k][0];
+        if (note) note.textContent = set[k][1];
+        if (value) value.classList.toggle("pos", k === "flujo");
+      });
+    }
+    var ctx = document.getElementById("ctx");
+    if (ctx) ctx.addEventListener("change", function () { applyCtx(ctx.value); });
+
+    /* ---------- historial de conversaciones ---------- */
+    var threadTitle = document.getElementById("threadTitle");
+    var threadSub = document.getElementById("threadSub");
+    var thread = document.getElementById("thread");
+    var histItems = Array.prototype.slice.call(document.querySelectorAll(".hist-item"));
+
+    function showThread(id, item) {
+      Array.prototype.forEach.call(thread.querySelectorAll(".thread-item"), function (el) {
+        el.hidden = el.getAttribute("data-thread") !== id;
+      });
+      histItems.forEach(function (el) {
+        if (el === item) el.setAttribute("aria-current", "true");
+        else el.removeAttribute("aria-current");
+      });
+      if (item) {
+        if (threadTitle) threadTitle.textContent = item.getAttribute("data-title");
+        if (threadSub) threadSub.textContent = item.getAttribute("data-sub");
+      }
+      thread.scrollTop = thread.scrollHeight;
+    }
+    histItems.forEach(function (item) {
+      item.addEventListener("click", function () { showThread(item.getAttribute("data-thread"), item); });
+    });
+
+    /* ---------- compositor ---------- */
+    var form = document.getElementById("composer");
+    var msg = document.getElementById("msg");
+
+    function currentThread() {
+      var visible = thread.querySelector(".thread-item:not([hidden])");
+      return visible || thread.querySelector(".thread-item");
+    }
+    function scrollThread() { thread.scrollTop = thread.scrollHeight; }
+
+    function esc(text) {
+      return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    var ANSWERS = [
+      { keys: ["mes pasado", "octubre"], value: "$6.410.000", label: "gasto total en octubre de 2026",
+        source: [["Rango", "01 – 31 oct 2026"], ["Categorías usadas", "todas (11 registradas)"], ["Movimientos", "79"]],
+        interp: "Octubre cerró en $6.410.000 sobre $7.500.000 de ingreso, un 85 %. Noviembre va por $6.870.000 sobre $9.310.000, un 74 %." },
+      { keys: ["mayor gasto", "categoría", "categoria"], value: "$2.226.000", label: "en Vivienda · 32 % del gasto del periodo",
+        source: [["Rango", "01 – 28 nov 2026"], ["Categorías usadas", "todas las de gasto (6)"], ["Movimientos", "84"]],
+        interp: "Vivienda se lleva casi un tercio del mes y el arriendo de $1.850.000 la explica. Alimentación queda segunda con $1.518.000." },
+      { keys: ["ahorr"], value: "$14.600.000", label: "ahorro acumulado en metas al 28 nov 2026",
+        source: [["Rango", "ene – nov 2026"], ["Metas usadas", "Viaje a Japón y Fondo de emergencia"], ["Aportes registrados", "23"]],
+        interp: "El 60 % está en Viaje a Japón ($8.400.000) y el 34 % en el Fondo de emergencia ($6.200.000). Con los aportes sugeridos llegarías a la meta de Japón en julio de 2027." },
+      { keys: ["permitir", "1.500.000", "1500000", "capacidad"], value: "$12.480.000", label: "disponible hoy en cuentas líquidas",
+        source: [["Rango", "saldos al 28 nov 2026"], ["Cuentas usadas", "Bancolombia, Davivienda, Nequi, efectivo"], ["Compromisos de diciembre", "$1.096.900"]],
+        interp: "Tras el gasto de $1.500.000 quedarían $10.980.000, por encima de las cuotas de diciembre. No hace falta tocar ninguna meta." },
+      { keys: ["debo", "deuda", "deber"], value: "$8.900.000", label: "deuda pendiente al 28 de noviembre de 2026",
+        source: [["Rango", "saldos al 28 nov 2026"], ["Cuentas usadas", "2 obligaciones"], ["Próximos pagos", "5 dic y 10 dic 2026"]],
+        interp: "El crédito libre inversión pesa $6.490.000 y la Visa $2.410.000. Las dos cuotas suman $1.096.900 al mes." }
+    ];
+
+    function answerFor(text) {
+      var q = text.toLowerCase();
+      for (var i = 0; i < ANSWERS.length; i++) {
+        for (var j = 0; j < ANSWERS[i].keys.length; j++) {
+          if (q.indexOf(ANSWERS[i].keys[j]) !== -1) return ANSWERS[i];
+        }
+      }
+      return null;
+    }
+
+    function calcHtml(a) {
+      var rows = a.source.map(function (row) {
+        return '<div><dt>' + esc(row[0]) + "</dt><dd>" + esc(row[1]) + "</dd></div>";
+      }).join("");
+      return '<div class="calc">' +
+        '<div class="calc-head"><span class="calc-title">Datos del libro</span><span class="badge accent">Calculado</span></div>' +
+        '<div class="calc-body">' +
+          '<p class="calc-value num">' + esc(a.value) + "</p>" +
+          '<p class="calc-label">' + esc(a.label) + "</p>" +
+          '<dl class="calc-source">' + rows + "</dl>" +
+        "</div></div>";
+    }
+
+    function buildAnswer(text) {
+      var a = answerFor(text);
+      var wrap = document.createElement("div");
+      wrap.className = "msg msg-ai";
+      var body;
+      if (a) {
+        body = calcHtml(a) +
+          '<div class="interp"><span class="interp-label">interpretación</span><p>' + esc(a.interp) + "</p></div>";
+      } else {
+        body = '<div class="interp"><span class="interp-label">interpretación</span><p>Para calcularlo necesito un rango de fechas y, si aplica, una categoría. Usa el periodo en contexto (01 – 28 nov 2026) o prueba con una de las preguntas sugeridas y lo resuelvo sobre el libro.</p></div>';
+      }
+      wrap.innerHTML = '<div class="answer">' + body + '</div><span class="msg-meta">ahora · solo lectura, no se modificó ningún registro</span>';
+      return wrap;
+    }
+
+    function buildLoading() {
+      var wrap = document.createElement("div");
+      wrap.className = "msg msg-ai";
+      wrap.innerHTML =
+        '<div class="answer">' +
+          '<div class="loading-row"><span class="loading-text">Consultando el libro…</span><span class="badge pending">En curso</span></div>' +
+          '<div class="skeleton" aria-hidden="true"><div class="sk w34"></div><div class="sk w70"></div><div class="sk w50"></div></div>' +
+        "</div>" +
+        '<span class="msg-meta">consulta en curso · 01 – 28 nov 2026</span>';
+      return wrap;
+    }
+
+    function send() {
+      var text = (msg.value || "").trim();
+      if (!text) { msg.focus(); return; }
+      var target = currentThread();
+
+      var user = document.createElement("div");
+      user.className = "msg msg-user";
+      user.innerHTML = '<div class="bubble"><p>' + esc(text) + "</p></div><span class=\"msg-meta\">ahora</span>";
+      target.appendChild(user);
+
+      var pending = buildLoading();
+      target.appendChild(pending);
+      msg.value = "";
+      scrollThread();
+
+      window.setTimeout(function () {
+        var answer = buildAnswer(text);
+        if (pending.parentNode) pending.parentNode.replaceChild(answer, pending);
+        else target.appendChild(answer);
+        scrollThread();
+      }, 1100);
+    }
+
+    if (form) form.addEventListener("submit", function (e) { e.preventDefault(); send(); });
+    if (msg) msg.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+    });
+
+    /* ---------- chips y acciones de estado ---------- */
+    Array.prototype.forEach.call(document.querySelectorAll("[data-q]"), function (chip) {
+      chip.addEventListener("click", function () {
+        if (!msg) return;
+        msg.value = chip.getAttribute("data-q");
+        msg.focus();
+        msg.setSelectionRange(msg.value.length, msg.value.length);
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-fill]"), function (btn) {
+      btn.addEventListener("click", function () {
+        if (!msg) return;
+        msg.value = btn.getAttribute("data-fill");
+        msg.focus();
+        msg.setSelectionRange(msg.value.length, msg.value.length);
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-focus-composer]"), function (btn) {
+      btn.addEventListener("click", function () { if (msg) msg.focus(); });
+    });
+
+    applyCtx("nov");
+  })();
+</script>
+</body>
+</html>

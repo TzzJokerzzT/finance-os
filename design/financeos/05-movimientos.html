@@ -1,0 +1,1435 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FinanceOS · Movimientos</title>
+<style>
+  :root {
+    --font-sans: ui-sans-serif, -apple-system, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --radius-card: 12px;
+    --radius-input: 8px;
+    --radius-pill: 999px;
+    --dur: 180ms;
+    --ease: cubic-bezier(.2,.6,.2,1);
+  }
+  html[data-theme="dark"] {
+    --app:#0B0F14; --sidebar:#101720; --surface-1:#151D27; --surface-2:#1B2633; --surface-3:#202C39;
+    --input-bg:#111A24; --text-1:#F1F5F9; --text-2:#94A3B8; --text-3:#64748B; --border:#293646; --border-strong:#3A4A5E;
+    --accent:#10B981; --accent-hover:#059669; --accent-active:#047857; --accent-subtle:#0E3A2E; --accent-on:#04231B;
+    --success:#10B981; --warning:#F59E0B; --danger:#EF4444; --info:#3B82F6;
+    --chart-1:#10B981; --chart-2:#3B82F6; --chart-3:#A78BFA; --chart-4:#F59E0B; --chart-5:#64748B; --chart-6:#22D3EE;
+    --grid:#1E2937; --shadow-pop:0 20px 44px -20px rgba(0,0,0,.75);
+  }
+  html[data-theme="light"] {
+    --app:#F5F7FA; --sidebar:#FFFFFF; --surface-1:#FFFFFF; --surface-2:#F1F5F9; --surface-3:#FFFFFF;
+    --input-bg:#F8FAFC; --text-1:#0F172A; --text-2:#475569; --text-3:#94A3B8; --border:#E2E8F0; --border-strong:#CBD5E1;
+    --accent:#10B981; --accent-hover:#059669; --accent-active:#047857; --accent-subtle:#D1FAE5; --accent-on:#FFFFFF;
+    --success:#10B981; --warning:#F59E0B; --danger:#EF4444; --info:#3B82F6;
+    --chart-1:#059669; --chart-2:#2563EB; --chart-3:#7C3AED; --chart-4:#B45309; --chart-5:#64748B; --chart-6:#0891B2;
+    --grid:#E8EDF3; --shadow-pop:0 20px 44px -24px rgba(15,23,42,.3);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--app); color: var(--text-1);
+    font-family: var(--font-sans); font-size: 14px; line-height: 1.57;
+    -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 1;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+  .shell { display: grid; grid-template-columns: 248px minmax(0,1fr); min-height: 900px; }
+
+  /* ---------------- sidebar ---------------- */
+  .sidebar {
+    background: var(--sidebar); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 18px 12px 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; }
+  .brand-name { font-size: 15px; font-weight: 600; letter-spacing: -.02em; }
+  .brand-name span { color: var(--text-3); font-weight: 500; }
+  .brand-ws { font-size: 11.5px; color: var(--text-3); margin-top: 1px; }
+
+  .nav { display: grid; gap: 1px; }
+  .nav-item {
+    position: relative; display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: var(--radius-input);
+    color: var(--text-2); text-decoration: none; font-size: 13.5px;
+    transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+  }
+  .nav-item svg { flex: none; opacity: .85; }
+  .nav-item:hover { background: var(--surface-1); color: var(--text-1); }
+  .nav-item[aria-current="page"] { background: var(--surface-2); color: var(--text-1); font-weight: 500; }
+  .nav-item[aria-current="page"]::before {
+    content: ""; position: absolute; left: -12px; top: 7px; bottom: 7px; width: 2px;
+    background: var(--accent); border-radius: 0 2px 2px 0;
+  }
+  .nav-item[aria-current="page"] svg { opacity: 1; color: var(--accent); }
+  .nav-sep { height: 1px; background: var(--border); margin: 12px 8px; }
+
+  .sidebar-foot { margin-top: auto; display: grid; gap: 2px; padding-top: 14px; }
+  .user {
+    display: flex; align-items: center; gap: 10px; padding: 8px 8px 4px; margin-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+  .avatar {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--surface-2);
+    border: 1px solid var(--border); display: grid; place-items: center;
+    font-size: 11px; font-weight: 600; color: var(--text-2); flex: none;
+  }
+  .user-name { font-size: 12.5px; line-height: 1.3; }
+  .user-sub { font-size: 11px; color: var(--text-3); }
+
+  /* ---------------- main ---------------- */
+  .main { display: flex; flex-direction: column; min-width: 0; }
+
+  .topbar {
+    height: 64px; flex: none; display: flex; align-items: center; gap: 16px;
+    padding: 0 28px; border-bottom: 1px solid var(--border); background: var(--app);
+  }
+  .page-title { font-size: 15px; font-weight: 600; letter-spacing: -.012em; }
+  .crumbs { font-size: 11.5px; color: var(--text-3); }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+  .icon-btn {
+    position: relative; width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--radius-input);
+    background: transparent; border: 1px solid transparent; color: var(--text-2); cursor: pointer;
+    transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+  }
+  .icon-btn:hover { background: var(--surface-1); color: var(--text-1); }
+  .unread { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--warning); border: 1.5px solid var(--app); }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .content { padding: 28px 28px 32px; display: flex; flex-direction: column; gap: 24px; }
+
+  /* ---------------- buttons ---------------- */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 13px;
+    border-radius: var(--radius-input); border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text-1); font: inherit; font-size: 13px; font-weight: 500;
+    cursor: pointer; white-space: nowrap;
+    transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+  }
+  .btn:hover { border-color: var(--border-strong); background: var(--surface-3); }
+  .btn:active { background: var(--surface-1); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-on); }
+  .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn.primary:active { background: var(--accent-active); border-color: var(--accent-active); }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--text-2); }
+  .btn.ghost:hover { background: var(--surface-2); color: var(--text-1); }
+  .btn.danger { background: transparent; border-color: color-mix(in oklab, var(--danger) 45%, transparent); color: var(--danger); }
+  .btn.danger:hover { background: color-mix(in oklab, var(--danger) 12%, transparent); border-color: var(--danger); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.sm { height: 30px; font-size: 12.5px; padding: 0 10px; }
+
+  /* ---------------- page head ---------------- */
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+  .page-label { margin: 0 0 6px; font-size: 12.5px; color: var(--text-2); }
+  .page-value { margin: 0; font-size: 40px; line-height: 1.05; letter-spacing: -.034em; font-weight: 600; }
+  .page-sub { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 12.5px; color: var(--text-2); }
+  .page-meta { text-align: right; font-size: 11.5px; color: var(--text-3); line-height: 1.7; }
+  .page-meta strong { display: block; font-size: 12.5px; color: var(--text-2); font-weight: 500; }
+  .delta {
+    display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500;
+    padding: 2px 8px; border-radius: var(--radius-pill); color: var(--success);
+    background: color-mix(in oklab, var(--success) 12%, transparent);
+    border: 1px solid color-mix(in oklab, var(--success) 30%, transparent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------------- strip ---------------- */
+  .strip {
+    display: grid; grid-template-columns: repeat(4, minmax(0,1fr));
+    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    padding: 16px 0;
+  }
+  .strip-cell { padding: 0 18px; border-left: 1px solid var(--border); }
+  .strip-cell:first-child { padding-left: 0; border-left: 0; }
+  .strip-label { font-size: 11.5px; color: var(--text-3); display: block; margin-bottom: 5px; }
+  .strip-value { font-size: 17px; letter-spacing: -.014em; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .strip-value.pos { color: var(--success); }
+  .strip-note { font-size: 11px; color: var(--text-3); margin-top: 3px; }
+
+  /* ---------------- panels ---------------- */
+  .panel {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-card);
+    padding: 18px 20px; min-width: 0;
+  }
+  .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .panel-title { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+  .panel-sub { font-size: 11.5px; color: var(--text-3); }
+
+  /* ---------------- filters ---------------- */
+  .filters-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .filter-count { margin: 0; font-size: 11.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .filter-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .fs { display: grid; gap: 5px; min-width: 0; flex: 1 1 148px; }
+  .fs.search { flex: 2 1 260px; }
+  .fs.date { flex: 0 1 132px; }
+  .filters .btn { flex: 0 0 auto; }
+  .fs > span { font-size: 11px; color: var(--text-3); }
+  .fs input, .fs select {
+    height: 34px; width: 100%; padding: 0 10px; font: inherit; font-size: 12.5px; color: var(--text-1);
+    background: var(--input-bg); border: 1px solid var(--border); border-radius: var(--radius-input);
+    transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  }
+  .fs select { appearance: none; padding-right: 24px; cursor: pointer;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none' stroke='%2364748B' stroke-width='1.6'><path d='M4 6.5 8 10.5 12 6.5'/></svg>");
+    background-repeat: no-repeat; background-position: right 8px center;
+  }
+  .fs input:hover, .fs select:hover { border-color: var(--border-strong); }
+  .fs input:focus, .fs select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent); }
+  .fs input::placeholder { color: var(--text-3); }
+  .filters .btn { height: 34px; }
+
+  /* ---------------- table ---------------- */
+  .layout { display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: 24px; align-items: start; }
+  .rail-col { display: grid; gap: 24px; }
+  table.tx { width: 100%; border-collapse: collapse; }
+  table.tx th {
+    text-align: left; font-size: 11.5px; font-weight: 500; color: var(--text-3);
+    padding: 0 0 9px; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  table.tx td { padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+  table.tx tbody tr:last-child td { border-bottom: 0; }
+  .tx-row { cursor: pointer; transition: background var(--dur) var(--ease); }
+  .tx-row:hover td { background: var(--surface-2); }
+  .tx-row.is-selected td { background: var(--surface-2); }
+  .tx-row.is-selected td:first-child { border-left: 2px solid var(--accent); padding-left: 8px; }
+  .right { text-align: right; }
+  .amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .amount.neg { color: var(--text-1); }
+  .amount.pos { color: var(--success); }
+  .tx-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .tx-icon {
+    width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; flex: none;
+    background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border);
+  }
+  .tx-icon.in { color: var(--success); border-color: color-mix(in oklab, var(--success) 28%, transparent); background: color-mix(in oklab, var(--success) 10%, transparent); }
+  .tx-icon.tr { color: var(--info); border-color: color-mix(in oklab, var(--info) 28%, transparent); background: color-mix(in oklab, var(--info) 10%, transparent); }
+  .tx-icon.aj { color: var(--warning); border-color: color-mix(in oklab, var(--warning) 28%, transparent); background: color-mix(in oklab, var(--warning) 10%, transparent); }
+  .tx-btn {
+    display: block; text-align: left; padding: 0; margin: 0; border: 0; background: transparent;
+    font: inherit; font-size: 13px; color: var(--text-1); cursor: pointer; max-width: 30ch;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .tx-btn:hover { text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 2px; }
+  .tx-sub { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-3); margin-top: 1px; }
+  .tx-acct { font-size: 12px; color: var(--text-2); max-width: 22ch; }
+  .tx-date { font-size: 12.5px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .type-chip {
+    display: inline-flex; align-items: center; font-size: 10.5px; padding: 0 5px; border-radius: 4px;
+    border: 1px solid var(--border); color: var(--text-3); background: var(--surface-2);
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500;
+    padding: 2px 8px; border-radius: var(--radius-pill); border: 1px solid var(--border);
+    color: var(--text-2); background: var(--surface-2); white-space: nowrap;
+  }
+  .badge.ok { color: var(--success); border-color: color-mix(in oklab, var(--success) 32%, transparent); background: color-mix(in oklab, var(--success) 10%, transparent); }
+  .badge.pending { color: var(--info); border-color: color-mix(in oklab, var(--info) 32%, transparent); background: color-mix(in oklab, var(--info) 10%, transparent); }
+  .badge.warn { color: var(--warning); border-color: color-mix(in oklab, var(--warning) 32%, transparent); background: color-mix(in oklab, var(--warning) 10%, transparent); }
+  .badge.danger { color: var(--danger); border-color: color-mix(in oklab, var(--danger) 32%, transparent); background: color-mix(in oklab, var(--danger) 10%, transparent); }
+
+  .pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .pager-info { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .pager-info span { color: var(--text-3); }
+  .pager-btns { display: flex; align-items: center; gap: 8px; }
+
+  /* ---------------- detail ---------------- */
+  .detail-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .detail-amount { font-size: 24px; line-height: 1.2; letter-spacing: -.022em; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .detail-amount.pos { color: var(--success); }
+  .detail-amount.negative { color: var(--text-1); }
+  .detail-desc { font-size: 13.5px; margin-top: 4px; }
+  .detail-sub { font-size: 11.5px; color: var(--text-3); }
+  dl.detail { margin: 14px 0 0; }
+  dl.detail > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--border); }
+  dl.detail dt { font-size: 12px; color: var(--text-3); margin: 0; }
+  dl.detail dd { margin: 0; font-size: 12.5px; text-align: right; max-width: 62%; }
+  .sub-title { font-size: 11.5px; color: var(--text-3); margin: 16px 0 8px; }
+  table.post { width: 100%; border-collapse: collapse; }
+  table.post th { text-align: left; font-size: 10.5px; font-weight: 500; color: var(--text-3); padding: 0 0 6px; border-bottom: 1px solid var(--border); }
+  table.post td { font-size: 11.5px; padding: 6px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+  table.post tr:last-child td { border-bottom: 0; }
+  table.post td.debe, table.post td.haber { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .idem { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .idem code {
+    flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+    color: var(--text-2); background: var(--input-bg); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .detail-actions { display: flex; gap: 8px; margin-top: 16px; }
+  .detail-actions .btn { flex: 1; justify-content: center; }
+
+  /* ---------------- states ---------------- */
+  .empty { display: grid; justify-items: center; text-align: center; gap: 6px; padding: 34px 12px 26px; }
+  .empty-icon {
+    width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text-3); margin-bottom: 4px;
+  }
+  .empty h3 { margin: 0; font-size: 13.5px; font-weight: 600; }
+  .empty p { margin: 0; font-size: 12.5px; color: var(--text-2); max-width: 36ch; }
+  .empty .btn { margin-top: 10px; }
+  .sync-block + .sync-block { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .sync-head { display: flex; align-items: center; gap: 8px; }
+  .sync-title { font-size: 12.5px; }
+  .sync-note { font-size: 11.5px; color: var(--text-2); margin: 8px 0 0; }
+  .sync-note.strong { color: var(--text-1); }
+  .skel-rows { display: grid; gap: 9px; margin-top: 12px; }
+  .skel-row { display: grid; grid-template-columns: 54px minmax(0,1fr) 74px; gap: 10px; align-items: center; }
+  .skel { display: block; height: 9px; border-radius: 5px; background: var(--surface-2); }
+  .skel.w70 { width: 70%; } .skel.w45 { width: 45%; } .skel.w60 { width: 60%; } .skel.w90 { width: 90%; }
+  .state-error { border: 1px solid color-mix(in oklab, var(--danger) 34%, transparent); background: color-mix(in oklab, var(--danger) 7%, transparent); border-radius: var(--radius-input); padding: 12px; }
+  .state-error .btn { margin-top: 10px; }
+
+  /* ---------------- dialog ---------------- */
+  dialog {
+    width: 620px; max-width: calc(100vw - 48px); padding: 0; border: 1px solid var(--border-strong);
+    border-radius: var(--radius-card); background: var(--surface-3); color: var(--text-1);
+    box-shadow: var(--shadow-pop);
+  }
+  dialog::backdrop { background: rgba(3,7,12,.62); }
+  .dlg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 0; }
+  .dlg-head h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.014em; }
+  .dlg-sub { margin: 4px 20px 0; font-size: 12px; color: var(--text-3); }
+  .dlg-body { padding: 14px 20px 0; display: grid; gap: 12px; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 2px; }
+  .tab {
+    appearance: none; border: 0; background: transparent; font: inherit; font-size: 12.5px; color: var(--text-2);
+    padding: 7px 10px 8px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px;
+    transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+  }
+  .tab:hover { color: var(--text-1); }
+  .tab[aria-selected="true"] { color: var(--text-1); border-bottom-color: var(--accent); font-weight: 500; }
+  .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+  .field { display: grid; gap: 5px; }
+  .field.wide { grid-column: 1 / -1; }
+  .field > span { font-size: 11.5px; color: var(--text-2); }
+  .field input, .field select {
+    height: 34px; padding: 0 10px; font: inherit; font-size: 13px; color: var(--text-1);
+    background: var(--input-bg); border: 1px solid var(--border); border-radius: var(--radius-input);
+    transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  }
+  .field select { appearance: none; padding-right: 26px; cursor: pointer;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none' stroke='%2364748B' stroke-width='1.6'><path d='M4 6.5 8 10.5 12 6.5'/></svg>");
+    background-repeat: no-repeat; background-position: right 8px center;
+  }
+  .field input:hover, .field select:hover { border-color: var(--border-strong); }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent); }
+  .field input[aria-invalid="true"], .field select[aria-invalid="true"] { border-color: var(--danger); }
+  .hint { margin: 0; font-size: 11.5px; color: var(--text-3); line-height: 1.65; }
+  .error-text { margin: 0; font-size: 12px; color: var(--danger); }
+  .dlg-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 20px 18px; border-top: 1px solid var(--border); margin-top: 16px; }
+  .confirm-list { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .confirm-list li { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; padding: 6px 0; border-top: 1px solid var(--border); }
+  .confirm-list li span:first-child { color: var(--text-3); }
+  .confirm-list li span:last-child { font-variant-numeric: tabular-nums; }
+
+  /* ---------------- toast ---------------- */
+  .toast {
+    position: fixed; right: 28px; bottom: 24px; z-index: 40;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 14px; font-size: 12.5px;
+    background: var(--surface-3); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-input); box-shadow: var(--shadow-pop);
+  }
+  .toast[hidden] { display: none; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition-duration: .001ms !important; animation-duration: .001ms !important; } }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <aside class="sidebar" aria-label="Navegación principal">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 32 32" role="img" aria-label="FinanceOS">
+        <rect width="32" height="32" rx="9" fill="#10B981"/>
+        <rect x="8.5" y="9" width="5" height="14" rx="1.6" fill="#04231B"/>
+        <rect x="18" y="9" width="5" height="8.5" rx="1.6" fill="#04231B" opacity=".55"/>
+      </svg>
+      <div>
+        <div class="brand-name">Finance<span>OS</span></div>
+        <div class="brand-ws">Finanzas personales</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <a class="nav-item" href="#panel">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1.4"/><rect x="9" y="2" width="5" height="3.4" rx="1.4"/><rect x="2" y="9" width="5" height="5" rx="1.4"/><rect x="9" y="7.4" width="5" height="6.6" rx="1.4"/></svg>
+        Panel
+      </a>
+      <a class="nav-item" href="#cuentas">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="12" height="9" rx="2"/><path d="M2 7h12"/></svg>
+        Cuentas
+      </a>
+      <a class="nav-item" href="#movimientos" aria-current="page">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5h9M8 2l3 3-3 3"/><path d="M14 11H5M8 8l-3 3 3 3"/></svg>
+        Movimientos
+      </a>
+      <a class="nav-item" href="#presupuestos">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 4v4l3 1.6"/></svg>
+        Presupuestos
+      </a>
+      <a class="nav-item" href="#deudas">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3h6.5a3.5 3.5 0 0 1 0 7H3"/><path d="M3 3v10"/><path d="M5.5 6.5h5"/></svg>
+        Deudas y créditos
+      </a>
+      <a class="nav-item" href="#metas">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2.6"/></svg>
+        Metas de ahorro
+      </a>
+      <a class="nav-item" href="#analitica">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13V8M6.5 13V4M11 13V6.5M14 13V2.5"/></svg>
+        Analítica
+      </a>
+      <a class="nav-item" href="#consultas">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 3.5h11v7h-5l-3 2.5v-2.5h-3z"/></svg>
+        Consultas
+      </a>
+      <a class="nav-item" href="#reportes">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h6l3 3v9H4z"/><path d="M10 2v3h3"/><path d="M6.5 9h4"/></svg>
+        Reportes
+      </a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="nav-sep" role="presentation"></div>
+      <a class="nav-item" href="#ajustes">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"/></svg>
+        Ajustes
+      </a>
+      <div class="user">
+        <span class="avatar" aria-hidden="true">AR</span>
+        <div>
+          <div class="user-name">Alejandra Ríos</div>
+          <div class="user-sub">Propietaria</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <div class="page-title">Movimientos</div>
+        <div class="crumbs">84 movimientos · noviembre 2026</div>
+      </div>
+
+      <div class="topbar-right">
+        <button class="icon-btn" type="button" aria-label="Notificaciones">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 6.8a4 4 0 0 1 8 0v3l1.2 2H2.8L4 9.8z"/><path d="M6.4 12.4a1.7 1.7 0 0 0 3.2 0"/></svg>
+          <span class="unread" aria-hidden="true"></span>
+        </button>
+
+        <button class="icon-btn" type="button" id="themeBtn" aria-label="Cambiar tema">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M13 9.4A5.6 5.6 0 0 1 6.6 3a5.6 5.6 0 1 0 6.4 6.4z"/></svg>
+        </button>
+
+        <button class="btn primary" type="button" id="newMovementBtn">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 3.4v9.2M3.4 8h9.2"/></svg>
+          Nuevo movimiento
+        </button>
+
+        <button class="icon-btn" type="button" aria-label="Cuenta de Alejandra Ríos">
+          <span class="avatar" aria-hidden="true">AR</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <section class="page-head" aria-labelledby="pageLabel">
+        <div>
+          <p class="page-label" id="pageLabel">Cifras de noviembre</p>
+          <p class="page-value num" id="flowTotal">+$2.440.000</p>
+          <p class="page-sub">
+            <span class="delta">
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M5 1.4 8.2 6H1.8z"/></svg>
+              <span id="flowDelta">26 % de ahorro</span>
+            </span>
+            <span id="flowCompare">84 movimientos registrados</span>
+          </p>
+        </div>
+        <p class="page-meta"><strong>Actualizado hoy 08:14</strong>Libro completo · 6 cuentas<br />Moneda base · COP</p>
+      </section>
+
+      <section class="strip" aria-label="Totales del periodo filtrado">
+        <div class="strip-cell">
+          <span class="strip-label">Ingresos</span>
+          <div class="strip-value pos" id="stripIncome">+$9.310.000</div>
+          <div class="strip-note" id="stripIncomeNote">2 movimientos</div>
+        </div>
+        <div class="strip-cell">
+          <span class="strip-label">Gastos</span>
+          <div class="strip-value" id="stripExpense">−$6.870.000</div>
+          <div class="strip-note" id="stripExpenseNote">41 movimientos</div>
+        </div>
+        <div class="strip-cell">
+          <span class="strip-label">Flujo neto</span>
+          <div class="strip-value pos" id="stripFlow">+$2.440.000</div>
+          <div class="strip-note" id="stripFlowNote">Ingresos menos gastos</div>
+        </div>
+        <div class="strip-cell">
+          <span class="strip-label">Por confirmar</span>
+          <div class="strip-value" id="stripPending">1</div>
+          <div class="strip-note" id="stripPendingNote">Requieren revisión</div>
+        </div>
+      </section>
+
+      <section class="panel filters" aria-labelledby="filtersTitle">
+        <div class="filters-head">
+          <h2 class="panel-title" id="filtersTitle">Filtros</h2>
+          <p class="filter-count" id="filterCount" role="status" aria-live="polite">Mostrando 1–14 de 84 movimientos</p>
+        </div>
+        <div class="filter-row">
+          <label class="fs search">
+            <span>Buscar</span>
+            <input id="fSearch" type="search" placeholder="Descripción, cuenta o categoría" autocomplete="off" />
+          </label>
+          <label class="fs">
+            <span>Tipo</span>
+            <select id="fType">
+              <option value="">Todos los tipos</option>
+              <option value="ingreso">Ingreso</option>
+              <option value="gasto">Gasto</option>
+              <option value="transferencia">Transferencia</option>
+              <option value="ajuste">Ajuste</option>
+            </select>
+          </label>
+          <label class="fs">
+            <span>Cuenta</span>
+            <select id="fAccount">
+              <option value="">Todas las cuentas</option>
+              <option value="Bancolombia">Bancolombia · Ahorros 4821</option>
+              <option value="Davivienda">Davivienda · Ahorros</option>
+              <option value="Nequi">Nequi · Billetera</option>
+              <option value="Efectivo">Efectivo</option>
+              <option value="Visa Bogotá">Visa Bogotá · 7712</option>
+              <option value="Fondo viaje">Fondo viaje</option>
+            </select>
+          </label>
+          <label class="fs">
+            <span>Categoría</span>
+            <select id="fCategory">
+              <option value="">Todas las categorías</option>
+              <option>Salario</option>
+              <option>Freelance</option>
+              <option>Vivienda</option>
+              <option>Alimentación</option>
+              <option>Transporte</option>
+              <option>Servicios</option>
+              <option>Salud</option>
+              <option>Ocio</option>
+              <option>Obligaciones financieras</option>
+              <option>Educación</option>
+              <option>Compras</option>
+              <option>Transferencia</option>
+              <option>Ajuste</option>
+            </select>
+          </label>
+          <label class="fs date">
+            <span>Desde</span>
+            <input id="fFrom" type="date" min="2026-11-01" max="2026-11-30" value="" />
+          </label>
+          <label class="fs date">
+            <span>Hasta</span>
+            <input id="fTo" type="date" min="2026-11-01" max="2026-11-30" value="" />
+          </label>
+          <button class="btn" type="button" id="clearFilters">Limpiar filtros</button>
+        </div>
+      </section>
+
+      <section class="layout" aria-label="Tabla y detalle del movimiento">
+
+        <article class="panel" aria-labelledby="tableTitle">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title" id="tableTitle">Movimientos de noviembre</h2>
+              <span class="panel-sub" id="tableSub">Todos los tipos · 84 registros</span>
+            </div>
+            <a class="link" href="#reportes" style="color:var(--text-2);font-size:12.5px;text-decoration:none;border-bottom:1px solid var(--border-strong);padding-bottom:1px">Exportar</a>
+          </div>
+
+          <table class="tx" id="txTable">
+            <caption class="sr-only">Movimientos de noviembre de 2026 con fecha, descripción, categoría, cuenta, estado y monto</caption>
+            <thead>
+              <tr>
+                <th scope="col">Fecha</th>
+                <th scope="col">Descripción</th>
+                <th scope="col">Categoría</th>
+                <th scope="col">Cuenta</th>
+                <th scope="col">Estado</th>
+                <th scope="col" class="right">Monto</th>
+              </tr>
+            </thead>
+            <tbody id="txBody"></tbody>
+          </table>
+
+          <div id="tableEmpty" hidden>
+            <div class="empty">
+              <span class="empty-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="7" cy="7" r="4.4"/><path d="M10.3 10.3 14 14"/></svg>
+              </span>
+              <h3>Ningún movimiento coincide</h3>
+              <p>Los filtros activos no devuelven resultados en noviembre. Ajusta el rango de fechas o empieza de nuevo.</p>
+              <button class="btn" type="button" id="emptyClearBtn">Limpiar filtros</button>
+            </div>
+          </div>
+
+          <div class="pager">
+            <p class="pager-info"><span id="pageRange">1–14 de 84</span> · <span id="pageOf">página 1 de 6</span></p>
+            <div class="pager-btns">
+              <button class="btn sm" type="button" id="prevPage" aria-label="Página anterior">
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>
+                Anterior
+              </button>
+              <button class="btn sm" type="button" id="nextPage" aria-label="Página siguiente">
+                Siguiente
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <div class="rail-col">
+          <article class="panel" aria-labelledby="detailTitle">
+            <div class="detail-head">
+              <h2 class="panel-title" id="detailTitle">Detalle del movimiento</h2>
+              <span class="badge ok" id="detailState">Conciliado</span>
+            </div>
+            <div id="detailBody"></div>
+          </article>
+
+          <article class="panel" aria-labelledby="syncTitle">
+            <div class="panel-head">
+              <h2 class="panel-title" id="syncTitle">Carga y errores</h2>
+              <span class="panel-sub">Último intento 21:40</span>
+            </div>
+
+            <div class="sync-block">
+              <div class="sync-head">
+                <span class="badge pending">Cargando</span>
+                <span class="sync-title">Fondo viaje · 12 movimientos</span>
+              </div>
+              <div class="skel-rows" aria-hidden="true">
+                <div class="skel-row"><span class="skel w60"></span><span class="skel w90"></span><span class="skel"></span></div>
+                <div class="skel-row"><span class="skel w60"></span><span class="skel w70"></span><span class="skel"></span></div>
+                <div class="skel-row"><span class="skel w60"></span><span class="skel w45"></span><span class="skel"></span></div>
+                <div class="skel-row"><span class="skel w60"></span><span class="skel w90"></span><span class="skel"></span></div>
+              </div>
+              <p class="sync-note">La tabla muestra lo ya confirmado mientras llega el resto. Nada se bloquea durante la carga.</p>
+            </div>
+
+            <div class="sync-block">
+              <div id="syncErrorBlock">
+                <div class="sync-head">
+                  <span class="badge danger">Error</span>
+                  <span class="sync-title">Nequi · Billetera</span>
+                </div>
+                <div class="state-error" style="margin-top:10px">
+                  <p class="sync-note strong" style="margin:0">No pudimos leer 6 movimientos de Nequi: el banco respondió 503 a las 21:40 del 27 de noviembre.</p>
+                  <p class="sync-note" style="margin-top:6px">Los 78 movimientos restantes están completos y conciliados. Reintentar reutiliza la clave de idempotencia, así que no se duplica nada.</p>
+                  <button class="btn" type="button" id="syncRetry">Reintentar</button>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<dialog id="movementDialog" aria-labelledby="movTitle">
+  <form id="movementForm" novalidate>
+    <div class="dlg-head">
+      <div>
+        <h2 id="movTitle">Nuevo movimiento</h2>
+        <p class="dlg-sub" id="movSub">Se guarda en el libro de noviembre de 2026 con doble asiento.</p>
+      </div>
+      <button class="icon-btn" type="button" id="movClose" aria-label="Cerrar el diálogo">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+      </button>
+    </div>
+
+    <div class="dlg-body">
+      <div class="tabs" role="tablist" aria-label="Tipo de movimiento">
+        <button class="tab" type="button" role="tab" id="tab-ingreso" aria-controls="panel-ingreso" aria-selected="true" data-tab="ingreso">Ingreso</button>
+        <button class="tab" type="button" role="tab" id="tab-gasto" aria-controls="panel-gasto" aria-selected="false" tabindex="-1" data-tab="gasto">Gasto</button>
+        <button class="tab" type="button" role="tab" id="tab-transferencia" aria-controls="panel-transferencia" aria-selected="false" tabindex="-1" data-tab="transferencia">Transferencia</button>
+        <button class="tab" type="button" role="tab" id="tab-ajuste" aria-controls="panel-ajuste" aria-selected="false" tabindex="-1" data-tab="ajuste">Ajuste</button>
+      </div>
+
+      <div role="tabpanel" id="panel-ingreso" aria-labelledby="tab-ingreso">
+        <div class="field-grid">
+          <label class="field">
+            <span>Cuenta destino</span>
+            <select id="inAccount">
+              <option value="Bancolombia · Ahorros 4821">Bancolombia · Ahorros 4821</option>
+              <option value="Davivienda · Ahorros">Davivienda · Ahorros</option>
+              <option value="Nequi · Billetera">Nequi · Billetera</option>
+              <option value="Efectivo">Efectivo</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Categoría</span>
+            <select id="inCategory">
+              <option>Salario</option>
+              <option>Freelance</option>
+            </select>
+          </label>
+        </div>
+        <p class="hint">Un ingreso suma al saldo de la cuenta elegida y se registra en Salario o Freelance.</p>
+      </div>
+
+      <div role="tabpanel" id="panel-gasto" aria-labelledby="tab-gasto" hidden>
+        <div class="field-grid">
+          <label class="field">
+            <span>Cuenta de origen</span>
+            <select id="outAccount">
+              <option value="Bancolombia · Ahorros 4821">Bancolombia · Ahorros 4821</option>
+              <option value="Davivienda · Ahorros">Davivienda · Ahorros</option>
+              <option value="Nequi · Billetera">Nequi · Billetera</option>
+              <option value="Efectivo">Efectivo</option>
+              <option value="Visa Bogotá · 7712">Visa Bogotá · 7712</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Categoría</span>
+            <select id="outCategory">
+              <option>Vivienda</option>
+              <option>Alimentación</option>
+              <option>Transporte</option>
+              <option>Servicios</option>
+              <option>Salud</option>
+              <option>Ocio</option>
+              <option>Obligaciones financieras</option>
+              <option>Educación</option>
+              <option>Compras</option>
+            </select>
+          </label>
+        </div>
+        <p class="hint">Un gasto resta del saldo de la cuenta de origen y consume el presupuesto de la categoría elegida.</p>
+      </div>
+
+      <div role="tabpanel" id="panel-transferencia" aria-labelledby="tab-transferencia" hidden>
+        <div class="field-grid">
+          <label class="field">
+            <span>Cuenta de origen</span>
+            <select id="tFrom">
+              <option value="Bancolombia · Ahorros 4821">Bancolombia · Ahorros 4821</option>
+              <option value="Davivienda · Ahorros">Davivienda · Ahorros</option>
+              <option value="Nequi · Billetera">Nequi · Billetera</option>
+              <option value="Efectivo">Efectivo</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Cuenta destino</span>
+            <select id="tTo">
+              <option value="Davivienda · Ahorros">Davivienda · Ahorros</option>
+              <option value="Bancolombia · Ahorros 4821">Bancolombia · Ahorros 4821</option>
+              <option value="Visa Bogotá · 7712">Visa Bogotá · 7712</option>
+              <option value="Efectivo">Efectivo</option>
+              <option value="Fondo viaje">Fondo viaje</option>
+            </select>
+          </label>
+        </div>
+        <p class="hint">Una transferencia genera un asiento débito en el destino y un crédito en el origen: no cambia los totales de ingreso ni de gasto.</p>
+      </div>
+
+      <div role="tabpanel" id="panel-ajuste" aria-labelledby="tab-ajuste" hidden>
+        <div class="field-grid">
+          <label class="field">
+            <span>Cuenta</span>
+            <select id="aAccount">
+              <option value="Bancolombia · Ahorros 4821">Bancolombia · Ahorros 4821</option>
+              <option value="Davivienda · Ahorros">Davivienda · Ahorros</option>
+              <option value="Nequi · Billetera">Nequi · Billetera</option>
+              <option value="Efectivo">Efectivo</option>
+              <option value="Visa Bogotá · 7712">Visa Bogotá · 7712</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Motivo</span>
+            <input id="aReason" type="text" placeholder="Conciliación de efectivo" autocomplete="off" />
+          </label>
+        </div>
+        <p class="hint">Un ajuste corrige un descuadre sin tocar ingresos ni gastos. Acepta signo menos (−) para reducciones.</p>
+      </div>
+
+      <div class="field-grid">
+        <label class="field">
+          <span>Monto</span>
+          <input id="mvAmount" type="text" inputmode="decimal" placeholder="0" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>Fecha</span>
+          <input id="mvDate" type="date" min="2026-11-01" max="2026-11-30" value="2026-11-28" />
+        </label>
+        <label class="field wide">
+          <span>Nota</span>
+          <input id="mvNote" type="text" placeholder="Opcional" autocomplete="off" />
+        </label>
+      </div>
+
+      <p class="hint" id="movHelp">
+        El monto debe ser distinto de cero y admite separadores de miles; en gasto e ingreso se escribe en positivo. En una transferencia, origen y destino no pueden coincidir. La fecha no puede ser posterior al 30 de noviembre de 2026.
+      </p>
+      <p class="error-text" id="movError" role="alert" hidden></p>
+    </div>
+
+    <div class="dlg-foot">
+      <button class="btn ghost" type="button" id="movCancel">Cancelar</button>
+      <button class="btn primary" type="submit">Guardar movimiento</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="revertDialog" aria-labelledby="revertTitle" aria-describedby="revertDesc">
+  <div class="dlg-head">
+    <div>
+      <h2 id="revertTitle">Revertir movimiento</h2>
+      <p class="dlg-sub" id="revertDesc">Se crea el asiento inverso y el original queda marcado como revertido. No se borra nada del libro.</p>
+    </div>
+    <button class="icon-btn" type="button" id="revertClose" aria-label="Cerrar el diálogo">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+    </button>
+  </div>
+  <div class="dlg-body">
+    <ul class="confirm-list" id="revertList"></ul>
+    <p class="hint">La clave de idempotencia del movimiento original se conserva, así que reintentar la reversión no duplica asientos.</p>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn ghost" type="button" id="revertCancel">Cancelar</button>
+    <button class="btn danger" type="button" id="revertConfirm">Revertir movimiento</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script id="movementData" type="application/json">
+[
+  {"d":"2026-11-30","desc":"Aporte programado · Viaje a Japón","cat":"Transferencia","acct":"Bancolombia → Fondo viaje","type":"transferencia","status":"programado","amt":-300000},
+  {"d":"2026-11-28","desc":"Nómina noviembre","cat":"Salario","acct":"Bancolombia · Ahorros 4821","type":"ingreso","status":"conciliado","amt":7450000},
+  {"d":"2026-11-28","desc":"Traslado a ahorro programado","cat":"Transferencia","acct":"Bancolombia → Davivienda","type":"transferencia","status":"conciliado","amt":-400000},
+  {"d":"2026-11-28","desc":"Ajuste · conciliación de efectivo","cat":"Ajuste","acct":"Efectivo","type":"ajuste","status":"conciliado","amt":12000},
+  {"d":"2026-11-27","desc":"Arriendo apartamento","cat":"Vivienda","acct":"Bancolombia · Ahorros 4821","type":"gasto","status":"conciliado","amt":-1850000},
+  {"d":"2026-11-27","desc":"Recarga Nequi","cat":"Transferencia","acct":"Bancolombia → Nequi","type":"transferencia","status":"conciliado","amt":-200000},
+  {"d":"2026-11-26","desc":"Aporte meta · Viaje a Japón","cat":"Transferencia","acct":"Davivienda → Fondo viaje","type":"transferencia","status":"conciliado","amt":-1200000},
+  {"d":"2026-11-26","desc":"Retiro Nequi · cajero","cat":"Transferencia","acct":"Nequi → Efectivo","type":"transferencia","status":"conciliado","amt":-100000},
+  {"d":"2026-11-25","desc":"Uber · aeropuerto","cat":"Transporte","acct":"Nequi · Billetera","type":"gasto","status":"por confirmar","amt":-18900},
+  {"d":"2026-11-25","desc":"Retiro cajero · Avenida Chile","cat":"Transferencia","acct":"Bancolombia → Efectivo","type":"transferencia","status":"conciliado","amt":-300000},
+  {"d":"2026-11-24","desc":"Enel energía","cat":"Servicios","acct":"Davivienda · Ahorros","type":"gasto","status":"conciliado","amt":-186300},
+  {"d":"2026-11-24","desc":"Recarga Nequi","cat":"Transferencia","acct":"Bancolombia → Nequi","type":"transferencia","status":"conciliado","amt":-180000},
+  {"d":"2026-11-24","desc":"Aporte extra · Viaje a Japón","cat":"Transferencia","acct":"Bancolombia → Fondo viaje","type":"transferencia","status":"conciliado","amt":-300000},
+  {"d":"2026-11-24","desc":"Uber · Chapinero","cat":"Transporte","acct":"Visa Bogotá · 7712","type":"gasto","status":"conciliado","amt":-45600},
+  {"d":"2026-11-23","desc":"Rappi","cat":"Alimentación","acct":"Visa Bogotá · 7712","type":"gasto","status":"conciliado","amt":-64700},
+  {"d":"2026-11-23","desc":"Pago tarjeta Visa","cat":"Transferencia","acct":"Bancolombia → Visa Bogotá","type":"transferencia","status":"conciliado","amt":-300000},
+  {"d":"2026-11-23","desc":"Depósito en efectivo","cat":"Transferencia","acct":"Efectivo → Bancolombia","type":"transferencia","status":"conciliado","amt":-120000},
+  {"d":"2026-11-22","desc":"Gimnasio Bodytech","cat":"Ocio","acct":"Visa Bogotá · 7712","type":"gasto","status":"conciliado","amt":-149000},
+  {"d":"2026-11-22","desc":"Retiro cajero · Calle 63","cat":"Transferencia","acct":"Bancolombia → Efectivo","type":"transferencia","status":"conciliado","amt":-200000},
+  {"d":"2026-11-21","desc":"Éxito Chapinero","cat":"Alimentación","acct":"Visa Bogotá · 7712","type":"gasto","status":"conciliado","amt":-213400},
+  {"d":"2026-11-21","desc":"Pago a Visa desde Nequi","cat":"Transferencia","acct":"Nequi → Visa Bogotá","type":"transferencia","status":"conciliado","amt":-100000},
+  {"d":"2026-11-21","desc":"Traslado a ahorro programado","cat":"Transferencia","acct":"Bancolombia → Davivienda","type":"transferencia","status":"conciliado","amt":-400000},
+  {"d":"2026-11-20","desc":"Cuota crédito libre inversión","cat":"Obligaciones financieras","acct":"Bancolombia · Ahorros 4821","type":"gasto","status":"conciliado","amt":-684000},
+  {"d":"2026-11-20","desc":"Recarga Nequi","cat":"Transferencia","acct":"Bancolombia → Nequi","type":"transferencia","status":"conciliado","amt":-120000},
+  {"d":"2026-11-20","desc":"Didi · oficina","cat":"Transporte","acct":"Nequi · Billetera","type":"gasto","status":"conciliado","amt":-38400},
+  {"d":"2026-11-19","desc":"Cine Colombia","cat":"Ocio","acct":"Visa Bogotá · 7712","type":"gasto","status":"conciliado","amt":-89000},
+  {"d":"2026-11-19","desc":"Zapatos running","cat":"Compras","acct":"Visa Bogotá · 7712","type":"gasto","status":"conciliado","amt":-189900},
+  {"d":"2026-11-19","desc":"Traslado a cuenta de gastos","cat":"Transferencia","acct":"Davivienda → Bancolombia","type":"transferencia","status":"conciliado","amt":-250000},
+  {"d":"2026-11-18","desc":"Freelance · diseño de marca","cat":"Freelance","acct":"Bancolombia · Ahorros 4821","type":"ingreso","status":"conciliado","amt":1860000},
+  {"d":"2026-11-17","desc":"Carulla · Calle 140","cat":"Alimentación","acct":"Visa Bogotá · 7712","type":"gasto","status":"conciliado","amt":-214500},
+  {"d":"2026-11-17","desc":"Retiro cajero · Centro","cat":"Transferencia","acct":"Bancolombia → Efectivo","type":"transferencia","status":"conciliado","amt":-150000},
+  {"d":"2026-11-17","desc":"Ajuste · redondeo de intereses","cat":"Ajuste","acct":"Davivienda · Ahorros","type":"ajuste","status":"conciliado","amt":1400},
+  {"d":"2026-11-16","desc":"Uber · Unicentro","cat":"Transporte","acct":"Visa Bogotá · 7712","type":"gasto","status":"conciliado","amt":-32900},
+  {"d":"2026-11-16","desc":"Recarga Nequi","cat":"Transferencia","acct":"Bancolombia → Nequi","type":"transferencia","status":"conciliado","amt":-160000},
+  {"d":"2026-11-16","desc":"Recarga desde Nequi","cat":"Transferencia","acct":"Nequi → Davivienda","type":"transferencia","status":"conciliado","amt":-150000},
+  {"d":"2026-11-16","desc":"Cita odontología","cat":"Salud","acct":"Bancolombia · Ahorros 4821","type":"gasto","status":"conciliado","amt":-96000},
+  {"d":"2026-11-15","desc":"Bar El Búho","cat":"Ocio","acct":"Bancolombia · Ahorros 4821","type":"gasto","status":"conciliado","amt":-74500},
+  {"d":"2026-11-15","desc":"Seguro de vida · anual","cat":"Obligaciones financieras","acct":"Davivienda · Ahorros","type":"gasto","status":"conciliado","amt":-186500},
+  {"d":"2026-11-14","desc":"Café Quindío","cat":"Alimentación","acct":"Nequi · Billetera","type":"gasto","status":"conciliado","amt":-96800},
+  {"d":"2026-11-14","desc":"Textiles hogar","cat":"Compras","acct":"Bancolombia · Ahorros 4821","type":"gasto","status":"conciliado","amt":-58000},
+  {"d":"2026-11-14","desc":"Traslado a ahorro programado","cat":"Transferencia","acct":"Bancolombia → Davivienda","type":"transferencia","status":"conciliado","amt":-400000},
+  {"d":"2026-11-13","desc":"EAAB acueducto","cat":"Servicios","acct":"Davivienda · Ahorros","type":"gasto","status":"conciliado","amt":-142800},
+  {"d":"2026-11-13","desc":"Claro internet hogar","cat":"Servicios","acct":"Davivienda · Ahorros","type":"gasto","status":"conciliado","amt":-129900},
+  {"d":"2026-11-13","desc":"Abono a Davivienda","cat":"Transferencia","acct":"Nequi → Davivienda","type":"transferencia","status":"conciliado","amt":-50000},
+  {"d":"2026-11-12","desc":"Farmacia Pasteur","cat":"Salud","acct":"Nequi · Billetera","type":"gasto","status":"conciliado","amt":-58400},
+  {"d":"2026-11-12","desc":"Panadería La Puerta","cat":"Alimentación","acct":"Efectivo","type":"gasto","status":"conciliado","amt":-89200},
+  {"d":"2026-11-12","desc":"Aporte mensual programado","cat":"Transferencia","acct":"Davivienda → Fondo viaje","type":"transferencia","status":"conciliado","amt":-1100000},
+  {"d":"2026-11-12","desc":"Depósito en efectivo","cat":"Transferencia","acct":"Efectivo → Bancolombia","type":"transferencia","status":"conciliado","amt":-90000},
+  {"d":"2026-11-11","desc":"Camisa","cat":"Compras","acct":"Visa Bogotá · 7712","type":"gasto","status":"conciliado","amt":-149000},
+  {"d":"2026-11-11","desc":"Recarga Nequi","cat":"Transferencia","acct":"Bancolombia → Nequi","type":"transferencia","status":"conciliado","amt":-250000},
+  {"d":"2026-11-11","desc":"Ajuste · reverso de comisión","cat":"Ajuste","acct":"Visa Bogotá · 7712","type":"ajuste","status":"conciliado","amt":15500},
+  {"d":"2026-11-10","desc":"Éxito Country","cat":"Alimentación","acct":"Bancolombia · Ahorros 4821","type":"gasto","status":"conciliado","amt":-186700},
+  {"d":"2026-11-10","desc":"Recarga TransMilenio","cat":"Transporte","acct":"Nequi · Billetera","type":"gasto","status":"conciliado","amt":-28700},
+  {"d":"2026-11-10","desc":"Retiro cajero · Unicentro","cat":"Transferencia","acct":"Bancolombia → Efectivo","type":"transferencia","status":"conciliado","amt":-250000},
+  {"d":"2026-11-10","desc":"Pago a Visa desde Nequi","cat":"Transferencia","acct":"Nequi → Visa Bogotá","type":"transferencia","status":"conciliado","amt":-80000},
+  {"d":"2026-11-09","desc":"Curso de inglés","cat":"Educación","acct":"Visa Bogotá · 7712","type":"gasto","status":"conciliado","amt":-420000},
+  {"d":"2026-11-09","desc":"Vanti gas natural","cat":"Servicios","acct":"Davivienda · Ahorros","type":"gasto","status":"conciliado","amt":-89900},
+  {"d":"2026-11-09","desc":"Pago tarjeta Visa","cat":"Transferencia","acct":"Bancolombia → Visa Bogotá","type":"transferencia","status":"conciliado","amt":-500000},
+  {"d":"2026-11-08","desc":"Spotify y Netflix","cat":"Ocio","acct":"Visa Bogotá · 7712","type":"gasto","status":"conciliado","amt":-45500},
+  {"d":"2026-11-08","desc":"Laboratorio clínico","cat":"Salud","acct":"Bancolombia · Ahorros 4821","type":"gasto","status":"conciliado","amt":-47300},
+  {"d":"2026-11-08","desc":"Traslado desde Davivienda","cat":"Transferencia","acct":"Davivienda → Bancolombia","type":"transferencia","status":"conciliado","amt":-200000},
+  {"d":"2026-11-07","desc":"Rappi","cat":"Alimentación","acct":"Visa Bogotá · 7712","type":"gasto","status":"conciliado","amt":-158900},
+  {"d":"2026-11-07","desc":"Abono a Davivienda","cat":"Transferencia","acct":"Nequi → Davivienda","type":"transferencia","status":"conciliado","amt":-50000},
+  {"d":"2026-11-06","desc":"Taxi · Aeropuerto El Dorado","cat":"Transporte","acct":"Efectivo","type":"gasto","status":"conciliado","amt":-22600},
+  {"d":"2026-11-06","desc":"Libro · diseño de producto","cat":"Educación","acct":"Visa Bogotá · 7712","type":"gasto","status":"conciliado","amt":-89000},
+  {"d":"2026-11-06","desc":"Recarga Nequi","cat":"Transferencia","acct":"Bancolombia → Nequi","type":"transferencia","status":"conciliado","amt":-160000},
+  {"d":"2026-11-05","desc":"Olímpica","cat":"Alimentación","acct":"Nequi · Billetera","type":"gasto","status":"conciliado","amt":-121300},
+  {"d":"2026-11-05","desc":"Retiro cajero · Calle 140","cat":"Transferencia","acct":"Bancolombia → Efectivo","type":"transferencia","status":"conciliado","amt":-180000},
+  {"d":"2026-11-05","desc":"Ajuste · descuadre de caja","cat":"Ajuste","acct":"Efectivo","type":"ajuste","status":"conciliado","amt":-8200},
+  {"d":"2026-11-04","desc":"Movistar celular","cat":"Servicios","acct":"Bancolombia · Ahorros 4821","type":"gasto","status":"conciliado","amt":-187600},
+  {"d":"2026-11-04","desc":"Farmacia Cruz Verde","cat":"Salud","acct":"Visa Bogotá · 7712","type":"gasto","status":"conciliado","amt":-38900},
+  {"d":"2026-11-03","desc":"Entrada concierto","cat":"Ocio","acct":"Visa Bogotá · 7712","type":"gasto","status":"conciliado","amt":-52000},
+  {"d":"2026-11-03","desc":"Audífonos","cat":"Compras","acct":"Visa Bogotá · 7712","type":"gasto","status":"conciliado","amt":-96500},
+  {"d":"2026-11-03","desc":"Recarga Nequi","cat":"Transferencia","acct":"Bancolombia → Nequi","type":"transferencia","status":"conciliado","amt":-140000},
+  {"d":"2026-11-03","desc":"Depósito en efectivo","cat":"Transferencia","acct":"Efectivo → Bancolombia","type":"transferencia","status":"conciliado","amt":-60000},
+  {"d":"2026-11-02","desc":"Optometría","cat":"Salud","acct":"Visa Bogotá · 7712","type":"gasto","status":"conciliado","amt":-124500},
+  {"d":"2026-11-02","desc":"Mercado · plaza de mercado","cat":"Alimentación","acct":"Efectivo","type":"gasto","status":"conciliado","amt":-94500},
+  {"d":"2026-11-02","desc":"Retiro cajero · Avenida 19","cat":"Transferencia","acct":"Bancolombia → Efectivo","type":"transferencia","status":"conciliado","amt":-120000},
+  {"d":"2026-11-02","desc":"Abono a Davivienda","cat":"Transferencia","acct":"Nequi → Davivienda","type":"transferencia","status":"conciliado","amt":-50000},
+  {"d":"2026-11-01","desc":"Cuota de manejo tarjeta","cat":"Obligaciones financieras","acct":"Visa Bogotá · 7712","type":"gasto","status":"conciliado","amt":-15500},
+  {"d":"2026-11-01","desc":"Tanqueo Terpel","cat":"Transporte","acct":"Bancolombia · Ahorros 4821","type":"gasto","status":"conciliado","amt":-192900},
+  {"d":"2026-11-01","desc":"Recarga Nequi","cat":"Transferencia","acct":"Bancolombia → Nequi","type":"transferencia","status":"conciliado","amt":-300000},
+  {"d":"2026-11-01","desc":"Aporte de nómina","cat":"Transferencia","acct":"Bancolombia → Davivienda","type":"transferencia","status":"conciliado","amt":-1000000},
+  {"d":"2026-11-01","desc":"Ajuste · saldo de apertura","cat":"Ajuste","acct":"Efectivo","type":"ajuste","status":"conciliado","amt":50000}
+]
+</script>
+
+<script>
+  (function () {
+    "use strict";
+
+    var root = document.documentElement;
+    var MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+    var PAGE_SIZE = 14;
+    var TODAY = "2026-11-28";
+    var LAST_DAY = "2026-11-30";
+
+    var TYPE_LABEL = { ingreso: "ingreso", gasto: "gasto", transferencia: "transferencia", ajuste: "ajuste" };
+    var STATUS_LABEL = { conciliado: "Conciliado", "por confirmar": "Por confirmar", programado: "Programado", revertido: "Revertido" };
+    var STATUS_CLASS = { conciliado: "badge ok", "por confirmar": "badge pending", programado: "badge warn", revertido: "badge danger" };
+
+    var MOVES = JSON.parse(document.getElementById("movementData").textContent).map(function (m, i) {
+      m.id = "mv-" + (i + 1);
+      return m;
+    });
+
+    var page = 1;
+    var selectedId = null;
+
+    /* ---------- formato ---------- */
+    function group(n) {
+      var s = String(Math.abs(Math.round(n)));
+      var out = "";
+      for (var i = 0; i < s.length; i++) {
+        out += s.charAt(i);
+        var rem = s.length - 1 - i;
+        if (rem > 0 && rem % 3 === 0) out += ".";
+      }
+      return out;
+    }
+    function money(n) { return (n < 0 ? "\u2212" : "") + "$" + group(n); }
+    function moneySigned(n) { return (n < 0 ? "\u2212" : "+") + "$" + group(n); }
+    function dayLabel(iso) {
+      var p = String(iso).split("-");
+      return Number(p[2]) + " " + MONTHS[Number(p[1]) - 1] + " " + p[0];
+    }
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function parseAmount(raw) {
+      var cleaned = String(raw).replace(/[\s.]/g, "").replace(/\u2212/g, "-").replace(/,/g, ".");
+      if (!/^-?\d+(\.\d+)?$/.test(cleaned)) return null;
+      var n = Number(cleaned);
+      if (!isFinite(n)) return null;
+      return Math.round(n);
+    }
+    function idemKey(m) {
+      var s = m.d + "|" + m.desc + "|" + m.amt;
+      var h = 5381;
+      for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+      return "idem_" + h.toString(36) + "_" + m.d.replace(/-/g, "");
+    }
+
+    /* ---------- filtros ---------- */
+    var fSearch = document.getElementById("fSearch");
+    var fType = document.getElementById("fType");
+    var fAccount = document.getElementById("fAccount");
+    var fCategory = document.getElementById("fCategory");
+    var fFrom = document.getElementById("fFrom");
+    var fTo = document.getElementById("fTo");
+
+    function filtersActive() {
+      return !!(fSearch.value.trim() || fType.value || fAccount.value || fCategory.value || fFrom.value || fTo.value);
+    }
+
+    function filtered() {
+      var term = fSearch.value.trim().toLowerCase();
+      return MOVES.filter(function (m) {
+        if (term) {
+          var hay = (m.desc + " " + m.cat + " " + m.acct).toLowerCase();
+          if (hay.indexOf(term) === -1) return false;
+        }
+        if (fType.value && m.type !== fType.value) return false;
+        if (fAccount.value && m.acct.indexOf(fAccount.value) === -1) return false;
+        if (fCategory.value && m.cat !== fCategory.value) return false;
+        if (fFrom.value && m.d < fFrom.value) return false;
+        if (fTo.value && m.d > fTo.value) return false;
+        return true;
+      }).sort(function (a, b) {
+        if (a.d === b.d) return 0;
+        return a.d < b.d ? 1 : -1;
+      });
+    }
+
+    /* ---------- iconos de tipo ---------- */
+    function typeIcon(type) {
+      if (type === "ingreso") {
+        return { cls: "tx-icon in", svg: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 12V4M4.6 7.4 8 4l3.4 3.4"/></svg>' };
+      }
+      if (type === "transferencia") {
+        return { cls: "tx-icon tr", svg: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h9M9.4 3.4 12 6"/><path d="M13 10H4M6.6 12.6 4 10"/></svg>' };
+      }
+      if (type === "ajuste") {
+        return { cls: "tx-icon aj", svg: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3.5 8h9"/><path d="M10.5 5v6M5.5 5v6" stroke-dasharray="1.6 2.4"/></svg>' };
+      }
+      return { cls: "tx-icon", svg: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 4v8M4.6 8.6 8 12l3.4-3.4"/></svg>' };
+    }
+
+    /* ---------- tabla ---------- */
+    function renderTable() {
+      var rows = filtered();
+      var pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+      if (page > pages) page = pages;
+      var start = (page - 1) * PAGE_SIZE;
+      var slice = rows.slice(start, start + PAGE_SIZE);
+
+      var body = document.getElementById("txBody");
+      body.innerHTML = slice.map(function (m) {
+        var icon = typeIcon(m.type);
+        var pos = m.amt > 0;
+        var chip = '<span class="type-chip">' + TYPE_LABEL[m.type] + "</span>";
+        return '<tr class="tx-row' + (m.id === selectedId ? " is-selected" : "") + '" data-id="' + m.id + '"' +
+          (m.id === selectedId ? ' aria-current="true"' : "") + ">" +
+          '<td class="tx-date">' + dayLabel(m.d) + "</td>" +
+          '<td><div class="tx-main"><span class="' + icon.cls + '" aria-hidden="true">' + icon.svg + "</span>" +
+          '<div><button class="tx-btn" type="button" data-id="' + m.id + '">' + esc(m.desc) + "</button>" +
+          '<div class="tx-sub">' + chip + "<span>" + esc(m.cat) + "</span></div></div></div></td>" +
+          '<td><span class="badge">' + esc(m.cat) + "</span></td>" +
+          '<td class="tx-acct">' + esc(m.acct) + "</td>" +
+          '<td><span class="' + STATUS_CLASS[m.status] + '">' + STATUS_LABEL[m.status] + "</span></td>" +
+          '<td class="right amount ' + (pos ? "pos" : "neg") + '">' + moneySigned(m.amt) + "</td>" +
+          "</tr>";
+      }).join("");
+
+      var empty = document.getElementById("tableEmpty");
+      empty.hidden = slice.length > 0;
+      document.getElementById("txTable").hidden = slice.length === 0;
+
+      var from = rows.length ? start + 1 : 0;
+      var to = Math.min(start + PAGE_SIZE, rows.length);
+      document.getElementById("pageRange").textContent = from + "–" + to + " de " + rows.length;
+      document.getElementById("pageOf").textContent = "página " + page + " de " + pages;
+      document.getElementById("prevPage").disabled = page <= 1;
+      document.getElementById("nextPage").disabled = page >= pages;
+
+      document.getElementById("filterCount").textContent = "Mostrando " + from + "–" + to + " de " + rows.length + " movimientos";
+      document.getElementById("tableSub").textContent = (filtersActive() ? "Filtros activos · " : "Todos los tipos · ") + rows.length + " registros";
+
+      renderStrip(rows);
+    }
+
+    function renderStrip(rows) {
+      var income = 0, expense = 0, pending = 0, incomeCount = 0, expenseCount = 0;
+      rows.forEach(function (m) {
+        if (m.type === "ingreso") { income += m.amt; incomeCount++; }
+        if (m.type === "gasto") { expense += Math.abs(m.amt); expenseCount++; }
+        if (m.status === "por confirmar") pending++;
+      });
+      var flow = income - expense;
+      var rate = income ? Math.round((flow / income) * 100) : 0;
+
+      document.getElementById("pageLabel").textContent = filtersActive() ? "Cifras de la selección" : "Cifras de noviembre";
+      document.getElementById("flowTotal").textContent = moneySigned(flow);
+      document.getElementById("flowDelta").textContent = rate + " % de ahorro";
+      document.getElementById("flowCompare").textContent = rows.length + (filtersActive() ? " movimientos filtrados" : " movimientos registrados");
+      document.getElementById("stripIncome").textContent = moneySigned(income);
+      document.getElementById("stripIncomeNote").textContent = incomeCount + " movimientos";
+      document.getElementById("stripExpense").textContent = money(-expense);
+      document.getElementById("stripExpenseNote").textContent = expenseCount + " movimientos";
+      document.getElementById("stripFlow").textContent = moneySigned(flow);
+      document.getElementById("stripFlowNote").textContent = "Ingresos menos gastos";
+      document.getElementById("stripPending").textContent = String(pending);
+      document.getElementById("stripPendingNote").textContent = pending === 1 ? "Requiere revisión" : "Requieren revisión";
+    }
+
+    /* ---------- asientos ---------- */
+    function postings(m) {
+      var amt = Math.abs(m.amt);
+      if (m.type === "gasto") {
+        return [{ acc: "Gastos · " + m.cat, debe: amt, haber: 0 }, { acc: m.acct, debe: 0, haber: amt }];
+      }
+      if (m.type === "ingreso") {
+        return [{ acc: m.acct, debe: amt, haber: 0 }, { acc: "Ingresos · " + m.cat, debe: 0, haber: amt }];
+      }
+      if (m.type === "transferencia") {
+        var parts = m.acct.split("→");
+        var origin = (parts[0] || m.acct).trim();
+        var target = (parts[1] || m.acct).trim();
+        return [{ acc: target, debe: amt, haber: 0 }, { acc: origin, debe: 0, haber: amt }];
+      }
+      if (m.amt >= 0) {
+        return [{ acc: m.acct, debe: amt, haber: 0 }, { acc: "Ajustes por conciliación", debe: 0, haber: amt }];
+      }
+      return [{ acc: "Ajustes por conciliación", debe: amt, haber: 0 }, { acc: m.acct, debe: 0, haber: amt }];
+    }
+
+    /* ---------- detalle ---------- */
+    function renderDetail() {
+      var m = MOVES.filter(function (x) { return x.id === selectedId; })[0];
+      var host = document.getElementById("detailBody");
+      if (!m) {
+        host.innerHTML = '<div class="empty"><h3>Sin movimiento seleccionado</h3><p>Elige una fila de la tabla para ver sus asientos, su estado y la clave de idempotencia.</p></div>';
+        document.getElementById("detailState").className = "badge";
+        document.getElementById("detailState").textContent = "Sin selección";
+        return;
+      }
+      var stateEl = document.getElementById("detailState");
+      stateEl.className = STATUS_CLASS[m.status];
+      stateEl.textContent = STATUS_LABEL[m.status];
+
+      var pos = m.amt > 0;
+      var lines = postings(m);
+      var rows = lines.map(function (l) {
+        return "<tr><td>" + esc(l.acc) + "</td>" +
+          '<td class="right debe">' + (l.debe ? money(l.debe) : "—") + "</td>" +
+          '<td class="right haber">' + (l.haber ? money(l.haber) : "—") + "</td></tr>";
+      }).join("");
+
+      var revert = m.status === "revertido"
+        ? '<button class="btn danger" type="button" disabled>Revertido</button>'
+        : '<button class="btn danger" type="button" id="revertBtn">Revertir</button>';
+
+      host.innerHTML =
+        '<div class="detail-amount ' + (pos ? "pos" : "negative") + '">' + moneySigned(m.amt) + "</div>" +
+        '<div class="detail-desc">' + esc(m.desc) + "</div>" +
+        '<div class="detail-sub">' + TYPE_LABEL[m.type] + " · " + esc(m.acct) + "</div>" +
+        '<dl class="detail">' +
+        "<div><dt>Fecha</dt><dd>" + dayLabel(m.d) + "</dd></div>" +
+        "<div><dt>Categoría</dt><dd>" + esc(m.cat) + "</dd></div>" +
+        "<div><dt>Cuenta</dt><dd>" + esc(m.acct) + "</dd></div>" +
+        "<div><dt>Tipo</dt><dd>" + TYPE_LABEL[m.type] + "</dd></div>" +
+        "<div><dt>Estado</dt><dd>" + STATUS_LABEL[m.status] + "</dd></div>" +
+        "<div><dt>Registrado</dt><dd>hoy 08:14</dd></div>" +
+        "</dl>" +
+        '<p class="sub-title">Asientos del movimiento</p>' +
+        '<table class="post"><caption class="sr-only">Asientos débito y crédito de ' + esc(m.desc) + "</caption><thead><tr>" +
+        '<th scope="col">Cuenta contable</th><th scope="col" class="right">Débito</th><th scope="col" class="right">Crédito</th>' +
+        "</tr></thead><tbody>" + rows + "</tbody></table>" +
+        '<p class="sub-title">Idempotencia</p>' +
+        '<div class="idem"><code>' + idemKey(m) + '</code>' +
+        '<button class="icon-btn" type="button" id="copyIdem" aria-label="Copiar la clave de idempotencia">' +
+        '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.5v-1a1.6 1.6 0 0 0-1.6-1.6H4.1A1.6 1.6 0 0 0 2.5 4.5v4.8a1.6 1.6 0 0 0 1.6 1.6h1"/></svg>' +
+        "</button></div>" +
+        '<div class="detail-actions">' + revert + "</div>";
+
+      var copyBtn = document.getElementById("copyIdem");
+      if (copyBtn) {
+        copyBtn.addEventListener("click", function () {
+          var key = idemKey(m);
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(key).then(function () {
+              showToast("Clave copiada · " + key);
+            }, function () {
+              showToast("Clave de idempotencia · " + key);
+            });
+          } else {
+            showToast("Clave de idempotencia · " + key);
+          }
+        });
+      }
+      var revertBtn = document.getElementById("revertBtn");
+      if (revertBtn) revertBtn.addEventListener("click", function () { openRevert(m); });
+    }
+
+    /* ---------- selección ---------- */
+    function select(id) {
+      selectedId = id;
+      renderTable();
+      renderDetail();
+    }
+
+    document.getElementById("txBody").addEventListener("click", function (e) {
+      var target = e.target.closest ? e.target.closest("[data-id]") : null;
+      if (target) { select(target.getAttribute("data-id")); }
+    });
+
+    /* ---------- paginación ---------- */
+    document.getElementById("prevPage").addEventListener("click", function () {
+      if (page > 1) { page--; renderTable(); }
+    });
+    document.getElementById("nextPage").addEventListener("click", function () {
+      var pages = Math.max(1, Math.ceil(filtered().length / PAGE_SIZE));
+      if (page < pages) { page++; renderTable(); }
+    });
+
+    /* ---------- filtros ---------- */
+    function onFilterChange() {
+      page = 1;
+      renderTable();
+      var rows = filtered();
+      if (rows.length && !rows.some(function (m) { return m.id === selectedId; })) {
+        select(rows[0].id);
+      } else {
+        renderDetail();
+      }
+    }
+    [fSearch, fType, fAccount, fCategory, fFrom, fTo].forEach(function (el) {
+      el.addEventListener("input", onFilterChange);
+      el.addEventListener("change", onFilterChange);
+    });
+
+    function clearFilters() {
+      fSearch.value = "";
+      fType.value = "";
+      fAccount.value = "";
+      fCategory.value = "";
+      fFrom.value = "";
+      fTo.value = "";
+      page = 1;
+      renderTable();
+      renderDetail();
+      showToast("Filtros limpiados · 84 movimientos");
+    }
+    document.getElementById("clearFilters").addEventListener("click", clearFilters);
+    document.getElementById("emptyClearBtn").addEventListener("click", clearFilters);
+
+    /* ---------- toast ---------- */
+    var toastTimer = null;
+    function showToast(msg) {
+      var el = document.getElementById("toast");
+      el.textContent = msg;
+      el.hidden = false;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.hidden = true; }, 3600);
+    }
+
+    /* ---------- reversión ---------- */
+    var revertDialog = document.getElementById("revertDialog");
+    var revertTarget = null;
+
+    function openRevert(m) {
+      revertTarget = m;
+      document.getElementById("revertList").innerHTML =
+        "<li><span>Movimiento</span><span>" + esc(m.desc) + "</span></li>" +
+        "<li><span>Fecha</span><span>" + dayLabel(m.d) + "</span></li>" +
+        "<li><span>Monto</span><span>" + moneySigned(m.amt) + "</span></li>" +
+        "<li><span>Clave de idempotencia</span><span>" + idemKey(m) + "</span></li>";
+      revertDialog.showModal();
+      document.getElementById("revertConfirm").focus();
+    }
+    document.getElementById("revertClose").addEventListener("click", function () { revertDialog.close(); });
+    document.getElementById("revertCancel").addEventListener("click", function () { revertDialog.close(); });
+    revertDialog.addEventListener("click", function (e) { if (e.target === revertDialog) revertDialog.close(); });
+    document.getElementById("revertConfirm").addEventListener("click", function () {
+      if (!revertTarget) return;
+      revertTarget.status = "revertido";
+      var desc = revertTarget.desc;
+      revertDialog.close();
+      renderTable();
+      renderDetail();
+      showToast("Movimiento revertido · " + desc);
+      revertTarget = null;
+    });
+
+    /* ---------- diálogo de alta ---------- */
+    var movDialog = document.getElementById("movementDialog");
+    var movForm = document.getElementById("movementForm");
+    var movError = document.getElementById("movError");
+    var mvAmount = document.getElementById("mvAmount");
+    var mvDate = document.getElementById("mvDate");
+    var mvNote = document.getElementById("mvNote");
+    var currentTab = "ingreso";
+    var TAB_PANELS = {
+      ingreso: "panel-ingreso", gasto: "panel-gasto",
+      transferencia: "panel-transferencia", ajuste: "panel-ajuste"
+    };
+
+    function selectTab(name) {
+      currentTab = name;
+      Object.keys(TAB_PANELS).forEach(function (key) {
+        var panel = document.getElementById(TAB_PANELS[key]);
+        var tab = document.getElementById("tab-" + key);
+        var active = key === name;
+        panel.hidden = !active;
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+        tab.tabIndex = active ? 0 : -1;
+      });
+      if (name === "ajuste") mvAmount.value = mvAmount.value === "" ? "-" : mvAmount.value;
+    }
+
+    document.getElementById("tab-ingreso").addEventListener("click", function () { selectTab("ingreso"); });
+    document.getElementById("tab-gasto").addEventListener("click", function () { selectTab("gasto"); });
+    document.getElementById("tab-transferencia").addEventListener("click", function () { selectTab("transferencia"); });
+    document.getElementById("tab-ajuste").addEventListener("click", function () { selectTab("ajuste"); });
+    document.querySelector(".tabs").addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      var order = ["ingreso", "gasto", "transferencia", "ajuste"];
+      var idx = order.indexOf(currentTab);
+      idx = e.key === "ArrowRight" ? (idx + 1) % order.length : (idx + order.length - 1) % order.length;
+      selectTab(order[idx]);
+      document.getElementById("tab-" + order[idx]).focus();
+      e.preventDefault();
+    });
+
+    function clearMovErrors() {
+      movError.hidden = true;
+      movError.textContent = "";
+      [mvAmount, mvDate].forEach(function (el) { el.removeAttribute("aria-invalid"); });
+    }
+
+    function openMovementDialog() {
+      clearMovErrors();
+      mvAmount.value = "";
+      mvNote.value = "";
+      mvDate.value = TODAY;
+      document.getElementById("aReason").value = "";
+      selectTab("ingreso");
+      movDialog.showModal();
+      mvAmount.focus();
+    }
+
+    document.getElementById("newMovementBtn").addEventListener("click", openMovementDialog);
+    document.getElementById("movClose").addEventListener("click", function () { movDialog.close(); });
+    document.getElementById("movCancel").addEventListener("click", function () { movDialog.close(); });
+    movDialog.addEventListener("click", function (e) { if (e.target === movDialog) movDialog.close(); });
+
+    movForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      clearMovErrors();
+
+      var amount = parseAmount(mvAmount.value);
+      var problems = [];
+
+      if (amount === null) {
+        problems.push("El monto debe ser un número, por ejemplo 250000 o 250.000.");
+        mvAmount.setAttribute("aria-invalid", "true");
+      } else if (currentTab === "ajuste" && amount === 0) {
+        problems.push("El ajuste debe ser distinto de cero para tener efecto.");
+        mvAmount.setAttribute("aria-invalid", "true");
+      } else if (currentTab !== "ajuste" && amount <= 0) {
+        problems.push("En ingreso, gasto y transferencia el monto se escribe en positivo.");
+        mvAmount.setAttribute("aria-invalid", "true");
+      }
+      if (!mvDate.value) {
+        problems.push("Indica la fecha del movimiento.");
+        mvDate.setAttribute("aria-invalid", "true");
+      } else if (mvDate.value > TODAY) {
+        problems.push("La fecha no puede ser posterior al 28 de noviembre de 2026.");
+        mvDate.setAttribute("aria-invalid", "true");
+      }
+      if (currentTab === "transferencia" && document.getElementById("tFrom").value === document.getElementById("tTo").value) {
+        problems.push("La cuenta de origen y la de destino deben ser distintas.");
+      }
+
+      if (problems.length) {
+        movError.textContent = problems.join(" ");
+        movError.hidden = false;
+        return;
+      }
+
+      var move = {
+        id: "mv-new-" + Date.now(),
+        d: mvDate.value,
+        desc: "",
+        cat: "",
+        acct: "",
+        type: currentTab,
+        status: "conciliado",
+        amt: 0
+      };
+      var note = mvNote.value.trim();
+
+      if (currentTab === "ingreso") {
+        move.acct = document.getElementById("inAccount").value;
+        move.cat = document.getElementById("inCategory").value;
+        move.desc = "Ingreso · " + move.cat;
+        move.amt = Math.abs(amount);
+      } else if (currentTab === "gasto") {
+        move.acct = document.getElementById("outAccount").value;
+        move.cat = document.getElementById("outCategory").value;
+        move.desc = "Gasto · " + move.cat;
+        move.amt = -Math.abs(amount);
+      } else if (currentTab === "transferencia") {
+        var from = document.getElementById("tFrom").value;
+        var to = document.getElementById("tTo").value;
+        move.acct = from + " → " + to;
+        move.cat = "Transferencia";
+        move.desc = "Transferencia · " + from + " a " + to;
+        move.amt = -Math.abs(amount);
+      } else {
+        move.acct = document.getElementById("aAccount").value;
+        move.cat = "Ajuste";
+        move.desc = "Ajuste · " + (document.getElementById("aReason").value.trim() || "conciliación");
+        move.amt = amount;
+      }
+      if (note) move.desc += " · " + note;
+
+      MOVES.unshift(move);
+      movDialog.close();
+      page = 1;
+      selectedId = move.id;
+      renderTable();
+      renderDetail();
+      showToast("Movimiento guardado · " + move.desc);
+      mvNote.value = "";
+    });
+
+    /* ---------- reintento de carga ---------- */
+    document.getElementById("syncRetry").addEventListener("click", function () {
+      var block = document.getElementById("syncErrorBlock");
+      block.innerHTML =
+        '<div class="sync-head"><span class="badge pending">Reintentando</span><span class="sync-title">Nequi · Billetera</span></div>' +
+        '<div class="skel-rows" aria-hidden="true">' +
+        '<div class="skel-row"><span class="skel w60"></span><span class="skel w90"></span><span class="skel"></span></div>' +
+        '<div class="skel-row"><span class="skel w60"></span><span class="skel w70"></span><span class="skel"></span></div>' +
+        "</div>" +
+        '<p class="sync-note">Releyendo los 6 movimientos con la misma clave de idempotencia.</p>';
+      setTimeout(function () {
+        block.innerHTML =
+          '<div class="sync-head"><span class="badge ok">Correcto</span><span class="sync-title">Nequi · Billetera</span></div>' +
+          '<p class="sync-note strong" style="margin-top:8px">Los 6 movimientos pendientes llegaron y quedaron conciliados. Nada se duplicó.</p>' +
+          '<p class="sync-note">Total del mes: 84 movimientos en 6 cuentas.</p>';
+        showToast("Nequi sincronizada · 6 movimientos conciliados");
+      }, 1200);
+    });
+
+    /* ---------- tema ---------- */
+    function paintThemeButton() {
+      var btn = document.getElementById("themeBtn");
+      if (!btn) return;
+      btn.setAttribute("aria-label", root.getAttribute("data-theme") === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
+    }
+    document.getElementById("themeBtn").addEventListener("click", function () {
+      root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+      try { localStorage.setItem("financeos-theme", root.getAttribute("data-theme")); } catch (err) {}
+      paintThemeButton();
+    });
+    var stored = null;
+    try { stored = localStorage.getItem("financeos-theme"); } catch (err) {}
+    if (stored === "light" || stored === "dark") root.setAttribute("data-theme", stored);
+    paintThemeButton();
+
+    /* ---------- arranque ---------- */
+    var first = filtered()[0];
+    selectedId = first ? first.id : null;
+    renderTable();
+    renderDetail();
+  })();
+</script>
+</body>
+</html>
