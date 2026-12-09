@@ -113,6 +113,12 @@ describe("registerSchema · correo", () => {
 		});
 	});
 
+	test("un correo con solo espacios pide el correo, no el formato", () => {
+		expect(issues({ ...VALID, email: "   " })).toEqual({
+			email: "Escribe tu correo.",
+		});
+	});
+
 	test("rechaza las formas incompletas con un ejemplo accionable", () => {
 		const message =
 			"Escribe un correo con formato válido, por ejemplo nombre@dominio.co.";
@@ -155,6 +161,15 @@ describe("registerSchema · contraseña", () => {
 		expect(
 			issues({ ...VALID, password: short, confirmPassword: short }),
 		).toEqual({ password: message });
+	});
+
+	test(`acepta exactamente ${PASSWORD_MIN_LENGTH} caracteres`, () => {
+		const exact = "Abc1def!";
+
+		expect(exact.length).toBe(PASSWORD_MIN_LENGTH);
+		expect(
+			issues({ ...VALID, password: exact, confirmPassword: exact }),
+		).toEqual({});
 	});
 
 	test(`acepta ${PASSWORD_MAX_LENGTH} caracteres y rechaza uno más`, () => {

@@ -1,5 +1,6 @@
 import { classes } from "@/src/components/ui/classes";
 
+import { PASSWORD_MIN_LENGTH } from "../utils/register-schema";
 import {
 	PASSWORD_STRENGTH_LABEL,
 	PASSWORD_STRENGTH_LEVEL,
@@ -20,7 +21,8 @@ export const EMPTY_STRENGTH_LABEL = "sin contraseña";
 /**
  * Medidor de fuerza textual: tres tramos y la palabra que los explica, para que
  * el estado no se comunique solo con color. Comparte fila con el requisito
- * visible «Mínimo 10 caracteres», que permanece aunque haya error de campo.
+ * visible, que sale del mínimo del schema para no contradecir la regla que
+ * realmente se aplica.
  */
 export function PasswordStrengthMeter({
 	strength,
@@ -32,7 +34,9 @@ export function PasswordStrengthMeter({
 
 	return (
 		<div className="flex items-center justify-between gap-s-3">
-			<p className="text-micro text-text-3">Mínimo 10 caracteres</p>
+			<p className="text-micro text-text-3">
+				Mínimo {PASSWORD_MIN_LENGTH} caracteres
+			</p>
 			<p
 				className={classes(
 					"flex items-center gap-s-2 text-micro",
