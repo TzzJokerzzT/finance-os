@@ -45,6 +45,9 @@ const DEFAULT_VALUES: RegisterValues = {
 export function RegisterForm() {
 	const { control, handleSubmit, watch } = useForm<RegisterValues>({
 		resolver: valibotResolver(registerSchema),
+		// «all» deja que valibot emita también el error de confirmación cuando
+		// otro campo es inválido: con «firstError» el pipe se corta antes.
+		criteriaMode: "all",
 		defaultValues: DEFAULT_VALUES,
 	});
 
