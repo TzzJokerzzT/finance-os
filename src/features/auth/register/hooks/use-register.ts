@@ -21,6 +21,10 @@ import type { RegisterPayload } from "../utils/register-payload";
  */
 export function useRegister() {
 	return useMutation<RegisterResponse, RegisterApiError, RegisterPayload>({
+		// Sin red, TanStack pausaría la mutación (su `networkMode` por defecto es
+		// «online») y el formulario quedaría «enviando» indefinidamente, sin
+		// aviso; con «always» la petición falla y el aviso cuenta la conexión.
+		networkMode: "always",
 		mutationFn: async (payload) => {
 			try {
 				return await registerAccount(payload);
