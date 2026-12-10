@@ -93,6 +93,20 @@
       "tradeoff": "39 componentes con estados reales y controles que funcionan: sirve de contrato de implementación, aunque es una página larga de consulta y no de uso.",
       "width": 1440,
       "height": 3400
+    },
+    {
+      "file": "14-login.html",
+      "title": "Login",
+      "tradeoff": "Split con propuesta de valor a la izquierda y formulario de 360 px a la derecha: explica qué resuelve el producto antes de entrar, a costa del 46 % del ancho que en móvil desaparece y de una columna de formulario estrecha.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "15-register.html",
+      "title": "Registro",
+      "tradeoff": "Requisito de contraseña a la vista y medidor de fuerza con texto: reduce los rechazos del registro, pero añade densidad a una columna de 360 px que en móvil pierde la propuesta de valor.",
+      "width": 1440,
+      "height": 900
     }
   ]
 }

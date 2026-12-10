@@ -1,15 +1,34 @@
 {
   "version": 1,
-  "chosen": "01-design-system.html",
+  "chosen": "15-register.html",
   "handoffs": {
     "01-design-system.html": {
-      "status": "in_progress",
+      "status": "implemented",
       "queued": false,
       "sentAt": "2026-12-02T03:13:17.718Z",
       "startedAt": "2026-12-02T03:13:28.049Z",
-      "implementedAt": null,
+      "implementedAt": "2026-12-07T23:01:18.996Z",
       "feature": "odd/tasks/financeos-design.md",
-      "note": "Pausado: la prioridad cambió a sincronizar OpenPencil con los 13 artboards. La implementación en código (tokens en globals.css + componentes) queda pendiente."
+      "note": "Tokens de design/system.md en globals.css (oscuro/claro/sistema, puente a HeroUI v3), tema sin destello, componentes en src/components/ui y ruta /design-system. Verificado: tsc 0, biome limpio, contraste AA medido, 0 frames claros en el primer pintado.",
+      "previewUrl": "http://localhost:3000/design-system"
+    },
+    "14-login.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-08T17:54:49.703Z",
+      "startedAt": null,
+      "implementedAt": "2026-12-08T17:54:49.703Z",
+      "note": "Implementado en app/login con src/components/auth/auth-shell.tsx y src/features/auth/login. Router 200, 24 pruebas pasando, sin red ni sesión falsa: el envío válido muestra «La autenticación se conecta en E1-H1.».",
+      "previewUrl": "http://localhost:3000/login"
+    },
+    "15-register.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-08T17:54:52.149Z",
+      "startedAt": null,
+      "implementedAt": "2026-12-08T17:54:52.149Z",
+      "note": "Implementado en app/register con validación propia (correo, nombre ≤ 80, contraseña ≥ 10, términos) y medidor de fuerza. Declarado: la casilla de términos no lleva enlace porque no existe página legal.",
+      "previewUrl": "http://localhost:3000/register"
     }
   }
 }

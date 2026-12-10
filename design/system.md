@@ -1,7 +1,7 @@
 # FinanceOS · sistema de diseño
 
 Origen de los valores: el brief de diseño del proyecto, `financesOs-Design.md` (§4 color, §5 tipografía, §6 layout, §9–§12 componentes, interacción y accesibilidad).
-Estado: **sistema propuesto**, adoptado en los tableros de `design/financeos/`. `app/globals.css` todavía contiene los valores por defecto de Next, así que este archivo es el contrato a implementar, no un reflejo del código actual. Cuando los tokens existan en `globals.css`, la sincronización del sistema debe reemplazar estos valores por los reales.
+Estado: **implementado** (T11). `app/globals.css` es la fuente de los tokens y `src/components/ui` los consume sobre HeroUI v3; este documento refleja los valores que el código aplica. Los tokens con valor distinto por tema se escriben «claro / oscuro».
 
 ## Color · tema oscuro
 
@@ -31,11 +31,11 @@ Estado: **sistema propuesto**, adoptado en los tableros de `design/financeos/`. 
 | `--input-bg` | `#F8FAFC` | Fondo de campos y selectores |
 | `--text-1` | `#0F172A` | Texto primario |
 | `--text-2` | `#475569` | Texto secundario |
-| `--text-3` | `#94A3B8` | Texto atenuado, metadatos |
+| `--text-3` | `#5F6E82` | Texto atenuado, metadatos |
 | `--border` | `#E2E8F0` | Bordes de 1 px |
 | `--border-strong` | `#CBD5E1` | Borde en hover y separadores enfatizados |
 
-## Color · acento y semántica (idénticos en ambos temas)
+## Color · acento y semántica
 
 | Token | Valor | Uso |
 | --- | --- | --- |
@@ -43,12 +43,16 @@ Estado: **sistema propuesto**, adoptado en los tableros de `design/financeos/`. 
 | `--accent-hover` | `#059669` | Hover de acción primaria |
 | `--accent-active` | `#047857` | Estado presionado |
 | `--accent-subtle` | `#D1FAE5` / `#0E3A2E` | Fondo tenue de acento (claro / oscuro) |
-| `--accent-on` | `#FFFFFF` / `#04231B` | Texto sobre acento (claro / oscuro) |
-| `--success` | `#10B981` | Estado positivo |
-| `--warning` | `#F59E0B` | Umbral de presupuesto, pendiente |
-| `--danger` | `#EF4444` | Error, excedido, acción destructiva |
-| `--info` | `#3B82F6` | Información, programado |
+| `--accent-on` | `#04231B` | Texto sobre acento, en ambos temas |
+| `--success` | `#047857` / `#10B981` | Estado positivo |
+| `--warning` | `#92400E` / `#F59E0B` | Umbral de presupuesto, pendiente |
+| `--danger` | `#B91C1C` / `#EF4444` | Error, excedido, acción destructiva |
+| `--info` | `#1D4ED8` / `#3B82F6` | Información, programado |
 | `--neutral` | `#64748B` | Neutro |
+
+`--accent-on` es oscuro porque el blanco sobre el esmeralda `#10B981` da 2,54:1 y no llega a AA; el verde tinta da 6,56:1.
+
+El texto de estado del tema claro usa los pasos 700/800 de cada familia: los valores saturados daban 2,15–3,76:1 sobre blanco y el badge de estado era ilegible a tamaño micro. El tema oscuro conserva los saturados, que sobre `--surface-1` dan 4,51–7,91:1.
 
 Series de datos: `--chart-1` `#10B981` (ingresos), `--chart-2` `#3B82F6` (gastos), `--chart-3` `#A78BFA` (deuda), `--chart-4` `#F59E0B` (ahorro/alerta), `--chart-5` `#64748B` (neutro), `--chart-6` `#22D3EE` (patrimonio). En tema claro las series se oscurecen para conservar contraste: `#059669`, `#2563EB`, `#7C3AED`, `#B45309`, `#64748B`, `#0891B2`.
 
@@ -113,6 +117,21 @@ Layout: sidebar expandida `248px`, colapsada `76px`; topbar `64px`; padding prin
 - Estado nunca comunicado solo por color: siempre texto, icono con nombre accesible o forma.
 - Objetivo WCAG 2.2 AA: 4.5:1 en texto normal, 3:1 en texto grande y en límites de controles.
 - Gráficas con `role="img"` y descripción con las cifras relevantes; alternativa tabular donde el dato se use para decidir.
+
+### Contraste medido
+
+| Par | Antes | Después |
+| --- | --- | --- |
+| `--success` sobre `--surface-1` claro | 2,54:1 | 5,48:1 |
+| `--warning` sobre `--surface-1` claro | 2,15:1 | 7,09:1 |
+| `--danger` sobre `--surface-1` claro | 3,76:1 | 6,47:1 |
+| `--info` sobre `--surface-1` claro | 3,68:1 | 6,70:1 |
+| Texto de badge sobre su tinte al 12 % (success / warning / danger / info) | 2,27 / 1,96 / 3,23 / 3,20:1 | 4,63 / 5,88 / 5,29 / 5,57:1 |
+| `--text-3` sobre `--surface-1` claro | 2,56:1 | 5,20:1 |
+| `--text-3` sobre `--app` claro | 2,39:1 | 4,84:1 |
+| `--accent-on` sobre `--accent` | 6,56:1 | 6,56:1 |
+
+Los cuatro pares de estado del tema oscuro sobre `--surface-1` quedan en 6,69 / 7,91 / 4,51 / 4,62:1 y no cambian.
 
 ## Montaje de puerto
 

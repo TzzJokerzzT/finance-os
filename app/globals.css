@@ -1,27 +1,378 @@
-@import "@heroui/styles";
 @import "tailwindcss";
+@import "@heroui/styles";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ============================================================================
+   FinanceOS · sistema de diseño
+   Fuente única de valores: design/system.md.
+   Los tokens viven como custom properties sin capa para que ganen a las
+   variables semánticas que HeroUI v3 declara en `@layer base`.
+   ========================================================================= */
+
+/* ---------------------------------------------------------------------------
+   Escala tipográfica, radios y utilidades que Tailwind deriva de los tokens.
+   Valores estáticos: no cambian por tema.
+--------------------------------------------------------------------------- */
+@theme {
+  /* Tipografía · rol / tamaño / línea / peso (design/system.md) */
+  --text-display: 40px;
+  --text-display--line-height: 44px;
+  --text-display--letter-spacing: -0.032em;
+  --text-display--font-weight: 600;
+
+  --text-page: 26px;
+  --text-page--line-height: 32px;
+  --text-page--letter-spacing: -0.022em;
+  --text-page--font-weight: 600;
+
+  --text-section: 19px;
+  --text-section--line-height: 26px;
+  --text-section--letter-spacing: -0.014em;
+  --text-section--font-weight: 600;
+
+  --text-card: 15px;
+  --text-card--line-height: 22px;
+  --text-card--font-weight: 600;
+
+  --text-body: 14px;
+  --text-body--line-height: 22px;
+
+  --text-small: 13px;
+  --text-small--line-height: 20px;
+
+  --text-micro: 12px;
+  --text-micro--line-height: 16px;
+
+  --text-money-lg: 34px;
+  --text-money-lg--line-height: 37px;
+  --text-money-lg--letter-spacing: -0.028em;
+  --text-money-lg--font-weight: 600;
+
+  --text-money-md: 24px;
+  --text-money-md--line-height: 29px;
+  --text-money-md--letter-spacing: -0.02em;
+  --text-money-md--font-weight: 600;
+
+  /* Radio · 12 en superficies de contenido, 8 en controles, pill en estados */
+  --radius-card: 12px;
+  --radius-input: 8px;
+  --radius-pill: 999px;
 }
 
+/* ---------------------------------------------------------------------------
+   Puente entre los tokens FinanceOS y los nombres que consume Tailwind.
+   Aquí no se repite ningún valor: todo apunta al token correspondiente.
+--------------------------------------------------------------------------- */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans:
+    var(--font-inter), ui-sans-serif, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+
+  /* Superficies */
+  --color-app: var(--app);
+  --color-sidebar: var(--sidebar);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-input-bg: var(--input-bg);
+
+  /* Texto */
+  --color-text-1: var(--text-1);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+
+  /* Bordes */
+  --color-border-strong: var(--border-strong);
+
+  /* Acento y semántica */
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-active: var(--accent-active);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-accent-on: var(--accent-on);
+  --color-neutral: var(--neutral);
+  /* HeroUI v3 expone success, warning y danger, pero no info: sin este mapeo
+     `.text-info`, `.bg-info/12` y `.border-info/34` no se generan y el badge
+     «Programado» salía sin color, igual que un badge de categoría. */
+  --color-info: var(--info);
+
+  /* Series de datos */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-grid-line: var(--grid-line);
+
+  /* Escala de espacio 4 → 48 */
+  --spacing-s-1: var(--s-1);
+  --spacing-s-2: var(--s-2);
+  --spacing-s-3: var(--s-3);
+  --spacing-s-4: var(--s-4);
+  --spacing-s-5: var(--s-5);
+  --spacing-s-6: var(--s-6);
+  --spacing-s-7: var(--s-7);
+  --spacing-s-8: var(--s-8);
+}
+
+/* Sombra reservada a menús y diálogos. Se declara como utilidad porque
+   `--shadow-pop` cambia por tema: mapearla desde `@theme inline` produciría una
+   variable autorreferente. */
+@utility shadow-pop {
+  box-shadow: var(--shadow-pop);
+}
+
+/* ---------------------------------------------------------------------------
+   Tokens · tema claro (predeterminado)
+   También en `.light` y `[data-theme="light"]` para poder mostrar el tema
+   claro dentro de una página oscura (documentación).
+--------------------------------------------------------------------------- */
+:root,
+.light,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Superficies */
+  --app: #f5f7fa;
+  --sidebar: #ffffff;
+  --surface-1: #ffffff;
+  --surface-2: #f1f5f9;
+  --surface-3: #ffffff;
+  --input-bg: #f8fafc;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  /* Texto */
+  --text-1: #0f172a;
+  --text-2: #475569;
+  /* Gris 500 medía 2,56:1 sobre blanco y 2,39:1 sobre --app; este paso da
+     5,20:1 y 4,84:1 y sigue por debajo de --text-2 en la jerarquía. */
+  --text-3: #5f6e82;
+
+  /* Acento (idéntico en ambos temas) */
+  --accent: #10b981;
+  --accent-hover: #059669;
+  --accent-active: #047857;
+  --accent-subtle: #d1fae5;
+  /* El blanco sobre #10B981 da 2,54:1 y no alcanza AA (S5); se usa el mismo
+     texto oscuro que el tema oscuro y la marca, que da 6,56:1. */
+  --accent-on: #04231b;
+  /* Semántica de estado · tema claro: pasos 700/800 para que el texto de
+     estado y el de los badges alcance 4,5:1 sobre blanco y sobre su propio
+     tinte al 12 % (el valor saturado daba 2,15–3,76:1). En tema oscuro se
+     usan los valores saturados, declarados en los bloques .dark. */
+  --success: #047857;
+  --warning: #92400e;
+  --danger: #b91c1c;
+  --info: #1d4ed8;
+  --neutral: #64748b;
+
+  /* Series de datos · oscurecidas para conservar contraste */
+  --chart-1: #059669;
+  --chart-2: #2563eb;
+  --chart-3: #7c3aed;
+  --chart-4: #b45309;
+  --chart-5: #64748b;
+  --chart-6: #0891b2;
+  --grid-line: #e8edf3;
+
+  /* Espacio */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 40px;
+  --s-8: 48px;
+
+  /* Elevación: solo menús y diálogos */
+  --shadow-pop: 0 20px 44px -20px rgb(15 23 42 / 0.28);
+
+  /* Movimiento · 150–250 ms con la curva del sistema */
+  --duration-fast: 150ms;
+  --ease-standard: cubic-bezier(0.2, 0.6, 0.2, 1);
+
+  /* Puente a las variables semánticas de HeroUI v3 */
+  --background: var(--app);
+  --foreground: var(--text-1);
+  --surface: var(--surface-1);
+  --surface-foreground: var(--text-1);
+  --surface-secondary: var(--surface-2);
+  --surface-secondary-foreground: var(--text-1);
+  --surface-tertiary: var(--surface-3);
+  --surface-tertiary-foreground: var(--text-1);
+  --overlay: var(--surface-3);
+  --overlay-foreground: var(--text-1);
+  --overlay-shadow: var(--shadow-pop);
+  --surface-shadow: 0 0 0 0 transparent;
+  --field-shadow: 0 0 0 0 transparent;
+  --muted: var(--text-3);
+  --default: var(--surface-2);
+  --default-foreground: var(--text-1);
+  --accent-foreground: var(--accent-on);
+  --accent-soft-foreground: var(--text-1);
+  --separator: var(--border);
+  --focus: var(--accent);
+  --radius: 8px;
+  --field-radius: 8px;
+  --field-border: var(--border);
+  --field-border-width: 1px;
+  --field-background: var(--input-bg);
+  --field-foreground: var(--text-1);
+  --field-placeholder: var(--text-3);
+  --field-border-hover: var(--border-strong);
+  --field-border-focus: var(--accent);
+  --disabled-opacity: 0.45;
+  --skeleton-animation: none;
+}
+
+/* ---------------------------------------------------------------------------
+   Tokens · tema oscuro
+   El bloque se repite bajo `prefers-color-scheme` para el tema `system` sin
+   JavaScript. Los valores deben mantenerse idénticos en ambos bloques.
+--------------------------------------------------------------------------- */
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Superficies */
+  --app: #0b0f14;
+  --sidebar: #101720;
+  --surface-1: #151d27;
+  --surface-2: #1b2633;
+  --surface-3: #202c39;
+  --input-bg: #111a24;
+  --border: #293646;
+  --border-strong: #3a4a5e;
+
+  /* Texto */
+  --text-1: #f1f5f9;
+  --text-2: #94a3b8;
+  --text-3: #64748b;
+
+  /* Acento */
+  --accent-subtle: #0e3a2e;
+  --accent-on: #04231b;
+
+  /* Semántica de estado · saturada para fondo oscuro: sobre --surface-1 da
+     6,69 / 7,91 / 4,51 / 4,62:1. Son los valores que el tema claro ya no
+     puede heredar de :root. */
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --info: #3b82f6;
+
+  /* Series de datos · saturadas para fondo oscuro */
+  --chart-1: #10b981;
+  --chart-2: #3b82f6;
+  --chart-3: #a78bfa;
+  --chart-4: #f59e0b;
+  --chart-5: #64748b;
+  --chart-6: #22d3ee;
+  --grid-line: #1e2937;
+
+  --shadow-pop: 0 20px 44px -20px rgb(0 0 0 / 0.75);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not(.light):not(.dark):not([data-theme="light"]):not(
+      [data-theme="dark"]
+    ) {
+    color-scheme: dark;
+
+    /* Superficies */
+    --app: #0b0f14;
+    --sidebar: #101720;
+    --surface-1: #151d27;
+    --surface-2: #1b2633;
+    --surface-3: #202c39;
+    --input-bg: #111a24;
+    --border: #293646;
+    --border-strong: #3a4a5e;
+
+    /* Texto */
+    --text-1: #f1f5f9;
+    --text-2: #94a3b8;
+    --text-3: #64748b;
+
+    /* Acento */
+    --accent-subtle: #0e3a2e;
+    --accent-on: #04231b;
+
+    /* Semántica de estado · idéntica al bloque .dark */
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --info: #3b82f6;
+
+    /* Series de datos */
+    --chart-1: #10b981;
+    --chart-2: #3b82f6;
+    --chart-3: #a78bfa;
+    --chart-4: #f59e0b;
+    --chart-5: #64748b;
+    --chart-6: #22d3ee;
+    --grid-line: #1e2937;
+
+    --shadow-pop: 0 20px 44px -20px rgb(0 0 0 / 0.75);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ---------------------------------------------------------------------------
+   Base
+--------------------------------------------------------------------------- */
+@layer base {
+  html {
+    background-color: var(--app);
+  }
+
+  body {
+    background-color: var(--app);
+    color: var(--text-1);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Importes y porcentajes: ancho fijo por dígito. */
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Foco visible · S5: 2 px en --accent con offset de 2 px, en todo elemento
+   interactivo. Los controles de HeroUI desactivan su propio anillo en los
+   componentes de src/components/ui para no duplicar el indicador.
+--------------------------------------------------------------------------- */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Campos: el foco tiñe el borde con el acento y el contorno de 2 px lo
+   aporta la regla global de arriba. */
+[data-slot="input"]:focus,
+[data-slot="input"]:focus-visible {
+  border-color: var(--field-border-focus);
+}
+
+[data-slot="input"][data-invalid="true"]:focus,
+[data-slot="input"][data-invalid="true"]:focus-visible {
+  border-color: var(--danger);
+}
+
+/* ---------------------------------------------------------------------------
+   Movimiento
+--------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }

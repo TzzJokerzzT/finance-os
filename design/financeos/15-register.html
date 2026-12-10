@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="es" data-theme="dark" data-theme-preference="system">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FinanceOS · Crear cuenta</title>
+<style>
+  :root {
+    --font-sans: ui-sans-serif, -apple-system, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --radius-card: 12px;
+    --radius-input: 8px;
+    --radius-pill: 999px;
+    --dur: 180ms;
+    --ease: cubic-bezier(.2,.6,.2,1);
+  }
+  html[data-theme="dark"] {
+    --app:#0B0F14; --sidebar:#101720; --surface-1:#151D27; --surface-2:#1B2633; --surface-3:#202C39;
+    --input-bg:#111A24; --text-1:#F1F5F9; --text-2:#94A3B8; --text-3:#64748B; --border:#293646; --border-strong:#3A4A5E;
+    --accent:#10B981; --accent-hover:#059669; --accent-active:#047857; --accent-subtle:#0E3A2E; --accent-on:#04231B;
+    --success:#10B981; --warning:#F59E0B; --danger:#EF4444; --info:#3B82F6;
+    --chart-1:#10B981; --chart-2:#3B82F6; --chart-3:#A78BFA; --chart-4:#F59E0B; --chart-5:#64748B; --chart-6:#22D3EE;
+    --grid:#1E2937; --shadow-pop:0 20px 44px -20px rgba(0,0,0,.75);
+  }
+  html[data-theme="light"] {
+    --app:#F5F7FA; --sidebar:#FFFFFF; --surface-1:#FFFFFF; --surface-2:#F1F5F9; --surface-3:#FFFFFF;
+    --input-bg:#F8FAFC; --text-1:#0F172A; --text-2:#475569; --text-3:#5F6E82; --border:#E2E8F0; --border-strong:#CBD5E1;
+    --accent:#10B981; --accent-hover:#059669; --accent-active:#047857; --accent-subtle:#D1FAE5; --accent-on:#04231B;
+    --success:#047857; --warning:#92400E; --danger:#B91C1C; --info:#1D4ED8;
+    --chart-1:#059669; --chart-2:#2563EB; --chart-3:#7C3AED; --chart-4:#B45309; --chart-5:#64748B; --chart-6:#0891B2;
+    --grid:#E8EDF3; --shadow-pop:0 20px 44px -24px rgba(15,23,42,.3);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--app); color: var(--text-1);
+    font-family: var(--font-sans); font-size: 14px; line-height: 1.57;
+    -webkit-font-smoothing: antialiased;
+  }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+
+  .board { display: grid; grid-template-columns: 46% minmax(0, 1fr); height: 900px; }
+
+  /* ---------------- columna de marca ---------------- */
+  .brand-pane {
+    background: var(--sidebar); border-right: 1px solid var(--border);
+    padding: 48px; display: flex; flex-direction: column; min-width: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand svg { display: block; flex: none; }
+  .brand-name { font-size: 19px; font-weight: 600; letter-spacing: -.02em; }
+  .brand-name span { color: var(--text-3); font-weight: 500; }
+
+  .pitch { margin: auto 0; padding: 32px 0; max-width: 420px; }
+  .pitch-title {
+    margin: 0 0 24px; font-size: 26px; line-height: 32px;
+    font-weight: 600; letter-spacing: -.025em;
+  }
+  .values { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .values li {
+    display: flex; gap: 12px; align-items: stretch;
+    font-size: 14px; line-height: 22px; color: var(--text-2);
+  }
+  .values .rule {
+    flex: none; width: 2px; min-height: 22px;
+    background: var(--accent); border-radius: var(--radius-pill);
+  }
+  .brand-foot { margin: 0; font-size: 12px; line-height: 16px; color: var(--text-3); }
+
+  /* ---------------- columna de formulario ---------------- */
+  .pane { background: var(--app); display: flex; flex-direction: column; min-width: 0; }
+  .pane-top { flex: none; display: flex; justify-content: flex-end; padding: 24px 32px 0; }
+
+  .theme-switch {
+    display: inline-flex; gap: 2px; padding: 2px;
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: var(--radius-input);
+  }
+  .theme-switch button {
+    height: 28px; padding: 0 10px; font: inherit; font-size: 12px;
+    color: var(--text-2); background: transparent;
+    border: 1px solid transparent; border-radius: var(--radius-input); cursor: pointer;
+    transition: color var(--dur) var(--ease), background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+  }
+  .theme-switch button:hover { color: var(--text-1); background: var(--surface-2); }
+  .theme-switch button[aria-pressed="true"] {
+    color: var(--text-1); font-weight: 500;
+    background: var(--accent-subtle); border-color: var(--accent);
+  }
+
+  .pane-main { flex: 1 1 auto; display: grid; place-items: center; padding: 24px 32px; min-height: 0; }
+  .auth-form { width: 360px; max-width: 100%; }
+
+  .auth-title { margin: 0; font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -.025em; }
+  .auth-sub { margin: 8px 0 24px; font-size: 14px; line-height: 22px; color: var(--text-2); }
+
+  .field + .field { margin-top: 16px; }
+  .field label {
+    display: block; margin-bottom: 6px;
+    font-size: 13px; line-height: 20px; color: var(--text-2);
+  }
+  .input-wrap { position: relative; }
+  .field input {
+    width: 100%; height: 40px; padding: 0 12px;
+    font: inherit; font-size: 14px; color: var(--text-1);
+    background: var(--input-bg); border: 1px solid var(--border); border-radius: var(--radius-input);
+    transition: border-color var(--dur) var(--ease);
+  }
+  .field input::placeholder { color: var(--text-3); }
+  .field input:hover { border-color: var(--border-strong); }
+  .field input:focus-visible { border-color: var(--accent); }
+  .field.invalid input { border-color: var(--danger); }
+  .field input:disabled { color: var(--text-2); cursor: not-allowed; }
+  .field input:disabled:hover { border-color: var(--border); }
+  .reveal:disabled { color: var(--text-3); background: transparent; cursor: not-allowed; }
+  .has-action input { padding-right: 84px; }
+
+  .reveal {
+    position: absolute; top: 4px; right: 4px; height: 32px; padding: 0 10px;
+    font: inherit; font-size: 12.5px; color: var(--text-2);
+    background: transparent; border: 0; border-radius: var(--radius-input); cursor: pointer;
+    transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+  }
+  .reveal:hover { color: var(--text-1); background: var(--surface-2); }
+
+  .field-error {
+    display: flex; align-items: flex-start; gap: 6px;
+    margin: 6px 0 0; font-size: 12px; line-height: 16px; color: var(--danger);
+  }
+  .field-error svg { flex: none; margin-top: 1px; }
+
+  /* ---------------- requisito y fuerza ---------------- */
+  .pw-meter { margin-top: 8px; }
+  .meta-row {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    font-size: 12px; line-height: 16px; color: var(--text-3);
+  }
+  .req { display: inline-flex; align-items: center; gap: 5px; }
+  .req[data-met="true"] { color: var(--success); }
+  .req svg { flex: none; }
+  .strength-word { font-size: 12px; }
+  .pw-meter[data-level="1"] .strength-word { color: var(--danger); }
+  .pw-meter[data-level="2"] .strength-word { color: var(--warning); }
+  .pw-meter[data-level="3"] .strength-word { color: var(--success); }
+  .strength-meter { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; }
+  .strength-meter i { height: 3px; border-radius: var(--radius-pill); background: var(--border-strong); }
+  .pw-meter[data-level="1"] .strength-meter i:nth-child(1) { background: var(--danger); }
+  .pw-meter[data-level="2"] .strength-meter i:nth-child(-n+2) { background: var(--warning); }
+  .pw-meter[data-level="3"] .strength-meter i { background: var(--success); }
+
+  /* ---------------- términos ---------------- */
+  .check { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 20px; color: var(--text-2); }
+  .check input {
+    width: 16px; height: 16px; margin: 2px 0 0; flex: none;
+    accent-color: var(--accent); cursor: pointer;
+  }
+  .check.invalid input { outline: 2px solid var(--danger); outline-offset: 2px; }
+  .check label { margin: 0; font-size: 13px; line-height: 20px; color: var(--text-2); cursor: pointer; }
+  .check a {
+    color: var(--text-1); text-decoration: underline;
+    text-decoration-color: var(--border-strong); text-underline-offset: 3px;
+  }
+  .check a:hover { text-decoration-color: var(--text-2); }
+
+  .terms-panel {
+    margin: 10px 0 0; padding: 10px 12px;
+    font-size: 12px; line-height: 18px; color: var(--text-2);
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-input);
+  }
+
+  /* ---------------- botón, aviso y pie ---------------- */
+  .btn-primary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; height: 40px; margin-top: 20px; padding: 0 16px;
+    font: inherit; font-size: 14px; font-weight: 500;
+    color: var(--accent-on); background: var(--accent);
+    border: 1px solid var(--accent); border-radius: var(--radius-input); cursor: pointer;
+    transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), opacity var(--dur) var(--ease);
+  }
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn-primary:active { background: var(--accent-active); border-color: var(--accent-active); }
+  .btn-primary:disabled { opacity: .55; cursor: not-allowed; background: var(--accent); border-color: var(--accent); }
+
+  .spinner {
+    flex: none; width: 14px; height: 14px;
+    border: 2px solid var(--accent-on); border-right-color: transparent; border-radius: 50%;
+    animation: spin 720ms linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .submit-hint { margin: 8px 0 0; font-size: 12px; line-height: 16px; color: var(--text-3); }
+
+  .notice {
+    margin: 16px 0 0; padding: 10px 12px;
+    font-size: 13px; line-height: 20px; color: var(--text-1);
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: var(--radius-input);
+  }
+
+  .form-foot { margin: 20px 0 0; text-align: center; font-size: 14px; line-height: 22px; color: var(--text-2); }
+  .form-foot a {
+    color: var(--text-1); text-decoration: underline;
+    text-decoration-color: var(--border-strong); text-underline-offset: 3px;
+  }
+  .form-foot a:hover { text-decoration-color: var(--text-2); }
+
+  /* ---------------- banco de estados ---------------- */
+  .bank {
+    flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 14px 32px; background: var(--app); border-top: 1px solid var(--border);
+  }
+  .bank-label { margin-right: 4px; font-size: 12px; line-height: 16px; color: var(--text-3); }
+  .bank-btn {
+    height: 28px; padding: 0 10px; font: inherit; font-size: 12px;
+    color: var(--text-2); background: transparent;
+    border: 1px solid var(--border); border-radius: var(--radius-input); cursor: pointer;
+    transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+  }
+  .bank-btn:hover { color: var(--text-1); border-color: var(--border-strong); background: var(--surface-1); }
+  .bank-btn.reset { margin-left: auto; color: var(--text-3); border-color: transparent; }
+  .bank-btn.reset:hover { color: var(--text-1); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+    .spinner { border-right-color: color-mix(in oklab, var(--accent-on) 40%, transparent); }
+  }
+</style>
+</head>
+<body>
+<div class="board">
+
+  <aside class="brand-pane" aria-label="FinanceOS">
+    <div class="brand">
+      <svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <rect width="32" height="32" rx="9" fill="var(--accent)" />
+        <rect x="8.5" y="9" width="5" height="14" rx="1.6" fill="var(--accent-on)" />
+        <rect x="18" y="9" width="5" height="8.5" rx="1.6" fill="var(--accent-on)" opacity=".55" />
+      </svg>
+      <span class="brand-name">Finance<span>OS</span></span>
+    </div>
+
+    <div class="pitch">
+      <p class="pitch-title">Tus finanzas personales, en un solo lugar.</p>
+      <ul class="values">
+        <li><span class="rule" aria-hidden="true"></span>Cada movimiento genera asientos balanceados</li>
+        <li><span class="rule" aria-hidden="true"></span>Tus datos viven aislados por workspace</li>
+        <li><span class="rule" aria-hidden="true"></span>Funciona sin conexión y sincroniza sin duplicar</li>
+      </ul>
+    </div>
+
+    <p class="brand-foot">COP · America/Bogota</p>
+  </aside>
+
+  <div class="pane">
+    <header class="pane-top">
+      <div class="theme-switch" role="group" aria-label="Tema de la interfaz">
+        <button type="button" data-theme-pref="light" aria-pressed="false">Claro</button>
+        <button type="button" data-theme-pref="dark" aria-pressed="false">Oscuro</button>
+        <button type="button" data-theme-pref="system" aria-pressed="true">Sistema</button>
+      </div>
+    </header>
+
+    <main class="pane-main">
+      <form class="auth-form" id="authForm" novalidate aria-labelledby="auth-title">
+        <h1 class="auth-title" id="auth-title">Crear cuenta</h1>
+        <p class="auth-sub">Empieza a registrar tus finanzas en pesos colombianos.</p>
+
+        <div class="field" id="field-name">
+          <label for="fullName">Nombre completo</label>
+          <div class="input-wrap">
+            <input id="fullName" name="fullName" type="text" autocomplete="name"
+                   placeholder="Nombre y apellido" aria-describedby="name-error" />
+          </div>
+          <p class="field-error" id="name-error" role="alert" hidden>
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6" cy="6" r="4.6" /><path d="M6 3.7v2.7" /><path d="M6 8.4h.01" /></svg>
+            <span class="msg"></span>
+          </p>
+        </div>
+
+        <div class="field" id="field-email">
+          <label for="email">Correo</label>
+          <div class="input-wrap">
+            <input id="email" name="email" type="email" inputmode="email" autocomplete="email"
+                   placeholder="nombre@dominio.co" aria-describedby="email-error" />
+          </div>
+          <p class="field-error" id="email-error" role="alert" hidden>
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6" cy="6" r="4.6" /><path d="M6 3.7v2.7" /><path d="M6 8.4h.01" /></svg>
+            <span class="msg"></span>
+          </p>
+        </div>
+
+        <div class="field" id="field-password">
+          <label for="password">Contraseña</label>
+          <div class="input-wrap has-action">
+            <input id="password" name="password" type="password" autocomplete="new-password"
+                   placeholder="Crea una contraseña" aria-describedby="pw-req pw-word password-error" />
+            <button type="button" class="reveal" id="reveal" aria-pressed="false" aria-controls="password">Mostrar</button>
+          </div>
+          <div class="pw-meter" id="pwMeter" data-level="0">
+            <div class="meta-row">
+              <span class="req" id="pw-req">
+                <svg id="pw-req-icon" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" hidden><path d="M2 6.3 4.6 8.9 10 3.5" /></svg>
+                Mínimo 10 caracteres
+              </span>
+              <span class="strength-word" id="pw-word" aria-live="polite">sin contraseña</span>
+            </div>
+            <div class="strength-meter" aria-hidden="true"><i></i><i></i><i></i></div>
+          </div>
+          <p class="field-error" id="password-error" role="alert" hidden>
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6" cy="6" r="4.6" /><path d="M6 3.7v2.7" /><path d="M6 8.4h.01" /></svg>
+            <span class="msg"></span>
+          </p>
+        </div>
+
+        <div class="field" id="field-terms">
+          <div class="check" id="termsWrap">
+            <input id="terms" name="terms" type="checkbox" aria-describedby="terms-error" />
+            <label for="terms">Acepto los <a href="#termsPanel" id="termsLink" aria-expanded="false" aria-controls="termsPanel">términos y la política de datos</a></label>
+          </div>
+          <p class="field-error" id="terms-error" role="alert" hidden>
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6" cy="6" r="4.6" /><path d="M6 3.7v2.7" /><path d="M6 8.4h.01" /></svg>
+            <span class="msg"></span>
+          </p>
+          <div class="terms-panel" id="termsPanel" role="region" aria-label="Términos y política de datos" hidden>
+            Tus datos se guardan en tu workspace y no se comparten con otros. Puedes exportarlos o eliminarlos cuando quieras. Los términos completos se publican al habilitar el registro.
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary" id="submitBtn" aria-busy="false">
+          <span class="spinner" id="spinner" hidden aria-hidden="true"></span>
+          <span id="submitLabel">Crear cuenta</span>
+        </button>
+
+        <p class="submit-hint" id="submit-hint" hidden></p>
+
+        <div class="notice-region" role="status" aria-live="polite">
+          <p class="notice" id="notice" hidden><span class="msg"></span></p>
+        </div>
+
+        <p class="form-foot">¿Ya tienes cuenta? <a href="14-login.html">Entrar</a></p>
+      </form>
+    </main>
+
+    <footer class="bank">
+      <span class="bank-label" id="bank-label">Estados</span>
+      <div role="group" aria-labelledby="bank-label" style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" class="bank-btn" id="bank-error">Correo ya registrado</button>
+        <button type="button" class="bank-btn" id="bank-loading">Cargando</button>
+        <button type="button" class="bank-btn" id="bank-disabled">Deshabilitado</button>
+      </div>
+      <button type="button" class="bank-btn reset" id="bank-reset">Restablecer</button>
+    </footer>
+  </div>
+</div>
+
+<script>
+  (function () {
+    "use strict";
+
+    var root = document.documentElement;
+    var THEME_KEY = "financeos-theme";
+    var mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+    function readPreference() {
+      try {
+        var stored = window.localStorage.getItem(THEME_KEY);
+        if (stored === "light" || stored === "dark" || stored === "system") return stored;
+      } catch (error) {}
+      return "system";
+    }
+
+    function resolveTheme(preference) {
+      if (preference === "dark") return "dark";
+      if (preference === "light") return "light";
+      return mq && mq.matches ? "dark" : "light";
+    }
+
+    var preference = readPreference();
+
+    function paintTheme() {
+      root.setAttribute("data-theme", resolveTheme(preference));
+      root.setAttribute("data-theme-preference", preference);
+      Array.prototype.forEach.call(document.querySelectorAll("[data-theme-pref]"), function (btn) {
+        btn.setAttribute("aria-pressed", btn.getAttribute("data-theme-pref") === preference ? "true" : "false");
+      });
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll("[data-theme-pref]"), function (btn) {
+      btn.addEventListener("click", function () {
+        preference = btn.getAttribute("data-theme-pref");
+        try { window.localStorage.setItem(THEME_KEY, preference); } catch (error) {}
+        paintTheme();
+      });
+    });
+
+    if (mq) {
+      var onSchemeChange = function () { if (preference === "system") paintTheme(); };
+      if (mq.addEventListener) mq.addEventListener("change", onSchemeChange);
+      else if (mq.addListener) mq.addListener(onSchemeChange);
+    }
+
+    paintTheme();
+
+    /* ---------------- formulario ---------------- */
+    var form = document.getElementById("authForm");
+    var fullName = document.getElementById("fullName");
+    var email = document.getElementById("email");
+    var password = document.getElementById("password");
+    var terms = document.getElementById("terms");
+    var termsWrap = document.getElementById("termsWrap");
+    var termsLink = document.getElementById("termsLink");
+    var termsPanel = document.getElementById("termsPanel");
+    var submit = document.getElementById("submitBtn");
+    var submitLabel = document.getElementById("submitLabel");
+    var spinner = document.getElementById("spinner");
+    var reveal = document.getElementById("reveal");
+    var notice = document.getElementById("notice");
+    var noticeMsg = notice.querySelector(".msg");
+    var hint = document.getElementById("submit-hint");
+    var nameField = document.getElementById("field-name");
+    var emailField = document.getElementById("field-email");
+    var passwordField = document.getElementById("field-password");
+    var nameError = document.getElementById("name-error");
+    var emailError = document.getElementById("email-error");
+    var passwordError = document.getElementById("password-error");
+    var termsError = document.getElementById("terms-error");
+    var meter = document.getElementById("pwMeter");
+    var strengthWord = document.getElementById("pw-word");
+    var req = document.getElementById("pw-req");
+    var reqIcon = document.getElementById("pw-req-icon");
+
+    var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    var AUTH_NOTICE = "La autenticación se conecta en E1-H1.";
+    var TERMS_REASON = "Acepta los términos para continuar";
+    var BUSY_REASON = "Los campos están deshabilitados mientras se envía el formulario.";
+    var REGISTERED_ERROR = "Ese correo ya tiene una cuenta. Inicia sesión o usa otro correo.";
+    var STRENGTH_WORDS = ["sin contraseña", "débil", "aceptable", "fuerte"];
+
+    var forced = "idle"; /* idle | loading | disabled | registered */
+    var pending = null;
+
+    function setFieldError(fieldEl, errorEl, inputEl, message) {
+      var msg = errorEl.querySelector(".msg");
+      if (message) {
+        msg.textContent = message;
+        errorEl.hidden = false;
+        fieldEl.classList.add("invalid");
+        inputEl.setAttribute("aria-invalid", "true");
+      } else {
+        msg.textContent = "";
+        errorEl.hidden = true;
+        fieldEl.classList.remove("invalid");
+        inputEl.removeAttribute("aria-invalid");
+      }
+    }
+
+    function setTermsError(message) {
+      var msg = termsError.querySelector(".msg");
+      if (message) {
+        msg.textContent = message;
+        termsError.hidden = false;
+        termsWrap.classList.add("invalid");
+        terms.setAttribute("aria-invalid", "true");
+      } else {
+        msg.textContent = "";
+        termsError.hidden = true;
+        termsWrap.classList.remove("invalid");
+        terms.removeAttribute("aria-invalid");
+      }
+    }
+
+    function clearFieldErrors() {
+      setFieldError(nameField, nameError, fullName, null);
+      setFieldError(emailField, emailError, email, null);
+      setFieldError(passwordField, passwordError, password, null);
+      setTermsError(null);
+    }
+
+    function showNotice(message) {
+      noticeMsg.textContent = message;
+      notice.hidden = false;
+    }
+
+    function hideNotice() {
+      notice.hidden = true;
+      noticeMsg.textContent = "";
+    }
+
+    function render() {
+      var loading = forced === "loading";
+      submit.disabled = loading || forced === "disabled";
+      submit.setAttribute("aria-busy", loading ? "true" : "false");
+      spinner.hidden = !loading;
+      submitLabel.textContent = loading ? "Creando cuenta…" : "Crear cuenta";
+      fullName.disabled = loading;
+      email.disabled = loading;
+      password.disabled = loading;
+      reveal.disabled = loading;
+      terms.disabled = loading;
+      if (forced === "disabled") hint.textContent = TERMS_REASON;
+      else if (loading) hint.textContent = BUSY_REASON;
+      else hint.textContent = "";
+      hint.hidden = !hint.textContent;
+    }
+
+    function startLoading() {
+      if (pending) { window.clearTimeout(pending); pending = null; }
+      forced = "loading";
+      hint.hidden = true;
+      render();
+    }
+
+    function finishLoading(message) {
+      pending = null;
+      forced = "idle";
+      render();
+      showNotice(message);
+    }
+
+    function strengthLevel(value) {
+      if (!value) return 0;
+      var classes = 0;
+      if (/[a-z]/.test(value)) classes += 1;
+      if (/[A-Z]/.test(value)) classes += 1;
+      if (/[0-9]/.test(value)) classes += 1;
+      if (/[^A-Za-z0-9]/.test(value)) classes += 1;
+      if (value.length < 10) return 1;
+      if (value.length >= 14 && classes >= 3) return 3;
+      return classes >= 2 ? 2 : 1;
+    }
+
+    function paintStrength() {
+      var value = password.value;
+      var level = strengthLevel(value);
+      meter.setAttribute("data-level", String(level));
+      strengthWord.textContent = STRENGTH_WORDS[level];
+      var met = value.length >= 10;
+      req.setAttribute("data-met", met ? "true" : "false");
+      /* `hidden` no es propiedad IDL de SVGElement: se conmuta el atributo. */
+      if (met) reqIcon.removeAttribute("hidden");
+      else reqIcon.setAttribute("hidden", "");
+    }
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (forced === "loading") return;
+      forced = "idle";
+      hideNotice();
+      clearFieldErrors();
+
+      var nameMessage = fullName.value.trim() ? "" : "Escribe tu nombre completo.";
+      var emailValue = email.value.trim();
+      var emailMessage = "";
+      if (!emailValue) emailMessage = "Escribe tu correo.";
+      else if (!EMAIL_RE.test(emailValue)) emailMessage = "Escribe un correo con formato válido, por ejemplo nombre@dominio.co.";
+      var passwordMessage = password.value.length >= 10 ? "" : "La contraseña necesita al menos 10 caracteres.";
+      var termsMessage = terms.checked ? "" : TERMS_REASON;
+
+      setFieldError(nameField, nameError, fullName, nameMessage);
+      setFieldError(emailField, emailError, email, emailMessage);
+      setFieldError(passwordField, passwordError, password, passwordMessage);
+      setTermsError(termsMessage);
+
+      if (nameMessage) { fullName.focus(); return; }
+      if (emailMessage) { email.focus(); return; }
+      if (passwordMessage) { password.focus(); return; }
+      if (termsMessage) { terms.focus(); return; }
+
+      startLoading();
+      pending = window.setTimeout(function () { finishLoading(AUTH_NOTICE); }, 900);
+    });
+
+    fullName.addEventListener("input", function () {
+      setFieldError(nameField, nameError, fullName, null);
+    });
+
+    email.addEventListener("input", function () {
+      setFieldError(emailField, emailError, email, null);
+      if (forced === "registered") { forced = "idle"; render(); }
+    });
+
+    password.addEventListener("input", function () {
+      setFieldError(passwordField, passwordError, password, null);
+      paintStrength();
+      if (forced === "disabled") { forced = "idle"; render(); }
+    });
+
+    terms.addEventListener("change", function () {
+      setTermsError(null);
+      if (terms.checked && forced === "disabled") { forced = "idle"; render(); }
+    });
+
+    reveal.addEventListener("click", function () {
+      var showing = password.getAttribute("type") === "text";
+      password.setAttribute("type", showing ? "password" : "text");
+      reveal.setAttribute("aria-pressed", showing ? "false" : "true");
+      reveal.textContent = showing ? "Mostrar" : "Ocultar";
+      password.focus();
+    });
+
+    termsLink.addEventListener("click", function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      var open = termsPanel.hidden;
+      termsPanel.hidden = !open;
+      termsLink.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+
+    document.getElementById("bank-error").addEventListener("click", function () {
+      if (pending) { window.clearTimeout(pending); pending = null; }
+      forced = "registered";
+      hint.hidden = true;
+      hideNotice();
+      clearFieldErrors();
+      setFieldError(emailField, emailError, email, REGISTERED_ERROR);
+      render();
+    });
+
+    document.getElementById("bank-loading").addEventListener("click", function () {
+      hideNotice();
+      clearFieldErrors();
+      startLoading();
+    });
+
+    document.getElementById("bank-disabled").addEventListener("click", function () {
+      if (pending) { window.clearTimeout(pending); pending = null; }
+      terms.checked = false;
+      hideNotice();
+      clearFieldErrors();
+      forced = "disabled";
+      render();
+    });
+
+    document.getElementById("bank-reset").addEventListener("click", function () {
+      if (pending) { window.clearTimeout(pending); pending = null; }
+      fullName.value = "";
+      email.value = "";
+      password.value = "";
+      terms.checked = false;
+      password.setAttribute("type", "password");
+      reveal.setAttribute("aria-pressed", "false");
+      reveal.textContent = "Mostrar";
+      hideNotice();
+      clearFieldErrors();
+      paintStrength();
+      termsPanel.hidden = true;
+      termsLink.setAttribute("aria-expanded", "false");
+      forced = "idle";
+      render();
+      fullName.focus();
+    });
+
+    paintStrength();
+    render();
+  })();
+</script>
+</body>
+</html>
