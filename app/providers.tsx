@@ -1,7 +1,10 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
+import { Toast } from "@heroui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+import { CustomToast, toastQueue } from "@/src/components/ui/toast";
 
 /**
  * Opciones por defecto de la caché de consultas.
@@ -33,6 +36,11 @@ export function Providers({ children }: { children: ReactNode }) {
 	const [queryClient] = useState(createQueryClient);
 
 	return (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+		<QueryClientProvider client={queryClient}>
+			<Toast.Provider placement="bottom end" queue={toastQueue}>
+				{({ toast }) => <CustomToast toast={toast} />}
+			</Toast.Provider>
+			{children}
+		</QueryClientProvider>
 	);
 }
