@@ -6,11 +6,12 @@ on:
     branches:
       - production
 
-# Un push nuevo sobre la misma rama cancela el run anterior: el resultado viejo
-# ya no interesa y el runner se libera.
+# Un PR cancela su run anterior: ese resultado ya no interesa y el runner se
+# libera. Un push a production nunca se cancela, para que cada commit quede
+# verificado en vez de quedar tapado por el que llega detrás.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
