@@ -1,11 +1,7 @@
-// `bun test` es el único ejecutor disponible sin instalar dependencias.
-// @types/bun no está instalado (la tarea prohíbe añadir dependencias), así que
-// la siguiente línea se queda sin tipos.
+import { describe, expect, test } from "vitest";
 
 import { PASSWORD_MIN_LENGTH } from "./register-schema";
 import { passwordStrength } from "./validation";
-// @ts-expect-error — bun:test no trae tipos en este repositorio.
-import { describe, expect, test } from "bun:test";
 
 describe("passwordStrength", () => {
 	test("no evalúa un campo vacío", () => {

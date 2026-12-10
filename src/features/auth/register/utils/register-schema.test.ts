@@ -1,8 +1,5 @@
-// `bun test` es el único ejecutor disponible sin instalar dependencias.
-// @types/bun no está instalado (la tarea prohíbe añadir dependencias), así que
-// la siguiente línea se queda sin tipos.
-
 import * as v from "valibot";
+import { describe, expect, test } from "vitest";
 
 import {
 	EMAIL_MAX_LENGTH,
@@ -12,8 +9,6 @@ import {
 	PASSWORD_MIN_LENGTH,
 	registerSchema,
 } from "./register-schema";
-// @ts-expect-error — bun:test no trae tipos en este repositorio.
-import { describe, expect, test } from "bun:test";
 
 /** Datos de referencia: todo válido. Cada caso cambia un único campo. */
 const VALID = {
