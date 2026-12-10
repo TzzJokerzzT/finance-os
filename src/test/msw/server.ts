@@ -22,6 +22,9 @@ export function apiUrl(path: string): string {
 export const server = setupServer();
 
 /** Empieza a interceptar; una petición sin handler falla el test. */
+// MSW 3 renombró `onUnhandledRequest` a `onUnhandledFrame`: con este nombre la
+// petición sin handler se rechaza en vez de escaparse a la red, que es lo que
+// sostiene el aislamiento de la suite.
 export function listen(): void {
 	server.listen({ onUnhandledFrame: "error" });
 }
