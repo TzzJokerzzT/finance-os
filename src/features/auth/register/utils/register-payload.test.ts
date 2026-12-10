@@ -7,10 +7,10 @@ import { toRegisterPayload } from "./register-payload";
 import { describe, expect, test } from "bun:test";
 
 const VALUES = {
-	fullName: "Alexis Buelvas",
-	email: "alexjesus-4856@hotmail.com",
-	password: "Admin123@",
-	confirmPassword: "Admin123@",
+	fullName: "Ana Pérez",
+	email: "ana@dominio.com",
+	password: "Abcdefghij1!",
+	confirmPassword: "Abcdefghij1!",
 	acceptedTerms: true,
 };
 
@@ -19,9 +19,9 @@ describe("toRegisterPayload", () => {
 		const payload = toRegisterPayload(VALUES);
 
 		expect(payload).toEqual({
-			displayName: "Alexis Buelvas",
-			email: "alexjesus-4856@hotmail.com",
-			password: "Admin123@",
+			displayName: "Ana Pérez",
+			email: "ana@dominio.com",
+			password: "Abcdefghij1!",
 		});
 		expect(Object.keys(payload).sort()).toEqual([
 			"displayName",

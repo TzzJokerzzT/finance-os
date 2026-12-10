@@ -7,9 +7,9 @@ Conectar el formulario de registro a la API real con axios + TanStack Query, res
 - **S1.** El cuerpo que se envía a la API tiene exactamente tres claves, con estos nombres: `displayName`, `email`, `password`. Ejemplo literal del usuario:
   ```
   {
-    "displayName": "Alexis Buelvas",
-    "email": "alexjesus-4856@hotmail.com",
-    "password": "Admin123@"
+    "displayName": "Ana Pérez",
+    "email": "ana@dominio.com",
+    "password": "Abcdefghij1!"
   }
   ```
   `confirmPassword` y `acceptedTerms` son solo del cliente y nunca se envían.
@@ -29,9 +29,10 @@ Conectar el formulario de registro a la API real con axios + TanStack Query, res
 
 ## Log
 
-- **L1** (petición original, literal): «Necesito que implementes axios, tanstack query para el formulario de registro usando la arquitectura que tiene slice este es el body para el registro {\n  "displayName": "Alexis Buelvas",\n  "email": "alexjesus-4856@hotmail.com",\n  "password": "Admin123@"\n}»
+- **L1** (petición original; el correo y la contraseña se sustituyen por valores sintéticos, ver L7): «Necesito que implementes axios, tanstack query para el formulario de registro usando la arquitectura que tiene slice este es el body para el registro {\n  "displayName": "Ana Pérez",\n  "email": "ana@dominio.com",\n  "password": "Abcdefghij1!"\n}»
 - **L2** (decisión del humano): «NEXT_PUBLIC_API_URL + POST/api/v1/auth/register».
 - **L3** (decisión del humano): «Redirigir a /login».
 - **L4** (decisión del humano): «Errores de campo del backend + aviso general».
 - **L5** (estado del repo): no existe todavía ningún cliente axios, ningún `QueryClientProvider`, ni `.env`. `src/features/auth/register/{hooks,services}` están vacíos y definen el lugar de cada pieza.
 - **L6** (decisiones técnicas del padre): los mapeos `utils/register-payload.ts` y `utils/register-api-errors.ts` son funciones puras y se prueban con `bun test`; la mutación pinta errores de campo con `setError` de react-hook-form; `criteriaMode: "all"` del formulario se conserva.
+- **L7** (privacidad): el correo y la contraseña reales que aparecían en L1 y en el fixture de `register-payload.test.ts` se sustituyeron por valores sintéticos, tras el hallazgo consultivo R1-001 de la review nativa. El requisito no cambia: el cuerpo sigue teniendo exactamente `displayName`, `email` y `password`.
