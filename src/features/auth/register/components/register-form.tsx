@@ -9,6 +9,7 @@ import { Controller, useForm } from "react-hook-form";
 
 import { AuthField, AuthFieldError, AuthNotice } from "@/src/components/auth";
 import { Button } from "@/src/components/ui";
+import { showToast } from "@/src/components/ui/toast";
 
 import { useRegister } from "../hooks/use-register";
 import { BUSY_REASON, DEFAULT_VALUES } from "../utils/constants";
@@ -30,13 +31,14 @@ import { PasswordStrengthMeter } from "./password-strength";
  */
 export function RegisterForm() {
 	const router = useRouter();
-	const { control, handleSubmit, watch, setError } = useForm<RegisterValues>({
-		resolver: valibotResolver(registerSchema),
-		// «all» deja que valibot emita también el error de confirmación cuando
-		// otro campo es inválido: con «firstError» el pipe se corta antes.
-		criteriaMode: "all",
-		defaultValues: DEFAULT_VALUES,
-	});
+	const { control, handleSubmit, watch, setError, reset } =
+		useForm<RegisterValues>({
+			resolver: valibotResolver(registerSchema),
+			// «all» deja que valibot emita también el error de confirmación cuando
+			// otro campo es inválido: con «firstError» el pipe se corta antes.
+			criteriaMode: "all",
+			defaultValues: DEFAULT_VALUES,
+		});
 
 	const register = useRegister();
 	const [notice, setNotice] = useState<string | undefined>(undefined);
@@ -58,10 +60,14 @@ export function RegisterForm() {
 
 		register.mutate(toRegisterPayload(values), {
 			onSuccess: () => {
+				reset(DEFAULT_VALUES);
+				setNotice(undefined);
+				showToast("Cuenta creada correctamente", "success");
 				router.replace("/login");
 			},
 			onError: (error) => {
 				// El hook ya tradujo la respuesta: aquí solo se reparte.
+				showToast(error.message || "Error al registrar el usuario", "error");
 				for (const field of REGISTER_FIELDS) {
 					const message = error.fieldErrors[field];
 					if (message) {
