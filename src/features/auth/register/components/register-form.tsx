@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Checkbox } from "@heroui/react";
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import { Controller, useForm } from "react-hook-form";
@@ -9,41 +10,27 @@ import { Controller, useForm } from "react-hook-form";
 import { AuthField, AuthFieldError, AuthNotice } from "@/src/components/auth";
 import { Button } from "@/src/components/ui";
 
+import { useRegister } from "../hooks/use-register";
+import { BUSY_REASON, DEFAULT_VALUES } from "../utils/constants";
+import { REGISTER_FIELDS } from "../utils/register-api-errors";
+import { toRegisterPayload } from "../utils/register-payload";
 import { registerSchema } from "../utils/register-schema";
 import { passwordStrength, type RegisterValues } from "../utils/validation";
 import { PasswordStrengthMeter } from "./password-strength";
 
-/** Copy exacto de la especificación: la autenticación no se simula. */
-const AUTH_NOTICE = "La autenticación se conecta en E1-H1.";
-
-const BUSY_REASON =
-	"Los campos están deshabilitados mientras se envía el formulario.";
-
-/** La comprobación es local: estos tiempos solo hacen visible el estado. */
-const VALIDATING_MS = 300;
-const LOADING_MS = 900;
-
-type Status = "idle" | "validating" | "loading" | "notice";
-
-const DEFAULT_VALUES: RegisterValues = {
-	fullName: "",
-	email: "",
-	password: "",
-	confirmPassword: "",
-	acceptedTerms: false,
-};
-
 /**
  * Formulario de registro sobre react-hook-form + valibot.
  *
- * Las reglas y los mensajes salen de `registerSchema`; este componente solo
- * conecta los campos, muestra el requisito y la fuerza de la contraseña en
- * texto, y recorre los estados normal → validando → cargando → aviso. Al
- * enviar con errores, react-hook-form lleva el foco al primer campo inválido por
- * el orden de registro. No hay llamada de red, ni sesión, ni redirección.
+ * Las reglas y los mensajes salen de `registerSchema`; este componente conecta
+ * los campos, muestra el requisito y la fuerza de la contraseña en texto, y
+ * envía el cuerpo de S1 con la mutación de `useRegister`. Un envío inválido
+ * nunca llega a la red: el resolver lo detiene antes. Con éxito navega a
+ * `/login`; con error del backend, cada error de campo se pinta en su campo y
+ * lo demás en el aviso en línea.
  */
 export function RegisterForm() {
-	const { control, handleSubmit, watch } = useForm<RegisterValues>({
+	const router = useRouter();
+	const { control, handleSubmit, watch, setError } = useForm<RegisterValues>({
 		resolver: valibotResolver(registerSchema),
 		// «all» deja que valibot emita también el error de confirmación cuando
 		// otro campo es inválido: con «firstError» el pipe se corta antes.
@@ -51,51 +38,47 @@ export function RegisterForm() {
 		defaultValues: DEFAULT_VALUES,
 	});
 
-	const [status, setStatus] = useState<Status>("idle");
+	const register = useRegister();
+	const [notice, setNotice] = useState<string | undefined>(undefined);
 
-	const isBusy = status === "validating" || status === "loading";
+	const isBusy = register.isPending;
 	const password = watch("password");
 
-	useEffect(() => {
-		if (status === "validating") {
-			const timer = window.setTimeout(
-				() => setStatus("loading"),
-				VALIDATING_MS,
-			);
-			return () => window.clearTimeout(timer);
-		}
-
-		if (status === "loading") {
-			const timer = window.setTimeout(() => setStatus("notice"), LOADING_MS);
-			return () => window.clearTimeout(timer);
-		}
-
-		return undefined;
-	}, [status]);
-
-	/** Editar después del aviso devuelve el formulario a su estado normal. */
+	/** Editar después de un fallo descarta el aviso general anterior. */
 	function changeField<T>(onFieldChange: (value: T) => void, value: T) {
 		onFieldChange(value);
-		setStatus((current) => (current === "notice" ? "idle" : current));
+		setNotice(undefined);
 	}
 
-	function onSubmit() {
+	function onSubmit(values: RegisterValues) {
+		// Mientras la petición está en vuelo no se envía una segunda vez.
 		if (isBusy) {
 			return;
 		}
 
-		setStatus("validating");
-	}
+		register.mutate(toRegisterPayload(values), {
+			onSuccess: () => {
+				router.replace("/login");
+			},
+			onError: (error) => {
+				// El hook ya tradujo la respuesta: aquí solo se reparte.
+				for (const field of REGISTER_FIELDS) {
+					const message = error.fieldErrors[field];
+					if (message) {
+						setError(field, { type: "server", message });
+					}
+				}
 
-	function onInvalid() {
-		setStatus("idle");
+				setNotice(error.message);
+			},
+		});
 	}
 
 	return (
 		<form
 			noValidate
 			aria-busy={isBusy}
-			onSubmit={handleSubmit(onSubmit, onInvalid)}
+			onSubmit={handleSubmit(onSubmit)}
 			className="flex flex-col gap-s-5"
 		>
 			<div>
@@ -219,7 +202,7 @@ export function RegisterForm() {
 			</Button>
 
 			<AuthNotice
-				message={status === "idle" ? undefined : AUTH_NOTICE}
+				message={notice}
 				busyReason={isBusy ? BUSY_REASON : undefined}
 			/>
 

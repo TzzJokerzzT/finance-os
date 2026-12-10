@@ -20,6 +20,16 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Variables de entorno
+
+Crea `.env.local` en la raíz con la URL base de la API. El cliente HTTP compartido la lee de `NEXT_PUBLIC_API_URL` y falla con un mensaje explícito si falta, en lugar de pedir una ruta relativa al dominio de la página.
+
+```bash
+NEXT_PUBLIC_API_URL=http://localhost:3001
+```
+
+Es una variable pública (`NEXT_PUBLIC_`): viaja al navegador y nunca debe contener secretos. El repositorio ignora `.env*`, así que esta es la referencia versionada de la variable y no hay un `.env.example` que copiar.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
