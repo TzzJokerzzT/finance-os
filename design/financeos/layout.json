@@ -1,61 +1,61 @@
 {
-  "arrangement": "free",
-  "positions": {
-    "system": {
-      "x": 3560,
-      "y": 0
-    },
-    "01-design-system.html": {
-      "x": 0,
-      "y": 159
-    },
-    "02-dashboard.html": {
-      "x": 1857,
-      "y": 100
-    },
-    "03-dashboard-mobile.html": {
-      "x": 1228,
-      "y": 2335
-    },
-    "04-cuentas.html": {
-      "x": 5080,
-      "y": 0
-    },
-    "05-movimientos.html": {
-      "x": 6600,
-      "y": 0
-    },
-    "06-presupuestos.html": {
-      "x": 8120,
-      "y": 0
-    },
-    "07-deudas.html": {
-      "x": 9640,
-      "y": 0
-    },
-    "08-metas.html": {
-      "x": 11160,
-      "y": 0
-    },
-    "09-analitica.html": {
-      "x": 12680,
-      "y": 0
-    },
-    "10-consultas.html": {
-      "x": 14200,
-      "y": 0
-    },
-    "11-reportes.html": {
-      "x": 15720,
-      "y": 0
-    },
-    "12-ajustes.html": {
-      "x": 17240,
-      "y": 0
-    },
-    "13-components.html": {
-      "x": 18760,
-      "y": 0
-    }
-  }
+	"arrangement": "free",
+	"positions": {
+		"system": {
+			"x": 3560,
+			"y": 0
+		},
+		"01-design-system.html": {
+			"x": 0,
+			"y": 159
+		},
+		"02-dashboard.html": {
+			"x": 1857,
+			"y": 100
+		},
+		"03-dashboard-mobile.html": {
+			"x": 1228,
+			"y": 2335
+		},
+		"04-cuentas.html": {
+			"x": 5080,
+			"y": 0
+		},
+		"05-movimientos.html": {
+			"x": 6600,
+			"y": 0
+		},
+		"06-presupuestos.html": {
+			"x": 8120,
+			"y": 0
+		},
+		"07-deudas.html": {
+			"x": 9640,
+			"y": 0
+		},
+		"08-metas.html": {
+			"x": 11160,
+			"y": 0
+		},
+		"09-analitica.html": {
+			"x": 12680,
+			"y": 0
+		},
+		"10-consultas.html": {
+			"x": 14200,
+			"y": 0
+		},
+		"11-reportes.html": {
+			"x": 15720,
+			"y": 0
+		},
+		"12-ajustes.html": {
+			"x": 17240,
+			"y": 0
+		},
+		"13-components.html": {
+			"x": 18760,
+			"y": 0
+		}
+	}
 }

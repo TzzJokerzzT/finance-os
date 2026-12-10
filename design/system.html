@@ -222,12 +222,12 @@
     function setTheme(name) {
       root.setAttribute("data-theme", name);
       buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-set") === name)); });
-      try { localStorage.setItem("financeos-theme", name); } catch (e) {}
+      try { localStorage.setItem("financeos-theme", name); } catch {}
       paint();
     }
     buttons.forEach(function (b) { b.addEventListener("click", function () { setTheme(b.getAttribute("data-set")); }); });
     var stored;
-    try { stored = localStorage.getItem("financeos-theme"); } catch (e) {}
+    try { stored = localStorage.getItem("financeos-theme"); } catch {}
     setTheme(stored === "light" ? "light" : "dark");
   })();
 </script>

@@ -319,7 +319,7 @@
 
     <div class="row-item">
       <span class="tx-icon in" aria-hidden="true">
-        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 12V4M4.6 7.4 8 4l3.4 3.4"/></svg>
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 12V4M4.6 7.4 8 4l3.4 3.4"/></svg>
       </span>
       <div>
         <div class="row-name">Nómina noviembre</div>
@@ -330,7 +330,7 @@
 
     <div class="row-item">
       <span class="tx-icon" aria-hidden="true">
-        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 4v8M4.6 8.6 8 12l3.4-3.4"/></svg>
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 4v8M4.6 8.6 8 12l3.4-3.4"/></svg>
       </span>
       <div>
         <div class="row-name">Arriendo apartamento</div>
@@ -341,7 +341,7 @@
 
     <div class="row-item">
       <span class="tx-icon" aria-hidden="true">
-        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 4v8M4.6 8.6 8 12l3.4-3.4"/></svg>
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 4v8M4.6 8.6 8 12l3.4-3.4"/></svg>
       </span>
       <div>
         <div class="row-name">Éxito Chapinero</div>
@@ -352,7 +352,7 @@
 
     <div class="row-item">
       <span class="tx-icon" aria-hidden="true">
-        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 4v8M4.6 8.6 8 12l3.4-3.4"/></svg>
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 4v8M4.6 8.6 8 12l3.4-3.4"/></svg>
       </span>
       <div>
         <div class="row-name">Uber · aeropuerto</div>
@@ -422,11 +422,11 @@
     }
     if (themeBtn) themeBtn.addEventListener("click", function () {
       root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
-      try { localStorage.setItem("financeos-theme", root.getAttribute("data-theme")); } catch (e) {}
+      try { localStorage.setItem("financeos-theme", root.getAttribute("data-theme")); } catch {}
       paintLabel();
     });
     var stored;
-    try { stored = localStorage.getItem("financeos-theme"); } catch (e) {}
+    try { stored = localStorage.getItem("financeos-theme"); } catch {}
     if (stored) root.setAttribute("data-theme", stored);
     paintLabel();
   })();

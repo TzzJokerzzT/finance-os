@@ -546,8 +546,9 @@
       if (!btn) return;
       btn.setAttribute("aria-label", root.getAttribute("data-theme") === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
     }
+    var stored = null;
     try {
-      var stored = localStorage.getItem(THEME_KEY);
+      stored = localStorage.getItem(THEME_KEY);
       if (stored === "light" || stored === "dark") root.setAttribute("data-theme", stored);
     } catch (e) {}
     paintThemeButton();
@@ -696,7 +697,6 @@
 
     var state = { report: "tx", fmt: "XLSX" };
 
-    var list = document.getElementById("reportList");
     var previewTitle = document.getElementById("previewTitle");
     var previewSub = document.getElementById("previewSub");
     var previewBadge = document.getElementById("previewBadge");
@@ -752,8 +752,9 @@
 
       var totalLabel = "";
       var totalValue = "";
+      var sum;
       if (dataset.sum) {
-        var sum = rows.reduce(function (acc, row) {
+        sum = rows.reduce(function (acc, row) {
           var v = row.c[dataset.sum.col];
           return acc + (typeof v === "number" ? v : 0);
         }, 0);
@@ -904,6 +905,8 @@
       dlStatus.textContent = "Generando " + fmt + " · 0 % · " + currentRows(ds()).length + " filas";
 
       var timer = window.setInterval(function () {
+        var size;
+        var file;
         pct = Math.min(100, pct + 25);
         progressBar.style.width = pct + "%";
         downloadBtn.textContent = "Generando " + fmt + "… " + pct + " %";
@@ -913,8 +916,8 @@
           downloading = false;
           downloadBtn.disabled = false;
           downloadBtn.textContent = "Descargar " + fmt;
-          var size = fmt === "PDF" ? "248 KB" : "96 KB";
-          var file = fileBase() + "_2026-11." + (fmt === "PDF" ? "pdf" : "xlsx");
+          size = fmt === "PDF" ? "248 KB" : "96 KB";
+          file = fileBase() + "_2026-11." + (fmt === "PDF" ? "pdf" : "xlsx");
           dlStatus.textContent = "Listo: " + file + " · " + size + " · 08:14";
           addExportRow(ds().name, fmt, size, file);
         }
