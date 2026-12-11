@@ -258,9 +258,11 @@ describe("RegisterForm", () => {
 		const { container } = renderWithProviders(<RegisterForm />);
 		fireEvent.submit(formElement(container));
 
-		expect(
-			await screen.findByText("Escribe tu nombre completo."),
-		).toBeVisible();
+		// La animación de entrada arranca el formulario en `opacity: 0` y
+		// jest-dom no da por visible ningún descendiente hasta que termina.
+		await waitFor(() => expect(formElement(container)).toBeVisible());
+
+		expect(screen.getByText("Escribe tu nombre completo.")).toBeVisible();
 		expect(
 			screen.getByText("Debes aceptar los términos y la política de datos."),
 		).toBeVisible();
@@ -306,7 +308,7 @@ describe("RegisterForm", () => {
 		expect(attempts).toBe(1);
 	});
 
-	test("durante un reenvío el aviso explica por qué los campos están deshabilitados", async () => {
+	test("durante un reenvío los campos se deshabilitan y el motivo no se repite en el formulario", async () => {
 		const gate = deferred();
 		let attempts = 0;
 
@@ -327,15 +329,20 @@ describe("RegisterForm", () => {
 		);
 
 		const user = userEvent.setup();
-		renderWithProviders(<RegisterForm />);
+		const { container } = renderWithProviders(<RegisterForm />);
 		await fillValidForm(user);
 		await user.click(submitButton());
 
 		await announced("Revisa los datos e inténtalo de nuevo.");
 
 		await user.click(submitButton());
-		expect(await screen.findByText(BUSY_REASON)).toBeVisible();
+
+		// El motivo ya viajó en el aviso emergente de la primera respuesta: el
+		// formulario no lo repite en línea, solo se deshabilita mientras envía.
+		await waitFor(() => expect(attempts).toBe(2));
+		expect(formElement(container)).toHaveAttribute("aria-busy", "true");
 		expect(screen.getByLabelText("Correo")).toBeDisabled();
+		expect(screen.queryByText(BUSY_REASON)).toBeNull();
 
 		gate.release();
 		await waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/login"));
