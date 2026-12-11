@@ -1,19 +1,18 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Checkbox } from "@heroui/react";
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import { Controller, useForm } from "react-hook-form";
 
-import { AuthField, AuthFieldError, AuthNotice } from "@/src/components/auth";
+import { AuthField, AuthFieldError } from "@/src/components/auth";
 import { Button } from "@/src/components/ui";
 import { LazyMotionTag } from "@/src/components/ui/animation";
 import { showToast } from "@/src/components/ui/toast";
 
 import { useRegister } from "../hooks/use-register";
-import { BUSY_REASON, DEFAULT_VALUES } from "../utils/constants";
+import { DEFAULT_VALUES } from "../utils/constants";
 import { REGISTER_FIELDS } from "../utils/register-api-errors";
 import { toRegisterPayload } from "../utils/register-payload";
 import { registerSchema } from "../utils/register-schema";
@@ -42,16 +41,9 @@ export function RegisterForm() {
 		});
 
 	const register = useRegister();
-	const [notice, setNotice] = useState<string | undefined>(undefined);
 
 	const isBusy = register.isPending;
 	const password = watch("password");
-
-	/** Editar después de un fallo descarta el aviso general anterior. */
-	function changeField<T>(onFieldChange: (value: T) => void, value: T) {
-		onFieldChange(value);
-		setNotice(undefined);
-	}
 
 	function onSubmit(values: RegisterValues) {
 		// Mientras la petición está en vuelo no se envía una segunda vez.
@@ -62,7 +54,6 @@ export function RegisterForm() {
 		register.mutate(toRegisterPayload(values), {
 			onSuccess: () => {
 				reset(DEFAULT_VALUES);
-				setNotice(undefined);
 				showToast("Cuenta creada correctamente", "success");
 				router.replace("/login");
 			},
@@ -75,8 +66,6 @@ export function RegisterForm() {
 						setError(field, { type: "server", message });
 					}
 				}
-
-				setNotice(error.message);
 			},
 		});
 	}
@@ -110,7 +99,7 @@ export function RegisterForm() {
 							autoComplete="name"
 							placeholder="Nombre y apellido"
 							value={field.value}
-							onChange={(value) => changeField(field.onChange, value)}
+							onChange={field.onChange}
 							error={fieldState.error?.message}
 							isDisabled={isBusy}
 							inputRef={field.ref}
@@ -129,7 +118,7 @@ export function RegisterForm() {
 							autoComplete="email"
 							placeholder="nombre@dominio.co"
 							value={field.value}
-							onChange={(value) => changeField(field.onChange, value)}
+							onChange={field.onChange}
 							error={fieldState.error?.message}
 							isDisabled={isBusy}
 							inputRef={field.ref}
@@ -150,7 +139,7 @@ export function RegisterForm() {
 								placeholder="Crea una contraseña"
 								revealable
 								value={field.value}
-								onChange={(value) => changeField(field.onChange, value)}
+								onChange={field.onChange}
 								error={fieldState.error?.message}
 								isDisabled={isBusy}
 								inputRef={field.ref}
@@ -172,7 +161,7 @@ export function RegisterForm() {
 							placeholder="Repite la contraseña"
 							revealable
 							value={field.value}
-							onChange={(value) => changeField(field.onChange, value)}
+							onChange={field.onChange}
 							error={fieldState.error?.message}
 							isDisabled={isBusy}
 							inputRef={field.ref}
@@ -188,7 +177,7 @@ export function RegisterForm() {
 							name={field.name}
 							inputRef={field.ref}
 							isSelected={field.value}
-							onChange={(selected) => changeField(field.onChange, selected)}
+							onChange={field.onChange}
 							isDisabled={isBusy}
 							isInvalid={Boolean(fieldState.error)}
 							isRequired

@@ -1,0 +1,5 @@
+#!/usr/bin/env sh
+#
+# Valida el mensaje del commit contra Conventional Commits
+# (`commitlint.config.mjs`). `$1` es la ruta del archivo con el mensaje.
+bun run commitlint --edit "$1"
