@@ -979,10 +979,12 @@
       var saldo = PLAN.saldo;
       var interest = 0;
       var n = 0;
+      var i;
+      var capital;
       while (saldo > 0 && n < 400) {
-        var i = Math.round(saldo * PLAN.rate);
+        i = Math.round(saldo * PLAN.rate);
         interest += i;
-        var capital = PLAN.cuota - i - PLAN.seguro + extra;
+        capital = PLAN.cuota - i - PLAN.seguro + extra;
         if (capital <= 0) break;
         if (capital >= saldo) capital = saldo;
         saldo -= capital;

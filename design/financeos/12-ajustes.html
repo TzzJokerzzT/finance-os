@@ -880,14 +880,16 @@
       return value === "light" ? "light" : "dark";
     }
     function paintThemeUI() {
+      var resolved;
+      var source;
       root.setAttribute("data-theme", resolveTheme(themeValue));
       Array.prototype.forEach.call(document.querySelectorAll("[data-theme-opt]"), function (card) {
         card.setAttribute("aria-checked", card.getAttribute("data-theme-opt") === themeValue ? "true" : "false");
       });
       var now = document.getElementById("themeNow");
       if (now) {
-        var resolved = resolveTheme(themeValue);
-        var source = themeValue === "system" ? "según la preferencia del sistema" : "guardado en este dispositivo";
+        resolved = resolveTheme(themeValue);
+        source = themeValue === "system" ? "según la preferencia del sistema" : "guardado en este dispositivo";
         now.textContent = "Ahora: " + (resolved === "dark" ? "oscuro" : "claro") + " · " + source + ".";
       }
       var btn = document.getElementById("themeBtn");
@@ -899,8 +901,9 @@
       paintThemeUI();
     }
 
+    var storedTheme = null;
     try {
-      var storedTheme = localStorage.getItem(THEME_KEY);
+      storedTheme = localStorage.getItem(THEME_KEY);
       if (storedTheme === "light" || storedTheme === "dark" || storedTheme === "system") themeValue = storedTheme;
     } catch (e) {}
     paintThemeUI();
@@ -1072,8 +1075,9 @@
     [currency, timezone, dateFormat].forEach(function (select) {
       if (select) select.addEventListener("change", paintExample);
     });
+    var storedLocale = null;
     try {
-      var storedLocale = JSON.parse(localStorage.getItem(LOCALE_KEY) || "null");
+      storedLocale = JSON.parse(localStorage.getItem(LOCALE_KEY) || "null");
       if (storedLocale && CUR[storedLocale.currency]) currency.value = storedLocale.currency;
       if (storedLocale && TZ[storedLocale.timezone]) timezone.value = storedLocale.timezone;
       if (storedLocale && MONTH_STYLE[storedLocale.dateFormat]) dateFormat.value = storedLocale.dateFormat;

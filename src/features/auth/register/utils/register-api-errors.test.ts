@@ -1,10 +1,6 @@
-// `bun test` es el único ejecutor disponible sin instalar dependencias.
-// @types/bun no está instalado (la tarea prohíbe añadir dependencias), así que
-// la siguiente línea se queda sin tipos.
+import { describe, expect, test } from "vitest";
 
 import { mapRegisterApiError, toRegisterApiError } from "./register-api-errors";
-// @ts-expect-error — bun:test no trae tipos en este repositorio.
-import { describe, expect, test } from "bun:test";
 
 const FALLBACK =
 	"No pudimos crear tu cuenta. Revisa los datos e inténtalo de nuevo.";

@@ -24,6 +24,12 @@
 					"enabled": false
 				}
 			}
+		},
+		{
+			"includes": ["package.json", "tsconfig.json"],
+			"formatter": {
+				"enabled": false
+			}
 		}
 	],
 	"formatter": {

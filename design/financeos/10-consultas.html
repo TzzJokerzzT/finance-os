@@ -706,8 +706,9 @@
       if (!btn) return;
       btn.setAttribute("aria-label", root.getAttribute("data-theme") === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
     }
+    var stored = null;
     try {
-      var stored = localStorage.getItem(THEME_KEY);
+      stored = localStorage.getItem(THEME_KEY);
       if (stored === "light" || stored === "dark") root.setAttribute("data-theme", stored);
     } catch (e) {}
     paintThemeButton();
@@ -796,8 +797,10 @@
 
     function answerFor(text) {
       var q = text.toLowerCase();
-      for (var i = 0; i < ANSWERS.length; i++) {
-        for (var j = 0; j < ANSWERS[i].keys.length; j++) {
+      var i;
+      var j;
+      for (i = 0; i < ANSWERS.length; i++) {
+        for (j = 0; j < ANSWERS[i].keys.length; j++) {
           if (q.indexOf(ANSWERS[i].keys[j]) !== -1) return ANSWERS[i];
         }
       }

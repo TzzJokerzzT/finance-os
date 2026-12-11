@@ -303,10 +303,11 @@
     var mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
     function readPreference() {
+      var stored;
       try {
-        var stored = window.localStorage.getItem(THEME_KEY);
+        stored = window.localStorage.getItem(THEME_KEY);
         if (stored === "light" || stored === "dark" || stored === "system") return stored;
-      } catch (error) {}
+      } catch {}
       return "system";
     }
 
@@ -329,13 +330,14 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-theme-pref]"), function (btn) {
       btn.addEventListener("click", function () {
         preference = btn.getAttribute("data-theme-pref");
-        try { window.localStorage.setItem(THEME_KEY, preference); } catch (error) {}
+        try { window.localStorage.setItem(THEME_KEY, preference); } catch {}
         paintTheme();
       });
     });
 
+    var onSchemeChange;
     if (mq) {
-      var onSchemeChange = function () { if (preference === "system") paintTheme(); };
+      onSchemeChange = function () { if (preference === "system") paintTheme(); };
       if (mq.addEventListener) mq.addEventListener("change", onSchemeChange);
       else if (mq.addListener) mq.addListener(onSchemeChange);
     }
