@@ -9,6 +9,7 @@ import { Controller, useForm } from "react-hook-form";
 
 import { AuthField, AuthFieldError, AuthNotice } from "@/src/components/auth";
 import { Button } from "@/src/components/ui";
+import { LazyMotionTag } from "@/src/components/ui/animation";
 import { showToast } from "@/src/components/ui/toast";
 
 import { useRegister } from "../hooks/use-register";
@@ -81,7 +82,11 @@ export function RegisterForm() {
 	}
 
 	return (
-		<form
+		<LazyMotionTag
+			initial={{ opacity: 0, x: 20 }}
+			animate={{ opacity: 1, x: 0 }}
+			transition={{ duration: 0.5 }}
+			tag="form"
 			noValidate
 			aria-busy={isBusy}
 			onSubmit={handleSubmit(onSubmit)}
@@ -207,11 +212,6 @@ export function RegisterForm() {
 				Crear cuenta
 			</Button>
 
-			<AuthNotice
-				message={notice}
-				busyReason={isBusy ? BUSY_REASON : undefined}
-			/>
-
 			<p className="text-center text-body text-text-2">
 				¿Ya tienes cuenta?{" "}
 				<Link
@@ -221,6 +221,6 @@ export function RegisterForm() {
 					Entrar
 				</Link>
 			</p>
-		</form>
+		</LazyMotionTag>
 	);
 }
