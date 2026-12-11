@@ -1,0 +1,5 @@
+#!/usr/bin/env sh
+#
+# Antes de publicar: lo del commit más el build, para no subir algo que
+# compila en pruebas y falla al empaquetar.
+sh scripts/verify.sh push

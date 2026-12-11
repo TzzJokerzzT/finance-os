@@ -33,6 +33,8 @@ Abre [http://localhost:3000](http://localhost:3000).
 | `bun run typecheck` | `next typegen` y después `tsc --noEmit`. |
 | `bun run lint` | Biome: formato, lint y orden de imports. Debe terminar en 0 errores. |
 | `bun run format` | Biome reescribe el formato de todo el repositorio. |
+| `bun run commitlint --edit <archivo>` | Valida un mensaje de commit suelto con la convención del repositorio. |
+| `bun run verify` | Las cuatro comprobaciones del `pre-push` seguidas: `lint`, `typecheck`, `test` y `build`. |
 
 ### Por qué el typecheck ejecuta `next typegen`
 
@@ -43,7 +45,7 @@ Abre [http://localhost:3000](http://localhost:3000).
 - **Vitest 5** con entorno `jsdom`, **React Testing Library** para componentes y hooks, y **MSW 3** para el tráfico HTTP.
 - Configuración única en `vitest.config.mts`; el arnés compartido vive en `src/test/` (`setup.ts`, `render.tsx`, `msw/server.ts`).
 - Los archivos de prueba se colocan junto al módulo que cubren: `foo.ts` → `foo.test.ts`, `bar.tsx` → `bar.test.tsx`.
-- Estado actual: **17 archivos, 88 pruebas**.
+- Estado actual: **18 archivos, 92 pruebas**.
 
 ```bash
 bun run test                                        # toda la suite
@@ -59,6 +61,32 @@ Dos garantías del arnés que conviene no romper:
 ### El login está fuera de este alcance
 
 `src/features/auth/login/**` corresponde a otro equipo. La configuración del runner excluye esa ruta de forma explícita y su archivo de pruebas sigue escrito para `bun:test`: **no se migra ni se le añaden pruebas aquí**.
+
+## Git hooks y mensajes de commit
+
+Husky entra con `bun install`: el script `prepare` que Bun ejecuta solo deja `core.hooksPath` apuntando a `.husky/_`. En un clon recién hecho no hay nada más que hacer; si `git config core.hooksPath` no devuelve `.husky/_`, ejecuta `bun run prepare`.
+
+| Hook | Qué corre |
+| --- | --- |
+| `commit-msg` | `commitlint` valida el mensaje contra Conventional Commits. |
+| `pre-commit` | `lint`, `typecheck` y `test` (`sh scripts/verify.sh commit`). |
+| `pre-push` | Lo anterior más `build` (`sh scripts/verify.sh push`). |
+
+Los pasos están enumerados en un solo lugar, `scripts/verify.sh`, para que `pre-push` no pueda quedarse por debajo de `pre-commit` cuando alguien añada una comprobación. Los hooks **no** sustituyen al CI: `git commit --no-verify` los salta, así que `.github/workflows/ci.yml` repite los pasos y sigue siendo la autoridad.
+
+El primer commit en un checkout limpio es más lento porque `next typegen` y `tsc` parten de cero; el `build` del `pre-push` es el paso caro, y es intencional: atrapa lo que compila en pruebas y falla al empaquetar.
+
+### Formato del mensaje
+
+`tipo(alcance opcional): asunto`, con los tipos de Conventional Commits: `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style` y `test`.
+
+```text
+feat(auth): agregar recuperación de contraseña
+fix: corregir la moneda del resumen
+docs: documentar los hooks
+```
+
+Las reglas viven en `commitlint.config.mjs`: se hereda `@commitlint/config-conventional` y se añaden dos restricciones (asunto sin punto final, cabecera de 72 caracteres como máximo). Los mensajes de merge y de revert los ignora `commitlint` por defecto, así que no hay que reformatearlos.
 
 ## Integración continua
 
