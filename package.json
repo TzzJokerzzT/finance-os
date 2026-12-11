@@ -10,7 +10,10 @@
     "test:watch": "vitest",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "biome check",
-    "format": "biome format --write"
+    "format": "biome format --write",
+    "commitlint": "commitlint",
+    "verify": "sh scripts/verify.sh push",
+    "prepare": "husky"
   },
   "dependencies": {
     "@heroui/react": "^3.2.8",
@@ -29,6 +32,8 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.2",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
@@ -39,6 +44,7 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.1",
     "babel-plugin-react-compiler": "1.0.0",
+    "husky": "^9.1.7",
     "jsdom": "^31.1.0",
     "msw": "^3.0.10",
     "tailwindcss": "4.3.3",

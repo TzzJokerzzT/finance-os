@@ -1,0 +1,8 @@
+#!/usr/bin/env sh
+#
+# Antes de crear el commit: lo mismo que exige el CI, sin el build.
+# Un commit que no pasa aquí no pasaría el pipeline.
+#
+# `git commit --no-verify` lo salta; úsalo solo para un commit de trabajo
+# local que vayas a reescribir antes de publicarlo.
+sh scripts/verify.sh commit
