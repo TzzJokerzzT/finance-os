@@ -2,9 +2,9 @@
 // @types/bun no está instalado (la tarea prohíbe añadir dependencias), así que
 // la siguiente línea se queda sin tipos.
 
+import { PASSWORD_MIN_LENGTH } from "./types";
 import {
 	firstInvalidField,
-	PASSWORD_MIN_LENGTH,
 	validateEmail,
 	validateLogin,
 	validatePassword,

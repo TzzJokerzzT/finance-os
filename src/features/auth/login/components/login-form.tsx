@@ -1,114 +1,65 @@
 "use client";
 
-import { type FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { valibotResolver } from "@hookform/resolvers/valibot";
+import { Controller, useForm } from "react-hook-form";
 
-import { AuthField, AuthNotice } from "@/src/components/auth";
+import { AuthField } from "@/src/components/auth";
 import { Button } from "@/src/components/ui";
+import { LazyMotionTag } from "@/src/components/ui/animation";
+import { showToast } from "@/src/components/ui/toast";
 
-import {
-	firstInvalidField,
-	type LoginErrors,
-	validateLogin,
-} from "../utils/validation";
+import { useLogin } from "../hooks/use-login";
+import { DEFAULT_VALUES } from "../utils/constants";
+import { toLoginPayload } from "../utils/login-payload";
+import { loginSchema } from "../utils/login-schema";
+import { LOGIN_FIELDS, type LoginValues } from "../utils/types";
 
-/** Copy exacto de la especificación: la autenticación no se simula. */
-const AUTH_NOTICE = "La autenticación se conecta en E1-H1.";
-
-const BUSY_REASON =
-	"Los campos están deshabilitados mientras se envía el formulario.";
-
-/** La comprobación es local: estos tiempos solo hacen visible el estado. */
-const VALIDATING_MS = 300;
-const LOADING_MS = 900;
-
-type Status = "idle" | "validating" | "loading" | "notice";
-
-/**
- * Formulario de acceso. Valida con las funciones puras de `utils/validation` y
- * recorre los estados normal → validando → cargando → aviso. No hay llamada de
- * red, ni sesión, ni redirección: con datos válidos el aviso en línea dice que
- * la autenticación se conecta en E1-H1.
- */
 export function LoginForm() {
-	const [email, setEmail] = useState("");
-	const [password, setPassword] = useState("");
-	const [errors, setErrors] = useState<LoginErrors>({});
-	const [status, setStatus] = useState<Status>("idle");
+	const router = useRouter();
+	const { control, handleSubmit, setError } = useForm<LoginValues>({
+		resolver: valibotResolver(loginSchema),
+		criteriaMode: "all",
+		defaultValues: DEFAULT_VALUES,
+	});
 
-	const emailRef = useRef<HTMLInputElement>(null);
-	const passwordRef = useRef<HTMLInputElement>(null);
-	const inputRefs = { email: emailRef, password: passwordRef };
+	const login = useLogin();
 
-	const isBusy = status === "validating" || status === "loading";
+	const isBusy = login.isPending;
 
-	useEffect(() => {
-		if (status === "validating") {
-			const timer = window.setTimeout(
-				() => setStatus("loading"),
-				VALIDATING_MS,
-			);
-			return () => window.clearTimeout(timer);
-		}
-
-		if (status === "loading") {
-			const timer = window.setTimeout(() => setStatus("notice"), LOADING_MS);
-			return () => window.clearTimeout(timer);
-		}
-
-		return undefined;
-	}, [status]);
-
-	function resetStatusFromNotice() {
-		if (status === "notice") {
-			setStatus("idle");
-		}
-	}
-
-	function handleEmailChange(value: string) {
-		setEmail(value);
-		setErrors((current) => ({ ...current, email: undefined }));
-		resetStatusFromNotice();
-	}
-
-	function handlePasswordChange(value: string) {
-		setPassword(value);
-		setErrors((current) => ({ ...current, password: undefined }));
-		resetStatusFromNotice();
-	}
-
-	function handleSubmit(event: FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-
+	const onSubmit = (values: LoginValues) => {
 		if (isBusy) {
 			return;
 		}
 
-		const nextErrors = validateLogin({ email, password });
-		setErrors(nextErrors);
-
-		const invalid = firstInvalidField(nextErrors);
-
-		if (invalid) {
-			setStatus("idle");
-			inputRefs[invalid].current?.focus();
-			return;
-		}
-
-		setStatus("validating");
-	}
-
-	function handleRecovery() {
-		if (!isBusy) {
-			setStatus("notice");
-		}
-	}
+		login.mutate(toLoginPayload(values), {
+			onSuccess: () => {
+				showToast("Sesión iniciada correctamente", "success");
+				router.replace("/design-system");
+			},
+			onError: (error) => {
+				// El hook ya tradujo la respuesta: aquí solo se reparte.
+				showToast(error.message || "Error al iniciar sesión", "error");
+				for (const field of LOGIN_FIELDS) {
+					const message = error.fieldErrors[field];
+					if (message) {
+						setError(field, { type: "server", message });
+					}
+				}
+			},
+		});
+	};
 
 	return (
-		<form
+		<LazyMotionTag
+			initial={{ opacity: 0, x: 20 }}
+			animate={{ opacity: 1, x: 0 }}
+			transition={{ duration: 0.5 }}
+			tag="form"
 			noValidate
 			aria-busy={isBusy}
-			onSubmit={handleSubmit}
+			onSubmit={handleSubmit(onSubmit)}
 			className="flex flex-col gap-s-5"
 		>
 			<div>
@@ -119,37 +70,49 @@ export function LoginForm() {
 			</div>
 
 			<div className="flex flex-col gap-s-4">
-				<AuthField
-					label="Correo"
+				<Controller
+					control={control}
 					name="email"
-					type="email"
-					autoComplete="email"
-					placeholder="nombre@dominio.co"
-					value={email}
-					onChange={handleEmailChange}
-					error={errors.email}
-					isDisabled={isBusy}
-					inputRef={emailRef}
+					render={({ field, fieldState }) => (
+						<AuthField
+							label="Email"
+							name={field.name}
+							autoComplete="email"
+							placeholder="nombre@dominio.co"
+							value={field.value}
+							onChange={field.onChange}
+							error={fieldState.error?.message}
+							isDisabled={isBusy}
+							inputRef={field.ref}
+						/>
+					)}
 				/>
 
 				<div className="flex flex-col gap-s-1">
-					<AuthField
-						label="Contraseña"
+					<Controller
+						control={control}
 						name="password"
-						type="password"
-						autoComplete="current-password"
-						placeholder="Tu contraseña"
-						revealable
-						value={password}
-						onChange={handlePasswordChange}
-						error={errors.password}
-						isDisabled={isBusy}
-						inputRef={passwordRef}
+						render={({ field, fieldState }) => (
+							<AuthField
+								label="Contraseña"
+								name={field.name}
+								type="password"
+								autoComplete="new-password"
+								placeholder="Crea una contraseña"
+								revealable
+								value={field.value}
+								onChange={field.onChange}
+								error={fieldState.error?.message}
+								isDisabled={isBusy}
+								inputRef={field.ref}
+							/>
+						)}
 					/>
+
 					<div className="flex justify-end">
 						<button
 							type="button"
-							onClick={handleRecovery}
+							//	onClick={handleRecovery}
 							className="text-small text-text-2 underline decoration-border-strong underline-offset-2 hover:text-text-1 hover:decoration-accent"
 						>
 							¿Olvidaste tu contraseña?
@@ -162,10 +125,10 @@ export function LoginForm() {
 				Entrar
 			</Button>
 
-			<AuthNotice
-				message={status === "idle" ? undefined : AUTH_NOTICE}
-				busyReason={isBusy ? BUSY_REASON : undefined}
-			/>
+			{/* <AuthNotice */}
+			{/* 	message={status === "idle" ? undefined : AUTH_NOTICE} */}
+			{/* 	busyReason={isBusy ? BUSY_REASON : undefined} */}
+			{/* /> */}
 
 			<p className="text-center text-body text-text-2">
 				¿No tienes cuenta?{" "}
@@ -176,6 +139,6 @@ export function LoginForm() {
 					Crear una cuenta
 				</Link>
 			</p>
-		</form>
+		</LazyMotionTag>
 	);
 }

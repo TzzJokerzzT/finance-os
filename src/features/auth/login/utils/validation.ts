@@ -1,24 +1,10 @@
-/**
- * Validación de acceso · funciones puras, sin React y sin dependencias.
- *
- * Vive fuera del componente para poder probarse sola y para que el formulario
- * solo decida *cuándo* validar, no *cómo*. Los mensajes son específicos y
- * accionables: dicen qué falta y cómo corregirlo.
- */
-
-export const PASSWORD_MIN_LENGTH = 10;
-
-/** Orden de recorrido del formulario; el foco va al primer campo con error. */
-export const LOGIN_FIELDS = ["email", "password"] as const;
-
-export type LoginField = (typeof LOGIN_FIELDS)[number];
-
-export type LoginErrors = Partial<Record<LoginField, string>>;
-
-export interface LoginValues {
-	email: string;
-	password: string;
-}
+import {
+	LOGIN_FIELDS,
+	type LoginErrors,
+	type LoginField,
+	type LoginValues,
+	PASSWORD_MIN_LENGTH,
+} from "./types";
 
 /**
  * Forma del correo: texto, una arroba, dominio con punto y extensión de dos
