@@ -10,7 +10,7 @@ import {
 	type RegisterApiError,
 	toRegisterApiError,
 } from "../utils/register-api-errors";
-import type { RegisterPayload } from "../utils/register-payload";
+import type { RegisterPayload } from "../utils/types";
 
 /**
  * Mutación de registro sobre TanStack Query.

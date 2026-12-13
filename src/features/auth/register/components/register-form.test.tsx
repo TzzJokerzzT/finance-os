@@ -26,11 +26,8 @@ import { renderWithProviders } from "@/src/test/render";
 
 import { REGISTER_ENDPOINT } from "../services/register-service";
 import { BUSY_REASON } from "../utils/constants";
-import {
-	type RegisterPayload,
-	toRegisterPayload,
-} from "../utils/register-payload";
-import type { RegisterValues } from "../utils/validation";
+import { toRegisterPayload } from "../utils/register-payload";
+import type { RegisterPayload, RegisterValues } from "../utils/types";
 import { RegisterForm } from "./register-form";
 
 const { replaceMock } = vi.hoisted(() => ({ replaceMock: vi.fn() }));

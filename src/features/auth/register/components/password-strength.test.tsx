@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 
+import { PASSWORD_STRENGTH_LABEL } from "../utils/constants";
 import { PASSWORD_MIN_LENGTH } from "../utils/register-schema";
-import { PASSWORD_STRENGTH_LABEL } from "../utils/validation";
 import {
 	EMPTY_STRENGTH_LABEL,
 	PasswordStrengthMeter,

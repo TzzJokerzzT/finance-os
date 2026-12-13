@@ -1,5 +1,10 @@
 import { isAxiosError } from "axios";
 
+import {
+	FALLBACK_MESSAGE,
+	NETWORK_MESSAGE,
+} from "@/src/utils/error-default-message";
+
 /**
  * Traducción de los errores del backend a lo que el formulario sabe pintar:
  * un mensaje por campo y, si sobra algo, un aviso general (S4).
@@ -27,14 +32,6 @@ export interface RegisterApiError {
 	fieldErrors: RegisterFieldErrors;
 	message?: string;
 }
-
-/** Frase de respaldo cuando la API no dejó ningún mensaje utilizable. */
-const FALLBACK_MESSAGE =
-	"No pudimos crear tu cuenta. Revisa los datos e inténtalo de nuevo.";
-
-/** Sin respuesta del servidor no hay cuerpo que leer: se explica la conexión. */
-const NETWORK_MESSAGE =
-	"No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.";
 
 /**
  * Alias con los que la API puede nombrar cada campo. Se normaliza la clave

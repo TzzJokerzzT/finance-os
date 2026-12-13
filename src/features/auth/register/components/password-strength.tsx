@@ -1,11 +1,11 @@
 import { classes } from "@/src/components/ui/classes";
 
-import { PASSWORD_MIN_LENGTH } from "../utils/register-schema";
 import {
 	PASSWORD_STRENGTH_LABEL,
 	PASSWORD_STRENGTH_LEVEL,
-	type PasswordStrength as Strength,
-} from "../utils/validation";
+} from "../utils/constants";
+import { PASSWORD_MIN_LENGTH } from "../utils/register-schema";
+import type { PasswordStrength as Strength } from "../utils/types";
 
 const TONE: Record<Strength, { bar: string; text: string }> = {
 	weak: { bar: "bg-danger", text: "text-danger" },

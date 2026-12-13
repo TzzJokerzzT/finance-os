@@ -22,7 +22,7 @@ import {
 } from "@/src/test/msw/server";
 
 import { toRegisterPayload } from "../utils/register-payload";
-import type { RegisterValues } from "../utils/validation";
+import type { RegisterValues } from "../utils/types";
 import { REGISTER_ENDPOINT, registerAccount } from "./register-service";
 
 const VALUES: RegisterValues = {
