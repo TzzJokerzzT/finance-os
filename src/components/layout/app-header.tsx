@@ -5,8 +5,9 @@ import { Dropdown, Label } from "@heroui/react";
 import { Bell, Menu, Search, X } from "lucide-react";
 
 import { Avatar, Button, Select, ThemeSwitch } from "@/src/components/ui";
+import { showToast } from "@/src/components/ui/toast";
+import { useLogout } from "@/src/hooks/use-logout";
 import { useCurrentUser } from "@/src/hooks/use-user";
-import { logoutSession } from "@/src/services/auth/session-service";
 
 import { findNavItem } from "./nav-items";
 
@@ -41,9 +42,17 @@ export function AppHeader({
 
 	const userName = user?.user.displayName ?? "Usuario";
 
+	const logout = useLogout();
+
 	const handlerLogout = () => {
-		logoutSession();
-		router.replace("/login");
+		logout.mutate(undefined, {
+			onSuccess: () => {
+				router.replace("/login");
+			},
+			onError: () => {
+				showToast("No pudimos cerrar la sesión. Inténtalo de nuevo.", "error");
+			},
+		});
 	};
 
 	return (
@@ -119,7 +128,12 @@ export function AppHeader({
 				<ThemeSwitch />
 
 				<Dropdown>
-					<Button tone="ghost" className="flex flex-wrap gap-3" size="sm">
+					<Button
+						tone="ghost"
+						className="flex flex-wrap gap-3"
+						size="sm"
+						aria-label={`Cuenta de ${userName}`}
+					>
 						<Avatar
 							name={userName}
 							// src={user?.user.photoURL ?? undefined}
@@ -128,17 +142,15 @@ export function AppHeader({
 							size="sm"
 						/>
 						<p className="text-[11px] font-semibold text-text-2">Menu</p>
-						<Button tone="ghost" isIconOnly aria-label="Abrir menu">
-							<Dropdown.Popover className="max-w-[290px]">
-								<Dropdown.Menu>
-									<Dropdown.Item onClick={handlerLogout}>
-										<X size={14} strokeWidth={1.5} aria-hidden="true" />
-										<Label>Cerrar Sesión</Label>
-									</Dropdown.Item>
-								</Dropdown.Menu>
-							</Dropdown.Popover>
-						</Button>
 					</Button>
+					<Dropdown.Popover className="max-w-[290px]">
+						<Dropdown.Menu>
+							<Dropdown.Item onClick={handlerLogout}>
+								<X size={14} strokeWidth={1.5} aria-hidden="true" />
+								<Label>Cerrar Sesión</Label>
+							</Dropdown.Item>
+						</Dropdown.Menu>
+					</Dropdown.Popover>
 				</Dropdown>
 			</div>
 		</header>

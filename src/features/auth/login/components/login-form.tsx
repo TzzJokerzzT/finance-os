@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { valibotResolver } from "@hookform/resolvers/valibot";
+import { useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
 
 import { AuthField } from "@/src/components/auth";
 import { Button } from "@/src/components/ui";
 import { LazyMotionTag } from "@/src/components/ui/animation";
 import { showToast } from "@/src/components/ui/toast";
+import { SESSION_QUERY_KEY } from "@/src/hooks/use-user";
 
 import { useLogin } from "../hooks/use-login";
 import { DEFAULT_VALUES } from "../utils/constants";
@@ -18,6 +20,7 @@ import { LOGIN_FIELDS, type LoginValues } from "../utils/types";
 
 export function LoginForm() {
 	const router = useRouter();
+	const queryClient = useQueryClient();
 	const { control, handleSubmit, setError } = useForm<LoginValues>({
 		resolver: valibotResolver(loginSchema),
 		criteriaMode: "all",
@@ -35,6 +38,9 @@ export function LoginForm() {
 
 		login.mutate(toLoginPayload(values), {
 			onSuccess: () => {
+				// Un 401 previo de /me queda cacheado y la guarda redirigiría al
+				// login al entrar al dashboard; se descarta para consultar de nuevo.
+				queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
 				showToast("Sesión iniciada correctamente", "success");
 				router.replace("/dashboard");
 			},

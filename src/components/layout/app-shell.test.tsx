@@ -117,7 +117,7 @@ describe("AppShell", () => {
 			within(header).getByRole("button", { name: "Notificaciones" }),
 		).toBeInTheDocument();
 		expect(
-			within(header).getByRole("button", { name: "Abrir menu" }),
+			within(header).getByRole("button", { name: "Cuenta de Usuario" }),
 		).toBeInTheDocument();
 		for (const themeLabel of ["Claro", "Oscuro", "Sistema"]) {
 			expect(
