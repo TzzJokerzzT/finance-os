@@ -13,6 +13,8 @@ export const IDLE_STORAGE_KEY = "financeos-session-idle-deadline";
 
 const IDLE_TICK_MS = 1_000;
 const IDLE_ACTIVITY_THROTTLE_MS = 5_000;
+/** Margen local mientras el servidor confirma una renovación en vuelo. */
+const RENEW_GRACE_MS = 15_000;
 const ACTIVITY_EVENTS = [
 	"pointerdown",
 	"keydown",
@@ -27,7 +29,7 @@ export interface UseIdleSessionOptions {
 	expiresAt?: string | null;
 	onExpire?: () => void;
 	/** Pide al servidor que deslice la ventana de inactividad. */
-	onRenew?: () => void;
+	onRenew?: () => void | Promise<unknown>;
 }
 
 export interface IdleSession {
@@ -125,6 +127,8 @@ export function useIdleSession({
 	const expiresAtRef = useRef(expiresAt);
 	const serverModeRef = useRef(false);
 	const serverDeadlineRef = useRef<number | null>(null);
+	const requestRenewRef = useRef<(() => void) | null>(null);
+	const renewingRef = useRef(false);
 
 	useEffect(() => {
 		onExpireRef.current = onExpire;
@@ -143,10 +147,13 @@ export function useIdleSession({
 		const parsedExpiresAt = parseServerExpiresAt(expiresAtRef.current);
 
 		if (parsedExpiresAt !== null) {
+			// La ventana de inactividad es relativa al momento de la respuesta:
+			// así un reloj de cliente desfasado no adelanta ni retrasa el cierre.
 			serverModeRef.current = true;
 			serverDeadlineRef.current = parsedExpiresAt;
-			deadlineRef.current = parsedExpiresAt;
-			writeStoredDeadline(parsedExpiresAt);
+			const nextDeadline = now + timeoutMs;
+			deadlineRef.current = nextDeadline;
+			writeStoredDeadline(nextDeadline);
 		} else {
 			serverModeRef.current = false;
 			serverDeadlineRef.current = null;
@@ -213,7 +220,7 @@ export function useIdleSession({
 			lastActivityRef.current = activityNow;
 			if (serverModeRef.current) {
 				// El servidor es el único que puede deslizar su deadline.
-				onRenewRef.current?.();
+				requestRenewRef.current?.();
 				return;
 			}
 			const nextDeadline = activityNow + timeoutMs;
@@ -245,9 +252,6 @@ export function useIdleSession({
 			}
 
 			deadlineRef.current = nextDeadline;
-			if (serverModeRef.current) {
-				serverDeadlineRef.current = nextDeadline;
-			}
 			sync();
 		};
 
@@ -291,10 +295,49 @@ export function useIdleSession({
 
 		serverModeRef.current = true;
 		serverDeadlineRef.current = parsedExpiresAt;
-		deadlineRef.current = parsedExpiresAt;
-		writeStoredDeadline(parsedExpiresAt);
+		const nextDeadline = Date.now() + timeoutMs;
+		deadlineRef.current = nextDeadline;
+		writeStoredDeadline(nextDeadline);
 		syncRef.current?.();
-	}, [expiresAt]);
+	}, [expiresAt, timeoutMs]);
+
+	const requestRenew = useCallback(() => {
+		if (expiredRef.current || renewingRef.current) {
+			return;
+		}
+
+		// Da un margen local mientras el servidor confirma: si quedaban pocos
+		// segundos, el tick no debe cerrar la sesión antes de la respuesta.
+		const now = Date.now();
+		const currentDeadline = deadlineRef.current;
+		const graceDeadline = now + RENEW_GRACE_MS;
+		if (currentDeadline === null || currentDeadline < graceDeadline) {
+			deadlineRef.current = graceDeadline;
+			writeStoredDeadline(graceDeadline);
+			setRemainingMs(graceDeadline - now);
+		}
+
+		renewingRef.current = true;
+		const result = onRenewRef.current?.();
+		if (result && typeof (result as Promise<unknown>).then === "function") {
+			void (result as Promise<unknown>).then(
+				() => {
+					renewingRef.current = false;
+					syncRef.current?.();
+				},
+				() => {
+					renewingRef.current = false;
+					syncRef.current?.();
+				},
+			);
+		} else {
+			renewingRef.current = false;
+		}
+	}, []);
+
+	useEffect(() => {
+		requestRenewRef.current = requestRenew;
+	}, [requestRenew]);
 
 	const extendSession = useCallback(() => {
 		if (expiredRef.current) {
@@ -309,7 +352,7 @@ export function useIdleSession({
 		}
 
 		if (serverModeRef.current) {
-			onRenewRef.current?.();
+			requestRenew();
 			return;
 		}
 
@@ -318,7 +361,7 @@ export function useIdleSession({
 		lastActivityRef.current = now;
 		writeStoredDeadline(nextDeadline);
 		setRemainingMs(timeoutMs);
-	}, [timeoutMs]);
+	}, [timeoutMs, requestRenew]);
 
 	const warningOpen = hydrated && remainingMs > 0 && remainingMs <= warningMs;
 

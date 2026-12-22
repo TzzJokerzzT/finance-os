@@ -82,7 +82,7 @@ export function SessionIdleDialog() {
 	}, [logout, queryClient, router]);
 
 	const renewSession = useCallback(() => {
-		void refetch({ cancelRefetch: false }).then(
+		return refetch({ cancelRefetch: false }).then(
 			(result) => {
 				if (result.isError) {
 					showToast(RENEW_ERROR, "error");

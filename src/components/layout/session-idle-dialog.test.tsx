@@ -176,7 +176,7 @@ describe("SessionIdleDialog", () => {
 			http.get(apiUrl(AUTH_ME_ENDPOINT), () =>
 				HttpResponse.json({
 					status: "success",
-					data: { ...SESSION, expiresAt, idleTimeoutSeconds: 1800 },
+					data: { ...SESSION, expiresAt, idleTimeoutSeconds: 90 },
 					message: "Sesión activa",
 				}),
 			),
@@ -186,17 +186,17 @@ describe("SessionIdleDialog", () => {
 
 		expect(await screen.findByRole("alertdialog")).toBeVisible();
 		expect(
-			screen.getByText(/No hubo actividad durante 30 minutos/),
+			screen.getByText(/No hubo actividad durante 2 minutos/),
 		).toBeVisible();
 	});
 
 	test("deriva los minutos del aviso de idleTimeoutSeconds", async () => {
-		const expiresAt = new Date(Date.now() + 90_000).toISOString();
+		setIdleDeadline(90_000);
 		server.use(
 			http.get(apiUrl(AUTH_ME_ENDPOINT), () =>
 				HttpResponse.json({
 					status: "success",
-					data: { ...SESSION, expiresAt, idleTimeoutSeconds: 900 },
+					data: { ...SESSION, idleTimeoutSeconds: 900 },
 					message: "Sesión activa",
 				}),
 			),
@@ -206,7 +206,7 @@ describe("SessionIdleDialog", () => {
 
 		expect(await screen.findByRole("alertdialog")).toBeVisible();
 		expect(
-			screen.getByText(/No hubo actividad durante 15 minutos/),
+			await screen.findByText(/No hubo actividad durante 15 minutos/),
 		).toBeVisible();
 	});
 
@@ -224,7 +224,7 @@ describe("SessionIdleDialog", () => {
 						data: {
 							...SESSION,
 							expiresAt: initialExpiresAt,
-							idleTimeoutSeconds: 1800,
+							idleTimeoutSeconds: 90,
 						},
 						message: "Sesión activa",
 					});
@@ -254,9 +254,9 @@ describe("SessionIdleDialog", () => {
 
 		await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 		expect(calls).toBe(2);
-		expect(Number(window.localStorage.getItem(IDLE_STORAGE_KEY))).toBe(
-			renewedDeadline,
-		);
+		const stored = Number(window.localStorage.getItem(IDLE_STORAGE_KEY));
+		expect(stored).toBeGreaterThanOrEqual(renewedDeadline);
+		expect(stored).toBeLessThanOrEqual(Date.now() + IDLE_TIMEOUT_MS);
 	});
 
 	test("si la renovación falla muestra un toast y mantiene el aviso", async () => {
@@ -272,7 +272,7 @@ describe("SessionIdleDialog", () => {
 						data: {
 							...SESSION,
 							expiresAt: initialExpiresAt,
-							idleTimeoutSeconds: 1800,
+							idleTimeoutSeconds: 90,
 						},
 						message: "Sesión activa",
 					});
