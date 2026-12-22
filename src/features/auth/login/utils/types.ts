@@ -23,8 +23,6 @@ export interface LoginPayload {
 
 export type LoginValues = InferInput<typeof loginSchema>;
 
-export const PASSWORD_MIN_LENGTH = 10;
-
 /** Orden de recorrido del formulario; el foco va al primer campo con error. */
 
 export type LoginErrors = Partial<Record<LoginField, string>>;

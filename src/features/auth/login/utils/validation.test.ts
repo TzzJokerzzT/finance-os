@@ -2,7 +2,6 @@
 // @types/bun no está instalado (la tarea prohíbe añadir dependencias), así que
 // la siguiente línea se queda sin tipos.
 
-import { PASSWORD_MIN_LENGTH } from "./types";
 import {
 	firstInvalidField,
 	validateEmail,
@@ -51,10 +50,8 @@ describe("validatePassword", () => {
 		expect(validatePassword("")).toBe("Escribe tu contraseña.");
 	});
 
-	test(`rechaza ${PASSWORD_MIN_LENGTH - 1} caracteres y acepta ${PASSWORD_MIN_LENGTH}`, () => {
-		expect(validatePassword("abcdefghi")).toBe(
-			`La contraseña necesita al menos ${PASSWORD_MIN_LENGTH} caracteres.`,
-		);
+	test("acepta contraseñas cortas existentes y rechaza solo la vacía", () => {
+		expect(validatePassword("abc")).toBeUndefined();
 		expect(validatePassword("abcdefghij")).toBeUndefined();
 	});
 });
