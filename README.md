@@ -109,7 +109,8 @@ El pipeline solo verifica: no publica artefactos ni despliega. Ojo con eso si al
 | `app/` | Rutas del App Router, layout raíz, providers y estilos globales. |
 | `src/features/` | Cada funcionalidad con sus componentes, hooks, servicios y utilidades (`auth/register`, `auth/login`). |
 | `src/components/` | Componentes compartidos: `ui/` (sistema de diseño) y `auth/`. |
-| `src/services/` | Cliente HTTP compartido. |
+| `src/services/` | Cliente HTTP y servicios compartidos entre features (sesión: `auth/session-service`). |
+| `src/hooks/` | Hooks compartidos entre features (sesión actual y cierre de sesión). |
 | `src/lib/` | Proveedores transversales (tema). |
 | `src/view/` | Vistas que componen cada pantalla. |
 | `src/test/` | Arnés de pruebas: setup, render con providers y servidor MSW. |
@@ -125,13 +126,18 @@ El pipeline solo verifica: no publica artefactos ni despliega. Ojo con eso si al
 
 ## Variables de entorno
 
-Crea `.env.local` en la raíz con la URL base de la API. El cliente HTTP compartido la lee de `NEXT_PUBLIC_API_URL` y falla con un mensaje explícito si falta, en lugar de pedir una ruta relativa al dominio de la página.
+Crea `.env.local` en la raíz con dos variables:
 
 ```bash
-NEXT_PUBLIC_API_URL=http://localhost:3001
+NEXT_PUBLIC_API_URL=http://localhost:3000
+API_ORIGIN=https://finance-os-backend-tw2s-develop.vercel.app
 ```
 
-Es una variable pública (`NEXT_PUBLIC_`): viaja al navegador y nunca debe contener secretos. El repositorio ignora `.env*`, así que esta es la referencia versionada de la variable y no hay un `.env.example` que copiar.
+- `NEXT_PUBLIC_API_URL` es el origen desde el que el navegador llama a la API. El cliente HTTP compartido la lee y falla con un mensaje explícito si falta. En desarrollo apunta a la propia app (`http://localhost:3000`), no al backend.
+- `API_ORIGIN` es el origen real del backend, solo para el servidor de Next: `next.config.ts` reenvía `/api/v1/*` a `API_ORIGIN`, de modo que la cookie HttpOnly de sesión (`SameSite=Lax`) sea first-party. Sin esta variable el rewrite no se declara y el build compila igual.
+- En despliegue, `NEXT_PUBLIC_API_URL` es el dominio de la app y `API_ORIGIN` el del backend.
+
+`NEXT_PUBLIC_API_URL` es pública (`NEXT_PUBLIC_`): viaja al navegador y nunca debe contener secretos. El repositorio ignora `.env*`, así que esta es la referencia versionada de las variables y no hay un `.env.example` que copiar.
 
 ## Recursos
 

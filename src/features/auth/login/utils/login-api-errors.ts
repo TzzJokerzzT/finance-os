@@ -1,9 +1,6 @@
 import { isAxiosError } from "axios";
 
-import {
-	FALLBACK_MESSAGE,
-	NETWORK_MESSAGE,
-} from "@/src/utils/error-default-message";
+import { NETWORK_MESSAGE } from "@/src/utils/error-default-message";
 
 import { FIELD_ALIASES } from "./constants";
 import type {
@@ -12,6 +9,9 @@ import type {
 	LoginFieldErrors,
 	UnknownRecord,
 } from "./types";
+
+const FALLBACK_MESSAGE =
+	"No pudimos iniciar sesión. Revisa tus datos e inténtalo de nuevo.";
 
 function isRecord(value: unknown): value is UnknownRecord {
 	return typeof value === "object" && value !== null && !Array.isArray(value);

@@ -3,7 +3,6 @@ import {
 	type LoginErrors,
 	type LoginField,
 	type LoginValues,
-	PASSWORD_MIN_LENGTH,
 } from "./types";
 
 /**
@@ -30,10 +29,6 @@ export function validateEmail(value: string): string | undefined {
 export function validatePassword(value: string): string | undefined {
 	if (!value) {
 		return "Escribe tu contraseña.";
-	}
-
-	if (value.length < PASSWORD_MIN_LENGTH) {
-		return `La contraseña necesita al menos ${PASSWORD_MIN_LENGTH} caracteres.`;
 	}
 
 	return undefined;
