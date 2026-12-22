@@ -1,7 +1,7 @@
 "use client";
 
 import type { SyntheticEvent } from "react";
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertDialog } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -33,12 +33,16 @@ function stopActivityPropagation(event: SyntheticEvent): void {
  * Aviso de inactividad de la sesión: muestra una cuenta regresiva durante los
  * últimos 2 minutos y, al expirar o pulsar «Cerrar sesión ahora», revoca la
  * sesión en el servidor y redirige a `/login`.
+ *
+ * Si el logout falla, el modal sigue abierto (en estado expirado) con la
+ * opción de reintentar; no se simula un cierre que el servidor no confirmó.
  */
 export function SessionIdleDialog() {
 	const router = useRouter();
 	const queryClient = useQueryClient();
 	const logout = useLogout();
 	const loggingOutRef = useRef(false);
+	const [logoutFailed, setLogoutFailed] = useState(false);
 
 	const closeSession = useCallback(() => {
 		if (loggingOutRef.current) {
@@ -46,6 +50,7 @@ export function SessionIdleDialog() {
 		}
 
 		loggingOutRef.current = true;
+		setLogoutFailed(false);
 		logout.mutate(undefined, {
 			onSuccess: () => {
 				queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
@@ -53,23 +58,25 @@ export function SessionIdleDialog() {
 				router.replace("/login");
 			},
 			onError: () => {
-				// Si el servidor no revocó la sesión, no se simula el cierre:
-				// se conserva la sesión local para poder reintentar.
+				// El servidor no revocó la sesión: se conserva la sesión local y
+				// el modal queda abierto para reintentar.
 				loggingOutRef.current = false;
+				setLogoutFailed(true);
 				showToast("No pudimos cerrar la sesión en el servidor.", "error");
 			},
 		});
 	}, [logout, queryClient, router]);
 
-	const { warningOpen, remainingMs, extendSession } = useIdleSession({
+	const { warningOpen, expired, remainingMs, extendSession } = useIdleSession({
 		onExpire: closeSession,
 	});
+	const dialogOpen = warningOpen || expired;
 
 	return (
 		<AlertDialog.Backdrop
-			isOpen={warningOpen}
+			isOpen={dialogOpen}
 			onOpenChange={(nextOpen) => {
-				if (!nextOpen) {
+				if (!nextOpen && !expired) {
 					extendSession();
 				}
 			}}
@@ -84,7 +91,7 @@ export function SessionIdleDialog() {
 					>
 						<AlertDialog.Icon status="warning" />
 						<AlertDialog.Heading>
-							¿Seguir con la sesión abierta?
+							{expired ? "Tu sesión expiró" : "¿Seguir con la sesión abierta?"}
 						</AlertDialog.Heading>
 					</AlertDialog.Header>
 					<AlertDialog.Body
@@ -93,14 +100,27 @@ export function SessionIdleDialog() {
 						onTouchStart={stopActivityPropagation}
 						onWheel={stopActivityPropagation}
 					>
-						<p>
-							No hubo actividad durante 30 minutos. Tu sesión se cerrará
-							automáticamente en{" "}
-							<span className="num font-medium text-text-1">
-								{formatCountdown(remainingMs)}
-							</span>
-							.
-						</p>
+						{expired ? (
+							<>
+								<p>
+									Pasaron 30 minutos sin actividad y la sesión debe cerrarse.
+								</p>
+								<p>
+									{logoutFailed
+										? "No pudimos cerrarla en el servidor. Revisa tu conexión e inténtalo de nuevo."
+										: "Cerrando la sesión en el servidor…"}
+								</p>
+							</>
+						) : (
+							<p>
+								No hubo actividad durante 30 minutos. Tu sesión se cerrará
+								automáticamente en{" "}
+								<span className="num font-medium text-text-1">
+									{formatCountdown(remainingMs)}
+								</span>
+								.
+							</p>
+						)}
 					</AlertDialog.Body>
 					<AlertDialog.Footer
 						onPointerDown={stopActivityPropagation}
@@ -108,16 +128,29 @@ export function SessionIdleDialog() {
 						onTouchStart={stopActivityPropagation}
 						onWheel={stopActivityPropagation}
 					>
-						<Button tone="secondary" onClick={extendSession}>
-							Seguir en la sesión
-						</Button>
-						<Button
-							tone="danger"
-							onClick={closeSession}
-							isLoading={logout.isPending}
-						>
-							Cerrar sesión ahora
-						</Button>
+						{expired ? (
+							<Button
+								tone="primary"
+								onClick={closeSession}
+								isLoading={logout.isPending}
+								isDisabled={logout.isPending}
+							>
+								Reintentar cierre de sesión
+							</Button>
+						) : (
+							<>
+								<Button tone="secondary" onClick={extendSession}>
+									Seguir en la sesión
+								</Button>
+								<Button
+									tone="danger"
+									onClick={closeSession}
+									isLoading={logout.isPending}
+								>
+									Cerrar sesión ahora
+								</Button>
+							</>
+						)}
 					</AlertDialog.Footer>
 				</AlertDialog.Dialog>
 			</AlertDialog.Container>

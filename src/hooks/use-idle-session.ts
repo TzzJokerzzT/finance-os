@@ -29,6 +29,8 @@ export interface UseIdleSessionOptions {
 export interface IdleSession {
 	/** `true` cuando queda poco tiempo y debe mostrarse el aviso. */
 	warningOpen: boolean;
+	/** `true` cuando el plazo se cumplió y el cierre sigue pendiente. */
+	expired: boolean;
 	/** Milisegundos restantes hasta el cierre de sesión (nunca negativo). */
 	remainingMs: number;
 	/** Reinicia el deadline como si hubiera actividad del usuario. */
@@ -94,6 +96,7 @@ export function useIdleSession({
 }: UseIdleSessionOptions = {}): IdleSession {
 	const [hydrated, setHydrated] = useState(false);
 	const [remainingMs, setRemainingMs] = useState(0);
+	const [expired, setExpired] = useState(false);
 	const deadlineRef = useRef<number | null>(null);
 	const expiredRef = useRef(false);
 	const lastActivityRef = useRef<number | null>(null);
@@ -120,8 +123,10 @@ export function useIdleSession({
 				return;
 			}
 
+			// El deadline vencido se conserva en almacenamiento hasta que el
+			// logout tenga éxito: si falla, una recarga debe seguir expirando.
 			expiredRef.current = true;
-			clearIdleDeadline();
+			setExpired(true);
 			onExpireRef.current?.();
 		};
 
@@ -240,5 +245,5 @@ export function useIdleSession({
 
 	const warningOpen = hydrated && remainingMs > 0 && remainingMs <= warningMs;
 
-	return { warningOpen, remainingMs, extendSession };
+	return { warningOpen, expired, remainingMs, extendSession };
 }

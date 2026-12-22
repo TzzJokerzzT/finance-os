@@ -145,16 +145,23 @@ describe("SessionIdleDialog", () => {
 		expect(queryClient.getQueryData(SESSION_QUERY_KEY)).toBeUndefined();
 	});
 
-	test("si el servidor rechaza el cierre muestra un aviso y no cierra la sesión local", async () => {
+	test("si el servidor rechaza el cierre mantiene la sesión y permite reintentar", async () => {
 		setIdleDeadline(90_000);
+		let attempts = 0;
 
 		server.use(
-			http.post(apiUrl(AUTH_LOGOUT_ENDPOINT), () =>
-				HttpResponse.json(
-					{ message: "Error interno del servidor." },
-					{ status: 500 },
-				),
-			),
+			http.post(apiUrl(AUTH_LOGOUT_ENDPOINT), () => {
+				attempts += 1;
+
+				if (attempts === 1) {
+					return HttpResponse.json(
+						{ message: "Error interno del servidor." },
+						{ status: 500 },
+					);
+				}
+
+				return new HttpResponse(null, { status: 204 });
+			}),
 		);
 
 		const user = userEvent.setup();
@@ -170,5 +177,13 @@ describe("SessionIdleDialog", () => {
 		expect(await screen.findByText(LOGOUT_ERROR)).toBeVisible();
 		expect(replaceMock).not.toHaveBeenCalled();
 		expect(queryClient.getQueryData(SESSION_QUERY_KEY)).toEqual(SESSION);
+
+		await user.click(
+			screen.getByRole("button", { name: "Cerrar sesión ahora" }),
+		);
+
+		await waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/login"));
+		expect(attempts).toBe(2);
+		expect(queryClient.getQueryData(SESSION_QUERY_KEY)).toBeUndefined();
 	});
 });

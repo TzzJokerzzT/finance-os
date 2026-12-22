@@ -146,7 +146,7 @@ describe("useIdleSession", () => {
 
 	test("una actividad posterior al vencimiento no renueva la sesión", () => {
 		const onExpire = vi.fn();
-		renderHook(() => useIdleSession({ onExpire }));
+		const { result } = renderHook(() => useIdleSession({ onExpire }));
 
 		// La pestaña estuvo dormida: el reloj avanzó sin que corriera el tick.
 		vi.setSystemTime(Date.now() + IDLE_TIMEOUT_MS + 1_000);
@@ -155,7 +155,11 @@ describe("useIdleSession", () => {
 		});
 
 		expect(onExpire).toHaveBeenCalledTimes(1);
-		expect(window.localStorage.getItem(IDLE_STORAGE_KEY)).toBeNull();
+		expect(result.current.expired).toBe(true);
+		// El deadline vencido se conserva hasta que el logout tenga éxito.
+		expect(
+			Number(window.localStorage.getItem(IDLE_STORAGE_KEY)),
+		).toBeLessThanOrEqual(Date.now());
 	});
 
 	test("clearIdleDeadline evita heredar un deadline vencido en una sesión nueva", () => {
