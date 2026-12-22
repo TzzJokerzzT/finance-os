@@ -210,4 +210,88 @@ describe("RouteGuard", () => {
 		expect(await screen.findByText(CHILD_TEXT)).toBeVisible();
 		expect(attempts).toBe(2);
 	});
+
+	test("si el reintento devuelve 401 redirige al login", async () => {
+		let attempts = 0;
+
+		server.use(
+			http.get(apiUrl(AUTH_ME_ENDPOINT), () => {
+				attempts += 1;
+
+				if (attempts === 1) {
+					return HttpResponse.json(
+						{ message: "Error interno del servidor." },
+						{ status: 500 },
+					);
+				}
+
+				return HttpResponse.json(
+					{
+						status: "error",
+						data: null,
+						message: "Se requiere una sesión activa.",
+						errors: { code: "UNAUTHENTICATED", fields: null },
+					},
+					{ status: 401 },
+				);
+			}),
+		);
+
+		const user = userEvent.setup();
+		renderGuard();
+
+		expect(
+			await screen.findByText("No pudimos cargar tu sesión."),
+		).toBeVisible();
+		await user.click(screen.getByRole("button", { name: "Reintentar" }));
+
+		await waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/login"));
+		expect(screen.queryByText(CHILD_TEXT)).toBeNull();
+	});
+
+	test("muestra retroalimentación y evita peticiones duplicadas al reintentar", async () => {
+		let attempts = 0;
+		let release = () => {
+			// Se reemplaza cuando la promesa se construye.
+		};
+		const gate = new Promise<void>((resolve) => {
+			release = () => {
+				resolve();
+			};
+		});
+
+		server.use(
+			http.get(apiUrl(AUTH_ME_ENDPOINT), async () => {
+				attempts += 1;
+
+				if (attempts === 1) {
+					return HttpResponse.json(
+						{ message: "Error interno del servidor." },
+						{ status: 500 },
+					);
+				}
+
+				await gate;
+				return sessionResponse();
+			}),
+		);
+
+		const user = userEvent.setup();
+		renderGuard();
+
+		expect(
+			await screen.findByText("No pudimos cargar tu sesión."),
+		).toBeVisible();
+		await user.click(screen.getByRole("button", { name: "Reintentar" }));
+
+		const retrying = await screen.findByRole("button", {
+			name: /Reintentando/,
+		});
+		expect(retrying).toBeDisabled();
+		await user.click(retrying);
+		expect(attempts).toBe(2);
+
+		release();
+		expect(await screen.findByText(CHILD_TEXT)).toBeVisible();
+	});
 });

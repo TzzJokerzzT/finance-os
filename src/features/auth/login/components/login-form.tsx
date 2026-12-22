@@ -10,6 +10,7 @@ import { AuthField } from "@/src/components/auth";
 import { Button } from "@/src/components/ui";
 import { LazyMotionTag } from "@/src/components/ui/animation";
 import { showToast } from "@/src/components/ui/toast";
+import { clearIdleDeadline } from "@/src/hooks/use-idle-session";
 import { SESSION_QUERY_KEY } from "@/src/hooks/use-user";
 
 import { useLogin } from "../hooks/use-login";
@@ -21,7 +22,7 @@ import { LOGIN_FIELDS, type LoginValues } from "../utils/types";
 export function LoginForm() {
 	const router = useRouter();
 	const queryClient = useQueryClient();
-	const { control, handleSubmit, setError } = useForm<LoginValues>({
+	const { control, handleSubmit, setError, reset } = useForm<LoginValues>({
 		resolver: valibotResolver(loginSchema),
 		criteriaMode: "all",
 		defaultValues: DEFAULT_VALUES,
@@ -49,6 +50,9 @@ export function LoginForm() {
 				// Un 401 previo de /me queda cacheado y la guarda redirigiría al
 				// login al entrar al dashboard; se descarta para consultar de nuevo.
 				queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
+				// La sesión nueva arranca su propia ventana de inactividad.
+				reset(DEFAULT_VALUES);
+				clearIdleDeadline();
 				showToast("Sesión iniciada correctamente", "success");
 				router.replace("/dashboard");
 			},

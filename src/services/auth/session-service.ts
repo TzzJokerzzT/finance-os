@@ -31,10 +31,14 @@ export interface SessionWorkspace {
 	role: WorkspaceRole;
 }
 
-/** Datos de la sesión activa: el usuario y su espacio de trabajo. */
+/** Datos de la sesión activa: el usuario, su espacio y su expiración. */
 export interface SessionData {
 	user: SessionUser;
 	workspace: SessionWorkspace | null;
+	/** Instante ISO 8601 UTC en que expira la sesión por inactividad. */
+	expiresAt?: string;
+	/** Ventana de inactividad configurada por el servidor, en segundos. */
+	idleTimeoutSeconds?: number;
 }
 
 interface SessionEnvelope {

@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { logoutSession } from "@/src/services/auth/session-service";
 
+import { clearIdleDeadline } from "./use-idle-session";
 import { SESSION_QUERY_KEY } from "./use-user";
 
 /**
@@ -21,6 +22,7 @@ export function useLogout() {
 		mutationFn: logoutSession,
 		onSuccess: () => {
 			queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
+			clearIdleDeadline();
 		},
 	});
 }

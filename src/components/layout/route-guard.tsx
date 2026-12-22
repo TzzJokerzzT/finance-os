@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueries } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
@@ -39,6 +39,8 @@ export function RouteGuard({
 	const { replace } = useRouter();
 	const { isPending, isError, isSuccess, error, refetch } = useCurrentUser();
 	const unauthorized = isError && isUnauthorized(error);
+	const [retrying, setRetrying] = useState(false);
+	const [failure, setFailure] = useState<"session" | "prefetch" | null>(null);
 
 	const dashboardQueries = useQueries({
 		queries: prefetchQueries.map(({ queryKey, queryFn }) => ({
@@ -60,29 +62,56 @@ export function RouteGuard({
 		}
 	}, [unauthorized, replace]);
 
-	const retry = () => {
-		void refetch();
-		for (const query of dashboardQueries) {
-			if (query.isError) {
-				void query.refetch();
-			}
+	// Guarda qué falló para no perder el mensaje mientras el reintento está en
+	// vuelo (TanStack Query pasa la consulta a `pending` y limpia `isError`).
+	useEffect(() => {
+		if (isError) {
+			setFailure("session");
+		} else if (prefetchFailed) {
+			setFailure("prefetch");
 		}
+	}, [isError, prefetchFailed]);
+
+	const retry = () => {
+		if (retrying) {
+			return;
+		}
+
+		setRetrying(true);
+		void (async () => {
+			try {
+				// `cancelRefetch: false`: un reintento no debe abortar la petición
+				// en vuelo (eso dejaría la petición cancelada y sin resultado).
+				await refetch({ cancelRefetch: false });
+				await Promise.all(
+					dashboardQueries
+						.filter((query) => query.isError)
+						.map((query) => query.refetch({ cancelRefetch: false })),
+				);
+			} finally {
+				setRetrying(false);
+			}
+		})();
 	};
 
-	if (isPending || unauthorized) {
+	if (unauthorized || (isPending && !retrying)) {
 		return <AppPreloader />;
 	}
 
-	if (isError || prefetchFailed) {
+	if (isError || prefetchFailed || retrying) {
+		const panelFailure = failure ?? (prefetchFailed ? "prefetch" : "session");
+
 		return (
 			<div className="grid min-h-svh place-items-center bg-app px-s-5">
 				<Panel className="flex w-full max-w-sm flex-col items-center gap-s-4 text-center">
 					<p className="text-body text-text-2">
-						{isError
+						{panelFailure === "session"
 							? "No pudimos cargar tu sesión."
 							: "No pudimos cargar los datos del panel."}
 					</p>
-					<Button onClick={retry}>Reintentar</Button>
+					<Button onClick={retry} isLoading={retrying} isDisabled={retrying}>
+						{retrying ? "Reintentando…" : "Reintentar"}
+					</Button>
 				</Panel>
 			</div>
 		);

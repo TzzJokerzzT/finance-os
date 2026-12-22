@@ -41,6 +41,8 @@ const SESSION: SessionData = {
 		name: "Espacio de Ana Pérez",
 		role: "OWNER",
 	},
+	expiresAt: "2026-12-15T19:00:00.000Z",
+	idleTimeoutSeconds: 1800,
 };
 
 const UNAUTHENTICATED_BODY = {
@@ -68,7 +70,7 @@ afterAll(() => {
 });
 
 describe("getCurrentSession", () => {
-	test(`hace GET ${AUTH_ME_ENDPOINT} y devuelve usuario y workspace`, async () => {
+	test(`hace GET ${AUTH_ME_ENDPOINT} y devuelve usuario, workspace, expiresAt e idleTimeoutSeconds`, async () => {
 		const requests: { method: string; path: string }[] = [];
 
 		server.use(
@@ -87,6 +89,25 @@ describe("getCurrentSession", () => {
 
 		await expect(getCurrentSession()).resolves.toEqual(SESSION);
 		expect(requests).toEqual([{ method: "GET", path: AUTH_ME_ENDPOINT }]);
+	});
+
+	test("propaga expiresAt e idleTimeoutSeconds del contrato de sesión", async () => {
+		server.use(
+			http.get(apiUrl(AUTH_ME_ENDPOINT), () =>
+				HttpResponse.json({
+					status: "success",
+					data: SESSION,
+					message: "Sesión activa",
+				}),
+			),
+		);
+
+		const session = await getCurrentSession();
+
+		expect(session.user).toEqual(SESSION.user);
+		expect(session.workspace).toEqual(SESSION.workspace);
+		expect(session.expiresAt).toBe(SESSION.expiresAt);
+		expect(session.idleTimeoutSeconds).toBe(SESSION.idleTimeoutSeconds);
 	});
 
 	test("deja pasar el 401 con el cuerpo de error del backend", async () => {
