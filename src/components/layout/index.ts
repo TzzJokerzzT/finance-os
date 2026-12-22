@@ -11,3 +11,4 @@ export {
 } from "./nav-items";
 export { NotFoundView } from "./not-found-view";
 export { RouteGuard } from "./route-guard";
+export { SessionIdleDialog } from "./session-idle-dialog";
