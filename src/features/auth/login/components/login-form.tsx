@@ -36,7 +36,7 @@ export function LoginForm() {
 		login.mutate(toLoginPayload(values), {
 			onSuccess: () => {
 				showToast("Sesión iniciada correctamente", "success");
-				router.replace("/design-system");
+				router.replace("/dashboard");
 			},
 			onError: (error) => {
 				// El hook ya tradujo la respuesta: aquí solo se reparte.
