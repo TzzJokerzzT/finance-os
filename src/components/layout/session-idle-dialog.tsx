@@ -8,7 +8,10 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/src/components/ui";
 import { showToast } from "@/src/components/ui/toast";
-import { IDLE_STORAGE_KEY, useIdleSession } from "@/src/hooks/use-idle-session";
+import {
+	clearIdleDeadline,
+	useIdleSession,
+} from "@/src/hooks/use-idle-session";
 import { useLogout } from "@/src/hooks/use-logout";
 import { SESSION_QUERY_KEY } from "@/src/hooks/use-user";
 
@@ -18,14 +21,6 @@ function formatCountdown(ms: number): string {
 	const seconds = totalSeconds % 60;
 
 	return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-}
-
-function clearStoredDeadline(): void {
-	try {
-		window.localStorage.removeItem(IDLE_STORAGE_KEY);
-	} catch {
-		// Sin almacenamiento no hay nada que limpiar.
-	}
 }
 
 function stopActivityPropagation(event: SyntheticEvent): void {
@@ -54,7 +49,7 @@ export function SessionIdleDialog() {
 		logout.mutate(undefined, {
 			onSettled: () => {
 				queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
-				clearStoredDeadline();
+				clearIdleDeadline();
 				router.replace("/login");
 			},
 			onError: () => {

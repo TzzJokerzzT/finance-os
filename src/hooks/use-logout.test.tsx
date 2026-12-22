@@ -28,6 +28,7 @@ import {
 } from "@/src/test/msw/server";
 import { createTestQueryClient } from "@/src/test/render";
 
+import { IDLE_STORAGE_KEY } from "./use-idle-session";
 import { useLogout } from "./use-logout";
 import { SESSION_QUERY_KEY } from "./use-user";
 
@@ -127,5 +128,27 @@ describe("useLogout", () => {
 		await waitFor(() => {
 			expect(result.current.isError).toBe(true);
 		});
+	});
+
+	test("limpia el deadline de inactividad al cerrar sesión", async () => {
+		server.use(
+			http.post(
+				apiUrl(AUTH_LOGOUT_ENDPOINT),
+				() => new HttpResponse(null, { status: 204 }),
+			),
+		);
+
+		const { result } = renderLogoutHook();
+		window.localStorage.setItem(IDLE_STORAGE_KEY, String(Date.now() + 60_000));
+
+		act(() => {
+			result.current.mutate();
+		});
+
+		await waitFor(() => {
+			expect(result.current.isSuccess).toBe(true);
+		});
+
+		expect(window.localStorage.getItem(IDLE_STORAGE_KEY)).toBeNull();
 	});
 });

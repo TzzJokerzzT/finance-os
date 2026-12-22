@@ -65,7 +65,7 @@ function writeStoredDeadline(deadline: number): void {
 	}
 }
 
-function clearStoredDeadline(): void {
+export function clearIdleDeadline(): void {
 	try {
 		if (typeof window === "undefined") {
 			return;
@@ -97,6 +97,7 @@ export function useIdleSession({
 	const deadlineRef = useRef<number | null>(null);
 	const expiredRef = useRef(false);
 	const lastActivityRef = useRef<number | null>(null);
+	const syncRef = useRef<(() => void) | null>(null);
 	const onExpireRef = useRef(onExpire);
 
 	useEffect(() => {
@@ -120,7 +121,7 @@ export function useIdleSession({
 			}
 
 			expiredRef.current = true;
-			clearStoredDeadline();
+			clearIdleDeadline();
 			onExpireRef.current?.();
 		};
 
@@ -146,6 +147,14 @@ export function useIdleSession({
 			}
 
 			const activityNow = Date.now();
+			const currentDeadline = deadlineRef.current;
+			// Si el deadline ya venció (p. ej. la pestaña estuvo dormida y el
+			// tick no corrió), la actividad no revive la sesión: se expira.
+			if (currentDeadline !== null && activityNow >= currentDeadline) {
+				syncRef.current?.();
+				return;
+			}
+
 			const lastActivity = lastActivityRef.current;
 			if (
 				lastActivity !== null &&
@@ -187,6 +196,7 @@ export function useIdleSession({
 			sync();
 		};
 
+		syncRef.current = sync;
 		sync();
 		const intervalId = window.setInterval(sync, IDLE_TICK_MS);
 
@@ -198,6 +208,7 @@ export function useIdleSession({
 		window.addEventListener("storage", handleStorage);
 
 		return () => {
+			syncRef.current = null;
 			window.clearInterval(intervalId);
 			for (const eventName of ACTIVITY_EVENTS) {
 				window.removeEventListener(eventName, handleActivity);
@@ -214,6 +225,12 @@ export function useIdleSession({
 		}
 
 		const now = Date.now();
+		const currentDeadline = deadlineRef.current;
+		if (currentDeadline !== null && now >= currentDeadline) {
+			syncRef.current?.();
+			return;
+		}
+
 		const nextDeadline = now + timeoutMs;
 		deadlineRef.current = nextDeadline;
 		lastActivityRef.current = now;

@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import {
+	clearIdleDeadline,
 	IDLE_STORAGE_KEY,
 	IDLE_TIMEOUT_MS,
 	IDLE_WARNING_MS,
@@ -140,6 +141,34 @@ describe("useIdleSession", () => {
 		});
 
 		expect(result.current.warningOpen).toBe(false);
+		expect(result.current.remainingMs).toBe(IDLE_TIMEOUT_MS);
+	});
+
+	test("una actividad posterior al vencimiento no renueva la sesión", () => {
+		const onExpire = vi.fn();
+		renderHook(() => useIdleSession({ onExpire }));
+
+		// La pestaña estuvo dormida: el reloj avanzó sin que corriera el tick.
+		vi.setSystemTime(Date.now() + IDLE_TIMEOUT_MS + 1_000);
+		act(() => {
+			window.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
+		});
+
+		expect(onExpire).toHaveBeenCalledTimes(1);
+		expect(window.localStorage.getItem(IDLE_STORAGE_KEY)).toBeNull();
+	});
+
+	test("clearIdleDeadline evita heredar un deadline vencido en una sesión nueva", () => {
+		window.localStorage.setItem(IDLE_STORAGE_KEY, String(Date.now() - 1_000));
+
+		act(() => {
+			clearIdleDeadline();
+		});
+
+		const onExpire = vi.fn();
+		const { result } = renderHook(() => useIdleSession({ onExpire }));
+
+		expect(onExpire).not.toHaveBeenCalled();
 		expect(result.current.remainingMs).toBe(IDLE_TIMEOUT_MS);
 	});
 });
