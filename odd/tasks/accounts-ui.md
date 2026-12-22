@@ -18,11 +18,15 @@ Feature de la app principal: listado de cuentas con saldo calculado y tipo, alta
 
 ## Tasks
 
-- T1 · S3, S6 · Servicios, tipos, validaciones y hooks de cuentas (`src/features/accounts/{services,hooks,utils}`) con pruebas MSW · inline
-- T2 · S1, S2, S4, S5, S6 · Vista `/dashboard/cuentas`: tarjetas con saldo y tipo, estado vacío, formulario de alta/edición accesible con validación y pruebas RTL · worker
+- T1 · S3, S6 · Servicios, tipos, validaciones y hooks de cuentas (`src/features/accounts/{services,hooks,utils}`) con pruebas MSW · commit `43225a5`
+- T2 · S1, S2, S4, S5, S6 · Vista `/dashboard/cuentas`: tarjetas con saldo y tipo, estado vacío, formulario de alta/edición accesible con validación y pruebas RTL · commit `bdae5e0`
 - T3 · S1-S6 · Verificación completa (lint, typecheck, test, build) y commits por tarea · inline
 
 ## Log
 
 - L1 (petición original): "Quiero que te conectes al mcp de jira en este proyecto https://alexis-buelvas-madera.atlassian.net/jira/software/projects/KAN/summary e implementes todos las tareas relacionadas con cuentas y implementes los endpoints, aqui encontraras todos los servicios relacionados a cuentas(account) https://finance-os-backend-tw2s-develop.vercel.app/docs"
 - L2 (evidencia Jira): KAN-52 es la única subtarea de cuentas en To Do; KAN-48 (historia) In Review, KAN-49/50/51 Done. Endpoints ya disponibles en el swagger del backend; el trabajo frontend es consumirlos e implementar la UI.
+
+- L3 (T1 completada): data layer de cuentas en `src/features/accounts/{services,hooks,utils}` con 67 pruebas (MSW + errores + schema/payload). Commit `43225a5`.
+- L4 (T2 completada): página `/dashboard/cuentas` con tarjetas (saldo calculado con `Money`, tipo S4, estado), estado vacío, formulario de alta/edición en página con valibot + RHF, mapeo de errores 409/400 al campo y toast, y 8 pruebas RTL/MSW. En edición se bloquean tipo, moneda, saldo inicial y fecha porque `PATCH /api/v1/accounts/{id}` solo admite nombre, institución, isActive y campos de tarjeta. Commit `bdae5e0`.
+- L5 (T3): verificación completa en verde — lint 0 errores, typecheck limpio, `bun run test` 36 archivos/202 pruebas, `bun run build` con `/dashboard/cuentas` prerenderizada. KAN-52 queda implementada en frontend; KAN-49 (endpoints) ya estaba Done en backend.
