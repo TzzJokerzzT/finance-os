@@ -47,12 +47,15 @@ export function SessionIdleDialog() {
 
 		loggingOutRef.current = true;
 		logout.mutate(undefined, {
-			onSettled: () => {
+			onSuccess: () => {
 				queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
 				clearIdleDeadline();
 				router.replace("/login");
 			},
 			onError: () => {
+				// Si el servidor no revocó la sesión, no se simula el cierre:
+				// se conserva la sesión local para poder reintentar.
+				loggingOutRef.current = false;
 				showToast("No pudimos cerrar la sesión en el servidor.", "error");
 			},
 		});

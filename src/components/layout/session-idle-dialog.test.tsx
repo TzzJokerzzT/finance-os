@@ -145,7 +145,7 @@ describe("SessionIdleDialog", () => {
 		expect(queryClient.getQueryData(SESSION_QUERY_KEY)).toBeUndefined();
 	});
 
-	test("si el servidor rechaza el cierre muestra un aviso y redirige igualmente", async () => {
+	test("si el servidor rechaza el cierre muestra un aviso y no cierra la sesión local", async () => {
 		setIdleDeadline(90_000);
 
 		server.use(
@@ -168,7 +168,7 @@ describe("SessionIdleDialog", () => {
 		);
 
 		expect(await screen.findByText(LOGOUT_ERROR)).toBeVisible();
-		await waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/login"));
-		expect(queryClient.getQueryData(SESSION_QUERY_KEY)).toBeUndefined();
+		expect(replaceMock).not.toHaveBeenCalled();
+		expect(queryClient.getQueryData(SESSION_QUERY_KEY)).toEqual(SESSION);
 	});
 });
