@@ -22,7 +22,7 @@ import { LOGIN_FIELDS, type LoginValues } from "../utils/types";
 export function LoginForm() {
 	const router = useRouter();
 	const queryClient = useQueryClient();
-	const { control, handleSubmit, setError } = useForm<LoginValues>({
+	const { control, handleSubmit, setError, reset } = useForm<LoginValues>({
 		resolver: valibotResolver(loginSchema),
 		criteriaMode: "all",
 		defaultValues: DEFAULT_VALUES,
@@ -51,6 +51,7 @@ export function LoginForm() {
 				// login al entrar al dashboard; se descarta para consultar de nuevo.
 				queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
 				// La sesión nueva arranca su propia ventana de inactividad.
+				reset(DEFAULT_VALUES);
 				clearIdleDeadline();
 				showToast("Sesión iniciada correctamente", "success");
 				router.replace("/dashboard");
