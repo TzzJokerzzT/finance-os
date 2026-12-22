@@ -11,7 +11,7 @@ mock.module("@/src/services/http/client", () => ({
 	httpClient: { post: postMock },
 }));
 
-const { REGISTER_ENDPOINT, loginAccount } = await import("./login-service");
+const { LOGIN_ENDPOINT, loginAccount } = await import("./login-service");
 
 const PAYLOAD = { email: "ana@dominio.co", password: "Abcdefghij1!" };
 
@@ -23,7 +23,7 @@ describe("loginAccount", () => {
 	test("envía las credenciales para que el navegador guarde la cookie de sesión", async () => {
 		await loginAccount(PAYLOAD);
 
-		expect(postMock).toHaveBeenCalledWith(REGISTER_ENDPOINT, PAYLOAD, {
+		expect(postMock).toHaveBeenCalledWith(LOGIN_ENDPOINT, PAYLOAD, {
 			withCredentials: true,
 		});
 	});

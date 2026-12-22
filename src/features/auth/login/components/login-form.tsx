@@ -31,6 +31,14 @@ export function LoginForm() {
 
 	const isBusy = login.isPending;
 
+	const handleRecovery = () => {
+		showToast(
+			"La recuperación de contraseña todavía no está disponible.",
+			"error",
+			{ title: "Recuperación de contraseña" },
+		);
+	};
+
 	const onSubmit = (values: LoginValues) => {
 		if (isBusy) {
 			return;
@@ -103,8 +111,8 @@ export function LoginForm() {
 								label="Contraseña"
 								name={field.name}
 								type="password"
-								autoComplete="new-password"
-								placeholder="Crea una contraseña"
+								autoComplete="current-password"
+								placeholder="Escribe tu contraseña"
 								revealable
 								value={field.value}
 								onChange={field.onChange}
@@ -118,7 +126,7 @@ export function LoginForm() {
 					<div className="flex justify-end">
 						<button
 							type="button"
-							//	onClick={handleRecovery}
+							onClick={handleRecovery}
 							className="text-small text-text-2 underline decoration-border-strong underline-offset-2 hover:text-text-1 hover:decoration-accent"
 						>
 							¿Olvidaste tu contraseña?
