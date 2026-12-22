@@ -17,6 +17,9 @@ export async function loginAccount(
 	const { data } = await httpClient.post<LoginResponse>(
 		REGISTER_ENDPOINT,
 		payload,
+		// La sesión vive en la cookie HttpOnly `fos_session`: sin esto el
+		// navegador no guarda la cookie que devuelve el backend en el login.
+		{ withCredentials: true },
 	);
 
 	return data;
