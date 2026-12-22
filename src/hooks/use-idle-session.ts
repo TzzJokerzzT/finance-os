@@ -15,6 +15,14 @@ const IDLE_TICK_MS = 1_000;
 const IDLE_ACTIVITY_THROTTLE_MS = 5_000;
 /** Margen local mientras el servidor confirma una renovación en vuelo. */
 const RENEW_GRACE_MS = 15_000;
+/** Tiempo tras el cual una renovación en vuelo deja de bloquear reintentos. */
+const RENEW_RETRY_AFTER_MS = 5_000;
+
+type RenewOptions = {
+	grace?: boolean;
+	force?: boolean;
+	resetFailure?: boolean;
+};
 const ACTIVITY_EVENTS = [
 	"pointerdown",
 	"keydown",
@@ -127,8 +135,12 @@ export function useIdleSession({
 	const expiresAtRef = useRef(expiresAt);
 	const serverModeRef = useRef(false);
 	const serverDeadlineRef = useRef<number | null>(null);
-	const requestRenewRef = useRef<(() => void) | null>(null);
+	const requestRenewRef = useRef<((options?: RenewOptions) => void) | null>(
+		null,
+	);
 	const renewingRef = useRef(false);
+	const renewStartedRef = useRef(0);
+	const renewalFailedRef = useRef(false);
 
 	useEffect(() => {
 		onExpireRef.current = onExpire;
@@ -220,7 +232,7 @@ export function useIdleSession({
 			lastActivityRef.current = activityNow;
 			if (serverModeRef.current) {
 				// El servidor es el único que puede deslizar su deadline.
-				requestRenewRef.current?.();
+				requestRenewRef.current?.({ grace: true });
 				return;
 			}
 			const nextDeadline = activityNow + timeoutMs;
@@ -301,38 +313,59 @@ export function useIdleSession({
 		syncRef.current?.();
 	}, [expiresAt, timeoutMs]);
 
-	const requestRenew = useCallback(() => {
-		if (expiredRef.current || renewingRef.current) {
+	const requestRenew = useCallback((options?: RenewOptions) => {
+		if (expiredRef.current) {
 			return;
 		}
 
-		// Da un margen local mientras el servidor confirma: si quedaban pocos
-		// segundos, el tick no debe cerrar la sesión antes de la respuesta.
 		const now = Date.now();
-		const currentDeadline = deadlineRef.current;
-		const graceDeadline = now + RENEW_GRACE_MS;
-		if (currentDeadline === null || currentDeadline < graceDeadline) {
-			deadlineRef.current = graceDeadline;
-			writeStoredDeadline(graceDeadline);
-			setRemainingMs(graceDeadline - now);
+		if (options?.resetFailure) {
+			renewalFailedRef.current = false;
+		}
+		const pendingRecently =
+			renewingRef.current &&
+			now - renewStartedRef.current < RENEW_RETRY_AFTER_MS;
+		if (pendingRecently && !options?.force) {
+			return;
+		}
+
+		// La gracia solo se concede a una renovación real (promesa) y nunca se
+		// renueva mientras otra sigue en vuelo o tras un fallo previo de
+		// actividad: así la actividad no mantiene viva la sesión indefinidamente.
+		const canGrace =
+			options?.grace === true &&
+			!renewalFailedRef.current &&
+			!renewingRef.current;
+		const result = onRenewRef.current?.();
+		if (!result || typeof (result as Promise<unknown>).then !== "function") {
+			return;
+		}
+
+		if (canGrace) {
+			const currentDeadline = deadlineRef.current;
+			const graceDeadline = now + RENEW_GRACE_MS;
+			if (currentDeadline === null || currentDeadline < graceDeadline) {
+				deadlineRef.current = graceDeadline;
+				writeStoredDeadline(graceDeadline);
+				setRemainingMs(graceDeadline - now);
+			}
 		}
 
 		renewingRef.current = true;
-		const result = onRenewRef.current?.();
-		if (result && typeof (result as Promise<unknown>).then === "function") {
-			void (result as Promise<unknown>).then(
-				() => {
-					renewingRef.current = false;
-					syncRef.current?.();
-				},
-				() => {
-					renewingRef.current = false;
-					syncRef.current?.();
-				},
-			);
-		} else {
+		renewStartedRef.current = now;
+		const settle = (failed: boolean) => {
 			renewingRef.current = false;
-		}
+			renewalFailedRef.current = failed;
+			syncRef.current?.();
+		};
+		void (result as Promise<unknown>).then(
+			() => {
+				settle(false);
+			},
+			() => {
+				settle(true);
+			},
+		);
 	}, []);
 
 	useEffect(() => {
@@ -352,7 +385,7 @@ export function useIdleSession({
 		}
 
 		if (serverModeRef.current) {
-			requestRenew();
+			requestRenew({ grace: true, force: true, resetFailure: true });
 			return;
 		}
 

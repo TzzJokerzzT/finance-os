@@ -334,7 +334,10 @@ describe("useIdleSession", () => {
 
 	test("extendSession aplaza el vencimiento mientras la renovación está en vuelo", () => {
 		const onExpire = vi.fn();
-		const onRenew = vi.fn();
+		const pendingRenewal = new Promise<void>(() => {
+			// La promesa queda pendiente mientras dura la prueba.
+		});
+		const onRenew = vi.fn(() => pendingRenewal);
 		const expiresAt = new Date(Date.now() + 60_000).toISOString();
 		const { result } = renderHook(() =>
 			useIdleSession({
@@ -359,6 +362,35 @@ describe("useIdleSession", () => {
 
 		// Si el servidor no responde, la sesión expira al agotarse la gracia.
 		advance(6_000);
+		expect(onExpire).toHaveBeenCalledTimes(1);
+		expect(result.current.expired).toBe(true);
+	});
+
+	test("una renovación fallida no da gracia indefinida a la actividad", () => {
+		const onExpire = vi.fn();
+		const onRenew = vi.fn(() => Promise.reject(new Error("500")));
+		const expiresAt = new Date(Date.now() + 60_000).toISOString();
+		const { result } = renderHook(() =>
+			useIdleSession({
+				expiresAt,
+				timeoutMs: 60_000,
+				onExpire,
+				onRenew,
+			}),
+		);
+
+		advance(50_000);
+		act(() => {
+			window.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
+		});
+		advance(5_000);
+		act(() => {
+			window.dispatchEvent(new KeyboardEvent("keydown", { key: "b" }));
+		});
+		advance(5_000);
+		expect(onExpire).not.toHaveBeenCalled();
+
+		advance(5_000);
 		expect(onExpire).toHaveBeenCalledTimes(1);
 		expect(result.current.expired).toBe(true);
 	});
