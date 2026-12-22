@@ -67,11 +67,11 @@ export interface CreateAccountPayload {
 /** Cuerpo parcial de `PATCH /api/v1/accounts/{id}` (S3). */
 export interface UpdateAccountPayload {
 	name?: string;
-	institution?: string;
+	institution?: string | null;
 	isActive?: boolean;
 	creditLimit?: number;
-	billingDay?: number;
-	paymentDueDay?: number;
+	billingDay?: number | null;
+	paymentDueDay?: number | null;
 }
 
 /** Valores que maneja el formulario de alta/edición. */

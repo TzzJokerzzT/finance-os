@@ -106,16 +106,23 @@ export function toUpdateAccountPayload(
 		payload.name = name;
 	}
 
-	const institution = optionalText(values.institution);
-	if (institution) {
-		payload.institution = institution;
-	}
+	// En un PATCH parcial, `null` borra el valor guardado; omitir la clave lo
+	// dejaría intacto aunque el formulario muestre el campo vacío.
+	payload.institution = optionalText(values.institution) ?? null;
 
 	if (typeof values.isActive === "boolean") {
 		payload.isActive = values.isActive;
 	}
 
-	assignCreditCardFields(payload, values);
+	if (values.type === "CREDIT_CARD") {
+		const creditLimit = optionalInteger(values.creditLimit);
+		if (creditLimit !== undefined) {
+			payload.creditLimit = creditLimit;
+		}
+
+		payload.billingDay = optionalInteger(values.billingDay) ?? null;
+		payload.paymentDueDay = optionalInteger(values.paymentDueDay) ?? null;
+	}
 
 	return payload;
 }

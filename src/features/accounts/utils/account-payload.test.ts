@@ -146,7 +146,7 @@ describe("toUpdateAccountPayload", () => {
 		expect(payload).not.toHaveProperty("openedAt");
 	});
 
-	test("omite institución vacía y campos de tarjeta si no aplican", () => {
+	test("envía institution null al limpiarla y omite campos de tarjeta si no aplican", () => {
 		const payload = toUpdateAccountPayload({
 			...VALUES,
 			institution: "   ",
@@ -156,7 +156,29 @@ describe("toUpdateAccountPayload", () => {
 			paymentDueDay: "10",
 		});
 
-		expect(payload).toEqual({ name: "Ahorro principal" });
+		expect(payload).toEqual({
+			name: "Ahorro principal",
+			institution: null,
+		});
+	});
+
+	test("envía null al limpiar días de tarjeta y omite cupo vacío", () => {
+		const payload = toUpdateAccountPayload({
+			...VALUES,
+			type: "CREDIT_CARD",
+			institution: "",
+			creditLimit: "",
+			billingDay: "",
+			paymentDueDay: "",
+		});
+
+		expect(payload).toEqual({
+			name: "Ahorro principal",
+			institution: null,
+			billingDay: null,
+			paymentDueDay: null,
+		});
+		expect(payload).not.toHaveProperty("creditLimit");
 	});
 
 	test("solo envía isActive cuando viene definido", () => {

@@ -440,4 +440,53 @@ describe("AccountsView", () => {
 		expect(await screen.findByText("Ahorro principal")).toBeVisible();
 		expect(attempts).toBe(2);
 	});
+
+	test("pide cuentas inactivas y pagina con Anterior y Siguiente", async () => {
+		const requests: URL[] = [];
+		const page1 = Array.from({ length: 20 }, (_, index) => ({
+			...ACCOUNT,
+			id: `acc_${index + 1}`,
+			ledgerAccountId: `led_${index + 1}`,
+			name: `Cuenta ${index + 1}`,
+		}));
+		const page2 = [
+			{
+				...ACCOUNT,
+				id: "acc_21",
+				ledgerAccountId: "led_21",
+				name: "Cuenta 21",
+			},
+		];
+
+		server.use(
+			http.get(apiUrl(ACCOUNTS_ENDPOINT), ({ request }) => {
+				const url = new URL(request.url);
+				requests.push(url);
+				const offset = Number(url.searchParams.get("offset") ?? "0");
+				return HttpResponse.json({
+					status: "success",
+					data: {
+						items: offset === 0 ? page1 : page2,
+						pagination: { total: 21, limit: 20, offset },
+					},
+					message: "Cuentas obtenidas correctamente",
+				});
+			}),
+		);
+
+		const user = userEvent.setup();
+		renderWithProviders(<AccountsView />);
+
+		expect(await screen.findByText("Cuenta 1")).toBeVisible();
+		expect(requests[0]?.searchParams.get("includeInactive")).toBe("true");
+		expect(requests[0]?.searchParams.get("limit")).toBe("20");
+		expect(requests[0]?.searchParams.get("offset")).toBe("0");
+		expect(screen.getByText("Mostrando 1–20 de 21 cuentas")).toBeVisible();
+
+		await user.click(screen.getByRole("button", { name: "Siguiente" }));
+		expect(await screen.findByText("Cuenta 21")).toBeVisible();
+		expect(requests.at(-1)?.searchParams.get("offset")).toBe("20");
+		expect(screen.getByText("Mostrando 21–21 de 21 cuentas")).toBeVisible();
+		expect(screen.getByRole("button", { name: "Siguiente" })).toBeDisabled();
+	});
 });
