@@ -10,10 +10,18 @@ import { Button } from "@/src/components/ui";
 import { showToast } from "@/src/components/ui/toast";
 import {
 	clearIdleDeadline,
+	IDLE_TIMEOUT_MS,
 	useIdleSession,
 } from "@/src/hooks/use-idle-session";
 import { useLogout } from "@/src/hooks/use-logout";
-import { SESSION_QUERY_KEY } from "@/src/hooks/use-user";
+import { SESSION_QUERY_KEY, useCurrentUser } from "@/src/hooks/use-user";
+
+const RENEW_ERROR = "No pudimos renovar la sesión en el servidor.";
+
+function formatIdleMinutes(timeoutMs: number): string {
+	const minutes = Math.max(1, Math.round(timeoutMs / 60_000));
+	return `${minutes} ${minutes === 1 ? "minuto" : "minutos"}`;
+}
 
 function formatCountdown(ms: number): string {
 	const totalSeconds = Math.max(0, Math.ceil(ms / 1_000));
@@ -41,8 +49,13 @@ export function SessionIdleDialog() {
 	const router = useRouter();
 	const queryClient = useQueryClient();
 	const logout = useLogout();
+	const { data: session, refetch } = useCurrentUser();
 	const loggingOutRef = useRef(false);
 	const [logoutFailed, setLogoutFailed] = useState(false);
+	const timeoutMs = session?.idleTimeoutSeconds
+		? session.idleTimeoutSeconds * 1_000
+		: undefined;
+	const idleMinutes = formatIdleMinutes(timeoutMs ?? IDLE_TIMEOUT_MS);
 
 	const closeSession = useCallback(() => {
 		if (loggingOutRef.current) {
@@ -53,6 +66,7 @@ export function SessionIdleDialog() {
 		setLogoutFailed(false);
 		logout.mutate(undefined, {
 			onSuccess: () => {
+				void queryClient.cancelQueries({ queryKey: SESSION_QUERY_KEY });
 				queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
 				clearIdleDeadline();
 				router.replace("/login");
@@ -67,8 +81,24 @@ export function SessionIdleDialog() {
 		});
 	}, [logout, queryClient, router]);
 
+	const renewSession = useCallback(() => {
+		void refetch({ cancelRefetch: false }).then(
+			(result) => {
+				if (result.isError) {
+					showToast(RENEW_ERROR, "error");
+				}
+			},
+			() => {
+				showToast(RENEW_ERROR, "error");
+			},
+		);
+	}, [refetch]);
+
 	const { warningOpen, expired, remainingMs, extendSession } = useIdleSession({
+		expiresAt: session?.expiresAt ?? null,
+		timeoutMs,
 		onExpire: closeSession,
+		onRenew: renewSession,
 	});
 	const dialogOpen = warningOpen || expired;
 
@@ -76,7 +106,12 @@ export function SessionIdleDialog() {
 		<AlertDialog.Backdrop
 			isOpen={dialogOpen}
 			onOpenChange={(nextOpen) => {
-				if (!nextOpen && !expired) {
+				if (
+					!nextOpen &&
+					!expired &&
+					!logout.isPending &&
+					!loggingOutRef.current
+				) {
 					extendSession();
 				}
 			}}
@@ -103,7 +138,7 @@ export function SessionIdleDialog() {
 						{expired ? (
 							<>
 								<p>
-									Pasaron 30 minutos sin actividad y la sesión debe cerrarse.
+									Pasaron {idleMinutes} sin actividad y la sesión debe cerrarse.
 								</p>
 								<p>
 									{logoutFailed
@@ -113,7 +148,7 @@ export function SessionIdleDialog() {
 							</>
 						) : (
 							<p>
-								No hubo actividad durante 30 minutos. Tu sesión se cerrará
+								No hubo actividad durante {idleMinutes}. Tu sesión se cerrará
 								automáticamente en{" "}
 								<span className="num font-medium text-text-1">
 									{formatCountdown(remainingMs)}
@@ -139,13 +174,18 @@ export function SessionIdleDialog() {
 							</Button>
 						) : (
 							<>
-								<Button tone="secondary" onClick={extendSession}>
+								<Button
+									tone="secondary"
+									onClick={extendSession}
+									isDisabled={logout.isPending}
+								>
 									Seguir en la sesión
 								</Button>
 								<Button
 									tone="danger"
 									onClick={closeSession}
 									isLoading={logout.isPending}
+									isDisabled={logout.isPending}
 								>
 									Cerrar sesión ahora
 								</Button>

@@ -175,4 +175,149 @@ describe("useIdleSession", () => {
 		expect(onExpire).not.toHaveBeenCalled();
 		expect(result.current.remainingMs).toBe(IDLE_TIMEOUT_MS);
 	});
+
+	test("usa el expiresAt del servidor como deadline en lugar de ahora + timeoutMs", () => {
+		const expiresAt = new Date(Date.now() + 90_000).toISOString();
+
+		const { result } = renderHook(() =>
+			useIdleSession({ expiresAt, onExpire: vi.fn() }),
+		);
+
+		expect(result.current.remainingMs).toBe(90_000);
+		expect(result.current.warningOpen).toBe(true);
+		expect(Number(window.localStorage.getItem(IDLE_STORAGE_KEY))).toBe(
+			Date.parse(expiresAt),
+		);
+	});
+
+	test("adopta un expiresAt más nuevo y cierra el aviso", () => {
+		const onExpire = vi.fn();
+		const initialExpiresAt = new Date(Date.now() + 90_000).toISOString();
+		const { result, rerender } = renderHook(
+			({ expiresAt }) => useIdleSession({ expiresAt, onExpire }),
+			{ initialProps: { expiresAt: initialExpiresAt } },
+		);
+
+		expect(result.current.warningOpen).toBe(true);
+
+		const newerExpiresAt = new Date(Date.now() + IDLE_TIMEOUT_MS).toISOString();
+		rerender({ expiresAt: newerExpiresAt });
+
+		expect(result.current.warningOpen).toBe(false);
+		expect(result.current.remainingMs).toBe(IDLE_TIMEOUT_MS);
+
+		advance(3 * 60 * 1000);
+
+		expect(onExpire).not.toHaveBeenCalled();
+		expect(result.current.remainingMs).toBe(IDLE_TIMEOUT_MS - 3 * 60 * 1000);
+	});
+
+	test("la actividad llama onRenew con throttle y no extiende el deadline del servidor", () => {
+		const onRenew = vi.fn();
+		const onExpire = vi.fn();
+		const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+		const { result } = renderHook(() =>
+			useIdleSession({ expiresAt, onRenew, onExpire }),
+		);
+
+		act(() => {
+			window.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
+		});
+
+		expect(onRenew).toHaveBeenCalledTimes(1);
+		expect(result.current.remainingMs).toBe(10 * 60 * 1000);
+		expect(Number(window.localStorage.getItem(IDLE_STORAGE_KEY))).toBe(
+			Date.parse(expiresAt),
+		);
+
+		advance(5_000);
+		act(() => {
+			window.dispatchEvent(new KeyboardEvent("keydown", { key: "b" }));
+		});
+
+		expect(onRenew).toHaveBeenCalledTimes(2);
+		expect(result.current.remainingMs).toBe(10 * 60 * 1000 - 5_000);
+		expect(Number(window.localStorage.getItem(IDLE_STORAGE_KEY))).toBe(
+			Date.parse(expiresAt),
+		);
+		expect(onExpire).not.toHaveBeenCalled();
+	});
+
+	test("extendSession en modo servidor dispara onRenew sin inventar deadline local", () => {
+		const onRenew = vi.fn();
+		const expiresAt = new Date(Date.now() + 90_000).toISOString();
+		const { result } = renderHook(() =>
+			useIdleSession({ expiresAt, onRenew, onExpire: vi.fn() }),
+		);
+
+		expect(result.current.warningOpen).toBe(true);
+
+		act(() => {
+			result.current.extendSession();
+		});
+
+		expect(onRenew).toHaveBeenCalledTimes(1);
+		expect(result.current.remainingMs).toBe(90_000);
+		expect(result.current.warningOpen).toBe(true);
+		expect(Number(window.localStorage.getItem(IDLE_STORAGE_KEY))).toBe(
+			Date.parse(expiresAt),
+		);
+	});
+
+	test("expira al cumplirse el expiresAt del servidor", () => {
+		const onExpire = vi.fn();
+		const onRenew = vi.fn();
+		const expiresAt = new Date(Date.now() + 3 * 60 * 1000).toISOString();
+		const { result } = renderHook(() =>
+			useIdleSession({ expiresAt, onExpire, onRenew }),
+		);
+
+		advance(3 * 60 * 1000);
+
+		expect(onExpire).toHaveBeenCalledTimes(1);
+		expect(result.current.expired).toBe(true);
+		expect(result.current.warningOpen).toBe(false);
+		expect(result.current.remainingMs).toBe(0);
+		expect(Number(window.localStorage.getItem(IDLE_STORAGE_KEY))).toBe(
+			Date.parse(expiresAt),
+		);
+
+		act(() => {
+			window.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
+		});
+
+		expect(onRenew).not.toHaveBeenCalled();
+		expect(onExpire).toHaveBeenCalledTimes(1);
+	});
+
+	test("un expiresAt nuevo no revive una sesión ya expirada", () => {
+		const onExpire = vi.fn();
+		const initialExpiresAt = new Date(Date.now() + 60_000).toISOString();
+		const { result, rerender } = renderHook(
+			({ expiresAt }) => useIdleSession({ expiresAt, onExpire }),
+			{ initialProps: { expiresAt: initialExpiresAt } },
+		);
+
+		advance(60_000);
+		expect(result.current.expired).toBe(true);
+
+		const newerExpiresAt = new Date(Date.now() + IDLE_TIMEOUT_MS).toISOString();
+		rerender({ expiresAt: newerExpiresAt });
+
+		expect(result.current.expired).toBe(true);
+		expect(result.current.warningOpen).toBe(false);
+		expect(result.current.remainingMs).toBe(0);
+		expect(onExpire).toHaveBeenCalledTimes(1);
+	});
+
+	test("con un expiresAt inválido conserva el deadline local", () => {
+		const { result } = renderHook(() =>
+			useIdleSession({ expiresAt: "no-es-una-fecha", onExpire: vi.fn() }),
+		);
+
+		expect(Number(window.localStorage.getItem(IDLE_STORAGE_KEY))).toBe(
+			Date.now() + IDLE_TIMEOUT_MS,
+		);
+		expect(result.current.remainingMs).toBe(IDLE_TIMEOUT_MS);
+	});
 });

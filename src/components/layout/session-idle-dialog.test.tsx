@@ -22,6 +22,7 @@ import {
 import { SESSION_QUERY_KEY } from "@/src/hooks/use-user";
 import {
 	AUTH_LOGOUT_ENDPOINT,
+	AUTH_ME_ENDPOINT,
 	type SessionData,
 } from "@/src/services/auth/session-service";
 import {
@@ -57,6 +58,15 @@ const SESSION: SessionData = {
 
 const LOGOUT_ERROR = "No pudimos cerrar la sesión en el servidor.";
 
+const UNAUTHENTICATED_BODY = {
+	status: "error",
+	data: null,
+	message: "Se requiere una sesión activa.",
+	errors: { code: "UNAUTHENTICATED", fields: null },
+};
+
+let sessionRevoked = false;
+
 function renderDialog() {
 	return renderWithProviders(<SessionIdleDialog />);
 }
@@ -72,6 +82,20 @@ beforeAll(() => {
 beforeEach(() => {
 	vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.financeos.invalid");
 	window.localStorage.clear();
+	sessionRevoked = false;
+	server.use(
+		http.get(apiUrl(AUTH_ME_ENDPOINT), () => {
+			if (sessionRevoked) {
+				return HttpResponse.json(UNAUTHENTICATED_BODY, { status: 401 });
+			}
+
+			return HttpResponse.json({
+				status: "success",
+				data: SESSION,
+				message: "Sesión activa",
+			});
+		}),
+	);
 });
 
 afterEach(() => {
@@ -126,6 +150,7 @@ describe("SessionIdleDialog", () => {
 		server.use(
 			http.post(apiUrl(AUTH_LOGOUT_ENDPOINT), ({ request }) => {
 				requests.push(new URL(request.url).pathname);
+				sessionRevoked = true;
 				return new HttpResponse(null, { status: 204 });
 			}),
 		);
@@ -145,6 +170,170 @@ describe("SessionIdleDialog", () => {
 		expect(queryClient.getQueryData(SESSION_QUERY_KEY)).toBeUndefined();
 	});
 
+	test("usa el expiresAt del servidor para abrir el aviso cerca de expirar", async () => {
+		const expiresAt = new Date(Date.now() + 90_000).toISOString();
+		server.use(
+			http.get(apiUrl(AUTH_ME_ENDPOINT), () =>
+				HttpResponse.json({
+					status: "success",
+					data: { ...SESSION, expiresAt, idleTimeoutSeconds: 1800 },
+					message: "Sesión activa",
+				}),
+			),
+		);
+
+		renderDialog();
+
+		expect(await screen.findByRole("alertdialog")).toBeVisible();
+		expect(
+			screen.getByText(/No hubo actividad durante 30 minutos/),
+		).toBeVisible();
+	});
+
+	test("deriva los minutos del aviso de idleTimeoutSeconds", async () => {
+		const expiresAt = new Date(Date.now() + 90_000).toISOString();
+		server.use(
+			http.get(apiUrl(AUTH_ME_ENDPOINT), () =>
+				HttpResponse.json({
+					status: "success",
+					data: { ...SESSION, expiresAt, idleTimeoutSeconds: 900 },
+					message: "Sesión activa",
+				}),
+			),
+		);
+
+		renderDialog();
+
+		expect(await screen.findByRole("alertdialog")).toBeVisible();
+		expect(
+			screen.getByText(/No hubo actividad durante 15 minutos/),
+		).toBeVisible();
+	});
+
+	test("«Seguir en la sesión» renueva contra /me y cierra el aviso con el nuevo expiresAt", async () => {
+		let calls = 0;
+		let renewedDeadline = 0;
+		const initialExpiresAt = new Date(Date.now() + 90_000).toISOString();
+
+		server.use(
+			http.get(apiUrl(AUTH_ME_ENDPOINT), () => {
+				calls += 1;
+				if (calls === 1) {
+					return HttpResponse.json({
+						status: "success",
+						data: {
+							...SESSION,
+							expiresAt: initialExpiresAt,
+							idleTimeoutSeconds: 1800,
+						},
+						message: "Sesión activa",
+					});
+				}
+
+				renewedDeadline = Date.now() + IDLE_TIMEOUT_MS;
+				return HttpResponse.json({
+					status: "success",
+					data: {
+						...SESSION,
+						expiresAt: new Date(renewedDeadline).toISOString(),
+						idleTimeoutSeconds: 1800,
+					},
+					message: "Sesión activa",
+				});
+			}),
+		);
+
+		const user = userEvent.setup();
+		renderDialog();
+
+		expect(await screen.findByRole("alertdialog")).toBeVisible();
+
+		await user.click(
+			screen.getByRole("button", { name: "Seguir en la sesión" }),
+		);
+
+		await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+		expect(calls).toBe(2);
+		expect(Number(window.localStorage.getItem(IDLE_STORAGE_KEY))).toBe(
+			renewedDeadline,
+		);
+	});
+
+	test("si la renovación falla muestra un toast y mantiene el aviso", async () => {
+		let calls = 0;
+		const initialExpiresAt = new Date(Date.now() + 90_000).toISOString();
+
+		server.use(
+			http.get(apiUrl(AUTH_ME_ENDPOINT), () => {
+				calls += 1;
+				if (calls === 1) {
+					return HttpResponse.json({
+						status: "success",
+						data: {
+							...SESSION,
+							expiresAt: initialExpiresAt,
+							idleTimeoutSeconds: 1800,
+						},
+						message: "Sesión activa",
+					});
+				}
+
+				return HttpResponse.json(
+					{ message: "Error interno del servidor." },
+					{ status: 500 },
+				);
+			}),
+		);
+
+		const user = userEvent.setup();
+		renderDialog();
+
+		expect(await screen.findByRole("alertdialog")).toBeVisible();
+
+		await user.click(
+			screen.getByRole("button", { name: "Seguir en la sesión" }),
+		);
+
+		expect(
+			await screen.findByText("No pudimos renovar la sesión en el servidor."),
+		).toBeVisible();
+		expect(screen.getByText("¿Seguir con la sesión abierta?")).toBeVisible();
+		expect(calls).toBe(2);
+	});
+
+	test("deshabilita «Seguir en la sesión» mientras el logout está en curso", async () => {
+		setIdleDeadline(90_000);
+		const logoutGate: { resolve?: () => void } = {};
+
+		server.use(
+			http.post(apiUrl(AUTH_LOGOUT_ENDPOINT), async () => {
+				await new Promise<void>((resolve) => {
+					logoutGate.resolve = resolve;
+				});
+				return new HttpResponse(null, { status: 204 });
+			}),
+		);
+
+		const user = userEvent.setup();
+		renderDialog();
+
+		expect(await screen.findByRole("alertdialog")).toBeVisible();
+
+		await user.click(
+			screen.getByRole("button", { name: "Cerrar sesión ahora" }),
+		);
+
+		await waitFor(() =>
+			expect(
+				screen.getByRole("button", { name: "Seguir en la sesión" }),
+			).toBeDisabled(),
+		);
+
+		logoutGate.resolve?.();
+
+		await waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/login"));
+	});
+
 	test("si el servidor rechaza el cierre mantiene la sesión y permite reintentar", async () => {
 		setIdleDeadline(90_000);
 		let attempts = 0;
@@ -160,6 +349,7 @@ describe("SessionIdleDialog", () => {
 					);
 				}
 
+				sessionRevoked = true;
 				return new HttpResponse(null, { status: 204 });
 			}),
 		);

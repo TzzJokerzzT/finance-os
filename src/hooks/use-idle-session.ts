@@ -23,7 +23,11 @@ const ACTIVITY_EVENTS = [
 export interface UseIdleSessionOptions {
 	timeoutMs?: number;
 	warningMs?: number;
+	/** Deadline ISO 8601 del servidor; si es válido manda sobre el local. */
+	expiresAt?: string | null;
 	onExpire?: () => void;
+	/** Pide al servidor que deslice la ventana de inactividad. */
+	onRenew?: () => void;
 }
 
 export interface IdleSession {
@@ -67,6 +71,15 @@ function writeStoredDeadline(deadline: number): void {
 	}
 }
 
+function parseServerExpiresAt(value: string | null | undefined): number | null {
+	if (typeof value !== "string" || value.length === 0) {
+		return null;
+	}
+
+	const parsed = Date.parse(value);
+	return Number.isFinite(parsed) ? parsed : null;
+}
+
 export function clearIdleDeadline(): void {
 	try {
 		if (typeof window === "undefined") {
@@ -80,19 +93,25 @@ export function clearIdleDeadline(): void {
 }
 
 /**
- * Vigila la inactividad de la sesión mediante un deadline absoluto
+ * Vigila la inactividad de la sesión mediante un deadline absoluto.
+ *
+ * Con un `expiresAt` válido, el deadline del servidor es la fuente de verdad:
+ * la actividad no lo estira localmente y solo pide una renovación (`onRenew`)
+ * con throttle. Sin deadline del servidor conserva el modo local de siempre
  * (`Date.now() + timeoutMs`) guardado en `localStorage`.
  *
  * Cada segundo recalcula el tiempo restante contra `Date.now()` en vez de
  * acumular ticks: así una pestaña suspendida o una recarga no retrasan el
- * vencimiento. La actividad del usuario en la ventana renueva el deadline con
- * un throttle de 5 s, y el evento `storage` adopta deadlines más nuevos de
+ * vencimiento. La actividad del usuario en el modo local renueva el deadline
+ * con un throttle de 5 s, y el evento `storage` adopta deadlines más nuevos de
  * otras pestañas.
  */
 export function useIdleSession({
 	timeoutMs = IDLE_TIMEOUT_MS,
 	warningMs = IDLE_WARNING_MS,
+	expiresAt = null,
 	onExpire,
+	onRenew,
 }: UseIdleSessionOptions = {}): IdleSession {
 	const [hydrated, setHydrated] = useState(false);
 	const [remainingMs, setRemainingMs] = useState(0);
@@ -102,19 +121,42 @@ export function useIdleSession({
 	const lastActivityRef = useRef<number | null>(null);
 	const syncRef = useRef<(() => void) | null>(null);
 	const onExpireRef = useRef(onExpire);
+	const onRenewRef = useRef(onRenew);
+	const expiresAtRef = useRef(expiresAt);
+	const serverModeRef = useRef(false);
+	const serverDeadlineRef = useRef<number | null>(null);
 
 	useEffect(() => {
 		onExpireRef.current = onExpire;
 	}, [onExpire]);
 
 	useEffect(() => {
-		const now = Date.now();
-		const storedDeadline = readStoredDeadline();
-		const initialDeadline = storedDeadline ?? now + timeoutMs;
+		onRenewRef.current = onRenew;
+	}, [onRenew]);
 
-		deadlineRef.current = initialDeadline;
-		if (storedDeadline === null) {
-			writeStoredDeadline(initialDeadline);
+	useEffect(() => {
+		expiresAtRef.current = expiresAt;
+	}, [expiresAt]);
+
+	useEffect(() => {
+		const now = Date.now();
+		const parsedExpiresAt = parseServerExpiresAt(expiresAtRef.current);
+
+		if (parsedExpiresAt !== null) {
+			serverModeRef.current = true;
+			serverDeadlineRef.current = parsedExpiresAt;
+			deadlineRef.current = parsedExpiresAt;
+			writeStoredDeadline(parsedExpiresAt);
+		} else {
+			serverModeRef.current = false;
+			serverDeadlineRef.current = null;
+			const storedDeadline = readStoredDeadline();
+			const initialDeadline = storedDeadline ?? now + timeoutMs;
+
+			deadlineRef.current = initialDeadline;
+			if (storedDeadline === null) {
+				writeStoredDeadline(initialDeadline);
+			}
 		}
 		setHydrated(true);
 
@@ -169,6 +211,11 @@ export function useIdleSession({
 			}
 
 			lastActivityRef.current = activityNow;
+			if (serverModeRef.current) {
+				// El servidor es el único que puede deslizar su deadline.
+				onRenewRef.current?.();
+				return;
+			}
 			const nextDeadline = activityNow + timeoutMs;
 			deadlineRef.current = nextDeadline;
 			writeStoredDeadline(nextDeadline);
@@ -198,6 +245,9 @@ export function useIdleSession({
 			}
 
 			deadlineRef.current = nextDeadline;
+			if (serverModeRef.current) {
+				serverDeadlineRef.current = nextDeadline;
+			}
 			sync();
 		};
 
@@ -224,6 +274,28 @@ export function useIdleSession({
 		};
 	}, [timeoutMs]);
 
+	useEffect(() => {
+		const parsedExpiresAt = parseServerExpiresAt(expiresAt);
+		if (parsedExpiresAt === null || expiredRef.current) {
+			return;
+		}
+
+		const currentServerDeadline = serverDeadlineRef.current;
+		if (
+			serverModeRef.current &&
+			currentServerDeadline !== null &&
+			parsedExpiresAt <= currentServerDeadline
+		) {
+			return;
+		}
+
+		serverModeRef.current = true;
+		serverDeadlineRef.current = parsedExpiresAt;
+		deadlineRef.current = parsedExpiresAt;
+		writeStoredDeadline(parsedExpiresAt);
+		syncRef.current?.();
+	}, [expiresAt]);
+
 	const extendSession = useCallback(() => {
 		if (expiredRef.current) {
 			return;
@@ -233,6 +305,11 @@ export function useIdleSession({
 		const currentDeadline = deadlineRef.current;
 		if (currentDeadline !== null && now >= currentDeadline) {
 			syncRef.current?.();
+			return;
+		}
+
+		if (serverModeRef.current) {
+			onRenewRef.current?.();
 			return;
 		}
 
