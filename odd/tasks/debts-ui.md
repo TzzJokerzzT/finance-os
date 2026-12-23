@@ -30,11 +30,11 @@ Feature de la app principal: listado de deudas con resumen de obligaciones, regi
 
 ## Tasks
 
-- T1 · S10, S11 · Data layer de deudas (`src/features/debts/{utils,services,hooks}`) con pruebas MSW · commit pendiente
-- T2 · S1, S5, S9, S11 · Vista `/dashboard/deudas`: resumen de obligaciones, listado ordenado por vencimiento (acreedor, capital pendiente, tasa, próxima cuota), alta/edición de deuda y estados · commit pendiente
-- T3 · S2, S6, S9, S11 · Detalle de deuda y formulario "Registrar pago" con desglose que suma el total, validación de suma y previsualización del saldo nuevo; historial de pagos · commit pendiente
-- T4 · S3, S7, S9, S11 · Tabla de amortización con cuotas (capital, interés, saldo), cuota actual destacada y fecha estimada de pago · commit pendiente
-- T5 · S4, S8, S9, S11 · Simulador comparativo de abonos extra con advertencia de simulación, ahorro en intereses y nueva fecha de pago · commit pendiente
+- T1 · S10, S11 · Data layer de deudas (`src/features/debts/{utils,services,hooks}`) con pruebas MSW · commit `49ea2d2`
+- T2 · S1, S5, S9, S11 · Vista `/dashboard/deudas`: resumen de obligaciones, listado ordenado por vencimiento (acreedor, capital pendiente, tasa, próxima cuota), alta/edición de deuda y estados · commit `7ee74ca`
+- T3 · S2, S6, S9, S11 · Detalle de deuda y formulario "Registrar pago" con desglose que suma el total, validación de suma y previsualización del saldo nuevo; historial de pagos · commit `0099b91`
+- T4 · S3, S7, S9, S11 · Tabla de amortización con cuotas (capital, interés, saldo), cuota actual destacada y fecha estimada de pago · commit `1b62e5e`
+- T5 · S4, S8, S9, S11 · Simulador comparativo de abonos extra con advertencia de simulación, ahorro en intereses y nueva fecha de pago · commit `be81c50`
 - T6 · S1-S11 · Verificación completa (lint, typecheck, test, build), commits por tarea, sincronización Jira y documentación
 
 ## Log
@@ -42,3 +42,6 @@ Feature de la app principal: listado de deudas con resumen de obligaciones, regi
 - L1 (petición original): "Lee del jira todas las tareas que esten relaciones con la feature Deudas y créditos, y haz lo mismo implementalas, comentalos y cierralos en el Jira. NOTA: Espero que hayas utilizados los componentes de heroui"
 - L2 (evidencia Jira): epic KAN-5 (E3). Feature Deudas y créditos = historias KAN-128 (H5 registro de deudas), KAN-133 (H6 pagos con desglose), KAN-138 (H7 amortización y fecha estimada), KAN-143 (H8 simulación de abonos extra). Subtareas S1-S3 en Done (backend); S4 UI en To Do: KAN-132, KAN-137, KAN-142, KAN-147. Metas de ahorro (H9-H10) y recurrentes (H11-H12) quedan fuera.
 - L3 (verificación backend): el módulo `debts` de `finance-os-backend` tiene implementados deudas (GET, POST, GET/:id, PATCH/:id), pagos (GET y POST /debts/:id/payments con asientos atómicos y actualización de estado a PAID_OFF), amortización (GET /debts/:id/amortization) y simulación (POST /debts/:id/simulate, solo lectura). No falta ningún servicio requerido por las historias; matices: sin DELETE (cancelar vía PATCH), sin endpoint de resumen (cliente), PATCH no edita capital/tasa/fechas.
+- L4 (implementación): T1 data layer `49ea2d2`; T3 detalle + pago + historial `0099b91`; T4 amortización `1b62e5e`; T5 simulador `be81c50`; T2 vista y formulario `7ee74ca`. Todo sobre HeroUI (wrappers de `src/components/ui` y primitivas `@heroui/react`).
+- L5 (revisión nativa): T1 linaje `review-734f531f3df11da5` aprobado sin corrección (refutador descartó idempotencia en pago); avisos R3-001 PATCH vacío, R3-002 alias de tasa `annualRateBps` vs `annualRatePercent`. Bloque T3+T4+T5 linaje `review-70ddfd9b5ddcdc15` aprobado tras corregir R4-001 en `80a32bb` (clave de idempotencia del pago persistida por deuda fuera del diálogo, reutilizada al reabrir tras fallo); avisos R3-001/R4-003 estado de error del catálogo de cuentas, R3-002 reintento con misma clave tras editar importes, R3-003/R4-002 simulador no reinicia al cambiar de deuda ni limpia resultado, R3-004 paginación no persiste el reinicio.
+- L6 (cierre): `bun run verify` en verde (lint, typecheck, 700 pruebas en 113 archivos, build con `/dashboard/deudas` prerenderizada). Jira: subtareas KAN-132, KAN-137, KAN-142, KAN-147 e historias KAN-128, KAN-133, KAN-138, KAN-143 en Done. README actualizado.
