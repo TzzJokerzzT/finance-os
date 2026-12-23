@@ -1,5 +1,6 @@
 // @vitest-environment-options {"url": "https://api.financeos.invalid/login"}
 
+import { useState } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -416,6 +417,66 @@ describe("DebtPaymentDialog (S2, S6, S9, S11)", () => {
 		await waitFor(() => expect(attempts).toBe(1));
 		expect(await screen.findByText(DEBT_FALLBACK_MESSAGE)).toBeVisible();
 
+		await user.click(screen.getByRole("button", { name: "Registrar pago" }));
+
+		await waitFor(() => expect(bodies).toHaveLength(2));
+		expect(bodies[0].idempotencyKey).toBeTruthy();
+		expect(bodies[1].idempotencyKey).toBe(bodies[0].idempotencyKey);
+	});
+
+	test("reabrir el diálogo tras un error reutiliza la misma clave de idempotencia", async () => {
+		function ReopenHarness() {
+			const [open, setOpen] = useState(true);
+
+			return (
+				<>
+					<button type="button" onClick={() => setOpen(true)}>
+						Abrir pago
+					</button>
+					<DebtPaymentDialog
+						debt={DEBT_FIXTURE}
+						open={open}
+						onOpenChange={setOpen}
+					/>
+				</>
+			);
+		}
+
+		const bodies: RegisterDebtPaymentPayload[] = [];
+		let attempts = 0;
+		server.use(
+			http.post(apiUrl(DEBT_PAYMENTS_ENDPOINT), async ({ request }) => {
+				bodies.push((await request.json()) as RegisterDebtPaymentPayload);
+				attempts += 1;
+				if (attempts === 1) {
+					return HttpResponse.json(null, { status: 500 });
+				}
+				return paymentResponse();
+			}),
+		);
+		const user = userEvent.setup();
+		const { queryClient } = renderWithProviders(<ReopenHarness />);
+		await waitForAccounts(queryClient);
+
+		await selectAccount(user);
+		await fillDate(user, "2026-03-01");
+		await fillValidAmounts(user);
+		await user.click(screen.getByRole("button", { name: "Registrar pago" }));
+
+		await waitFor(() => expect(attempts).toBe(1));
+		expect(await screen.findByText(DEBT_FALLBACK_MESSAGE)).toBeVisible();
+
+		await user.click(screen.getByRole("button", { name: "Cancelar" }));
+		await waitFor(() =>
+			expect(
+				screen.queryByRole("button", { name: "Registrar pago" }),
+			).toBeNull(),
+		);
+		await user.click(screen.getByRole("button", { name: "Abrir pago" }));
+
+		await selectAccount(user);
+		await fillDate(user, "2026-03-01");
+		await fillValidAmounts(user);
 		await user.click(screen.getByRole("button", { name: "Registrar pago" }));
 
 		await waitFor(() => expect(bodies).toHaveLength(2));

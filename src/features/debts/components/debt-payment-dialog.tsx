@@ -51,6 +51,25 @@ function createIdempotencyKey(): string {
 	return `pay-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+/**
+ * Clave de idempotencia pendiente por deuda. Vive fuera del diálogo para
+ * reutilizarla si el usuario cierra tras un fallo ambiguo y reabre el pago.
+ */
+const pendingPaymentKeys = new Map<string, string>();
+
+function getPendingPaymentKey(debtId: string): string {
+	const existing = pendingPaymentKeys.get(debtId);
+
+	if (existing) {
+		return existing;
+	}
+
+	const created = createIdempotencyKey();
+	pendingPaymentKeys.set(debtId, created);
+
+	return created;
+}
+
 function todayDateOnly(): string {
 	const now = new Date();
 	const month = String(now.getMonth() + 1).padStart(2, "0");
@@ -99,7 +118,6 @@ function DebtPaymentDialogContent({
 		...DEFAULT_DEBT_PAYMENT_FORM_VALUES,
 		occurredAt: todayDateOnly(),
 	}));
-	const idempotencyKeyRef = useRef<string | null>(null);
 	const { control, handleSubmit, watch, setError, clearErrors } = useForm<
 		DebtPaymentFormInput,
 		unknown,
@@ -185,21 +203,19 @@ function DebtPaymentDialogContent({
 
 		clearErrors();
 
-		if (!idempotencyKeyRef.current) {
-			idempotencyKeyRef.current = createIdempotencyKey();
-		}
+		const idempotencyKey = getPendingPaymentKey(debt.id);
 
 		registerPayment.mutate(
 			{
 				id: debt.id,
 				payload: toRegisterDebtPaymentPayload({
 					...values,
-					idempotencyKey: idempotencyKeyRef.current,
+					idempotencyKey,
 				}),
 			},
 			{
 				onSuccess: () => {
-					idempotencyKeyRef.current = null;
+					pendingPaymentKeys.delete(debt.id);
 					showToast("Pago registrado correctamente", "success");
 					onSaved?.();
 					onOpenChange(false);
