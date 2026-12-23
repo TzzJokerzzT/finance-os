@@ -13,6 +13,7 @@ import {
 	TRANSACTION_TYPE_LABELS,
 } from "../utils/constants";
 import type { Transaction, TransactionStatus } from "../utils/types";
+import { MovementAttachmentsSection } from "./movement-attachments-section";
 import { ReverseMovementDialog } from "./reverse-movement-dialog";
 
 const MONTHS = [
@@ -213,6 +214,8 @@ export function MovementDetailDialog({
 											</div>
 										) : null}
 									</dl>
+
+									<MovementAttachmentsSection transaction={transaction} />
 								</>
 							) : null}
 						</Modal.Body>

@@ -115,6 +115,9 @@ function setupDetailHandlers(
 		}),
 		http.get(apiUrl(ACCOUNTS_ENDPOINT), () => accountsResponse(accounts)),
 		http.get(apiUrl(CATEGORIES_ENDPOINT), () => categoriesResponse()),
+		http.get(apiUrl(`${TRANSACTIONS_ENDPOINT}/:id/attachments`), () =>
+			success([], "Adjuntos obtenidos correctamente"),
+		),
 	);
 }
 
