@@ -32,7 +32,10 @@ import { GOALS_ENDPOINT } from "../services/goal-service";
 import { GOAL_FALLBACK_MESSAGE } from "../utils/goal-api-errors";
 import { GOAL_FIXTURE, GOAL_WITHDRAWAL_FIXTURE } from "../utils/test-fixtures";
 import type { CreateGoalWithdrawalPayload } from "../utils/types";
-import { GoalWithdrawalDialog } from "./goal-withdrawal-dialog";
+import {
+	GoalWithdrawalDialog,
+	WITHDRAWAL_PENDING_KEY_TTL_MS,
+} from "./goal-withdrawal-dialog";
 
 const ACCOUNT_SAVINGS: Account = {
 	id: "acc_1",
@@ -118,6 +121,12 @@ async function fillField(
 	if (value) {
 		await user.type(input, value);
 	}
+}
+
+function pendingStoredKeys(): string[] {
+	return Object.values(window.sessionStorage).map(
+		(raw) => (JSON.parse(raw) as { key: string }).key,
+	);
 }
 
 beforeAll(() => {
@@ -334,13 +343,43 @@ describe("GoalWithdrawalDialog (S4, S5, S7)", () => {
 		await fillField(user, "Fecha", "2026-04-01");
 		await user.click(screen.getByRole("button", { name: "Registrar retiro" }));
 		await screen.findByText(GOAL_FALLBACK_MESSAGE);
-		expect(Object.values(window.sessionStorage)).toContain(
-			bodies[0].idempotencyKey,
-		);
+		expect(pendingStoredKeys()).toContain(bodies[0].idempotencyKey);
 		await fillField(user, "Monto del retiro", "250.000");
 		await user.click(screen.getByRole("button", { name: "Registrar retiro" }));
 		await waitFor(() => expect(bodies).toHaveLength(2));
 		expect(bodies[1].amount).toBe(250000);
 		expect(bodies[1].idempotencyKey).not.toBe(bodies[0].idempotencyKey);
+		expect(pendingStoredKeys()).not.toContain(bodies[0].idempotencyKey);
+	});
+
+	test("no reutiliza la clave pendiente después de expirar", async () => {
+		const bodies: CreateGoalWithdrawalPayload[] = [];
+		let now = 1_700_000_000_000;
+		const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => now);
+		server.use(
+			http.post(apiUrl(WITHDRAWALS_ENDPOINT), async ({ request }) => {
+				bodies.push((await request.json()) as CreateGoalWithdrawalPayload);
+				return HttpResponse.json(null, { status: 500 });
+			}),
+		);
+		const user = userEvent.setup();
+		renderWithProviders(
+			<GoalWithdrawalDialog
+				goal={GOAL_FIXTURE}
+				open
+				onOpenChange={() => undefined}
+			/>,
+		);
+
+		await fillField(user, "Monto del retiro", "200.000");
+		await fillField(user, "Fecha", "2026-04-01");
+		await user.click(screen.getByRole("button", { name: "Registrar retiro" }));
+		await screen.findByText(GOAL_FALLBACK_MESSAGE);
+
+		now += WITHDRAWAL_PENDING_KEY_TTL_MS + 1;
+		await user.click(screen.getByRole("button", { name: "Registrar retiro" }));
+		await waitFor(() => expect(bodies).toHaveLength(2));
+		expect(bodies[1].idempotencyKey).not.toBe(bodies[0].idempotencyKey);
+		nowSpy.mockRestore();
 	});
 });

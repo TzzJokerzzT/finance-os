@@ -51,7 +51,13 @@ function createIdempotencyKey(): string {
  * `sessionStorage` y cambia si cambia el monto, la cuenta, la fecha o las notas.
  */
 const PENDING_CONTRIBUTION_PREFIX = "financeos.goals.contribution.pending:";
-const pendingContributionKeys = new Map<string, string>();
+export const CONTRIBUTION_PENDING_KEY_TTL_MS = 10 * 60 * 1000;
+const pendingContributionKeys = new Map<string, PendingEntry>();
+
+interface PendingEntry {
+	key: string;
+	expiresAt: number;
+}
 
 function contributionKeyScope(
 	goalId: string,
@@ -62,45 +68,100 @@ function contributionKeyScope(
 		idempotencyKey: "",
 	});
 
-	return JSON.stringify([
-		goalId,
+	return `${goalId}:${JSON.stringify([
 		payload.amount,
 		payload.occurredAt,
 		payload.sourceAccountId ?? "",
 		payload.transactionId ?? "",
 		payload.notes ?? "",
-	]);
+	])}`;
+}
+
+function readPendingContributionEntry(
+	storageKey: string,
+	now: number,
+): string | null {
+	try {
+		const raw = window.sessionStorage.getItem(storageKey);
+
+		if (!raw) {
+			return null;
+		}
+
+		const parsed = JSON.parse(raw) as Partial<PendingEntry>;
+
+		if (
+			typeof parsed.key !== "string" ||
+			typeof parsed.expiresAt !== "number" ||
+			parsed.expiresAt <= now
+		) {
+			window.sessionStorage.removeItem(storageKey);
+
+			return null;
+		}
+
+		return parsed.key;
+	} catch {
+		return null;
+	}
+}
+
+function writePendingContributionEntry(
+	storageKey: string,
+	entry: PendingEntry,
+): void {
+	try {
+		window.sessionStorage.setItem(storageKey, JSON.stringify(entry));
+	} catch {
+		// Sin almacenamiento la clave vive solo en memoria.
+	}
 }
 
 function getPendingContributionKey(scope: string): string {
 	const storageKey = `${PENDING_CONTRIBUTION_PREFIX}${scope}`;
-	let existing = pendingContributionKeys.get(scope);
+	const now = Date.now();
+	const inMemory = pendingContributionKeys.get(scope);
+	const valid = inMemory && inMemory.expiresAt > now ? inMemory.key : null;
+	const key =
+		valid ??
+		readPendingContributionEntry(storageKey, now) ??
+		createIdempotencyKey();
+	const entry: PendingEntry = {
+		key,
+		expiresAt: now + CONTRIBUTION_PENDING_KEY_TTL_MS,
+	};
 
-	if (!existing) {
-		try {
-			existing = window.sessionStorage.getItem(storageKey) ?? undefined;
-		} catch {
-			existing = undefined;
-		}
-	}
-
-	const key = existing ?? createIdempotencyKey();
-	pendingContributionKeys.set(scope, key);
-
-	try {
-		window.sessionStorage.setItem(storageKey, key);
-	} catch {
-		// Sin almacenamiento la clave vive solo en memoria.
-	}
+	pendingContributionKeys.set(scope, entry);
+	writePendingContributionEntry(storageKey, entry);
 
 	return key;
 }
 
-function clearPendingContributionKey(scope: string): void {
-	pendingContributionKeys.delete(scope);
+/** Limpia todas las claves pendientes de la meta, no solo el payload enviado. */
+function clearPendingContributionKeysForGoal(goalId: string): void {
+	const memoryPrefix = `${goalId}:`;
+	const storagePrefix = `${PENDING_CONTRIBUTION_PREFIX}${memoryPrefix}`;
+
+	for (const scope of [...pendingContributionKeys.keys()]) {
+		if (scope.startsWith(memoryPrefix)) {
+			pendingContributionKeys.delete(scope);
+		}
+	}
 
 	try {
-		window.sessionStorage.removeItem(`${PENDING_CONTRIBUTION_PREFIX}${scope}`);
+		const stale: string[] = [];
+
+		for (let index = 0; index < window.sessionStorage.length; index += 1) {
+			const storedKey = window.sessionStorage.key(index);
+
+			if (storedKey?.startsWith(storagePrefix)) {
+				stale.push(storedKey);
+			}
+		}
+
+		for (const storedKey of stale) {
+			window.sessionStorage.removeItem(storedKey);
+		}
 	} catch {
 		// Sin almacenamiento no hay nada que limpiar.
 	}
@@ -280,7 +341,7 @@ function GoalContributionDialogContent({
 			},
 			{
 				onSuccess: () => {
-					clearPendingContributionKey(keyScope);
+					clearPendingContributionKeysForGoal(goalId);
 					showToast("Aporte registrado correctamente", "success");
 					onSaved?.();
 					onOpenChange(false);

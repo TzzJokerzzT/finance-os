@@ -53,7 +53,13 @@ function createIdempotencyKey(): string {
  * `sessionStorage` y cambia si cambia el monto, la cuenta, la fecha o las notas.
  */
 const PENDING_WITHDRAWAL_PREFIX = "financeos.goals.withdrawal.pending:";
-const pendingWithdrawalKeys = new Map<string, string>();
+export const WITHDRAWAL_PENDING_KEY_TTL_MS = 10 * 60 * 1000;
+const pendingWithdrawalKeys = new Map<string, PendingEntry>();
+
+interface PendingEntry {
+	key: string;
+	expiresAt: number;
+}
 
 function withdrawalKeyScope(
 	goalId: string,
@@ -64,44 +70,99 @@ function withdrawalKeyScope(
 		idempotencyKey: "",
 	});
 
-	return JSON.stringify([
-		goalId,
+	return `${goalId}:${JSON.stringify([
 		payload.amount,
 		payload.occurredAt,
 		payload.destinationAccountId ?? "",
 		payload.notes ?? "",
-	]);
+	])}`;
+}
+
+function readPendingWithdrawalEntry(
+	storageKey: string,
+	now: number,
+): string | null {
+	try {
+		const raw = window.sessionStorage.getItem(storageKey);
+
+		if (!raw) {
+			return null;
+		}
+
+		const parsed = JSON.parse(raw) as Partial<PendingEntry>;
+
+		if (
+			typeof parsed.key !== "string" ||
+			typeof parsed.expiresAt !== "number" ||
+			parsed.expiresAt <= now
+		) {
+			window.sessionStorage.removeItem(storageKey);
+
+			return null;
+		}
+
+		return parsed.key;
+	} catch {
+		return null;
+	}
+}
+
+function writePendingWithdrawalEntry(
+	storageKey: string,
+	entry: PendingEntry,
+): void {
+	try {
+		window.sessionStorage.setItem(storageKey, JSON.stringify(entry));
+	} catch {
+		// Sin almacenamiento la clave vive solo en memoria.
+	}
 }
 
 function getPendingWithdrawalKey(scope: string): string {
 	const storageKey = `${PENDING_WITHDRAWAL_PREFIX}${scope}`;
-	let existing = pendingWithdrawalKeys.get(scope);
+	const now = Date.now();
+	const inMemory = pendingWithdrawalKeys.get(scope);
+	const valid = inMemory && inMemory.expiresAt > now ? inMemory.key : null;
+	const key =
+		valid ??
+		readPendingWithdrawalEntry(storageKey, now) ??
+		createIdempotencyKey();
+	const entry: PendingEntry = {
+		key,
+		expiresAt: now + WITHDRAWAL_PENDING_KEY_TTL_MS,
+	};
 
-	if (!existing) {
-		try {
-			existing = window.sessionStorage.getItem(storageKey) ?? undefined;
-		} catch {
-			existing = undefined;
-		}
-	}
-
-	const key = existing ?? createIdempotencyKey();
-	pendingWithdrawalKeys.set(scope, key);
-
-	try {
-		window.sessionStorage.setItem(storageKey, key);
-	} catch {
-		// Sin almacenamiento la clave vive solo en memoria.
-	}
+	pendingWithdrawalKeys.set(scope, entry);
+	writePendingWithdrawalEntry(storageKey, entry);
 
 	return key;
 }
 
-function clearPendingWithdrawalKey(scope: string): void {
-	pendingWithdrawalKeys.delete(scope);
+/** Limpia todas las claves pendientes de la meta, no solo el payload enviado. */
+function clearPendingWithdrawalKeysForGoal(goalId: string): void {
+	const memoryPrefix = `${goalId}:`;
+	const storagePrefix = `${PENDING_WITHDRAWAL_PREFIX}${memoryPrefix}`;
+
+	for (const scope of [...pendingWithdrawalKeys.keys()]) {
+		if (scope.startsWith(memoryPrefix)) {
+			pendingWithdrawalKeys.delete(scope);
+		}
+	}
 
 	try {
-		window.sessionStorage.removeItem(`${PENDING_WITHDRAWAL_PREFIX}${scope}`);
+		const stale: string[] = [];
+
+		for (let index = 0; index < window.sessionStorage.length; index += 1) {
+			const storedKey = window.sessionStorage.key(index);
+
+			if (storedKey?.startsWith(storagePrefix)) {
+				stale.push(storedKey);
+			}
+		}
+
+		for (const storedKey of stale) {
+			window.sessionStorage.removeItem(storedKey);
+		}
 	} catch {
 		// Sin almacenamiento no hay nada que limpiar.
 	}
@@ -254,7 +315,7 @@ function GoalWithdrawalDialogContent({
 			},
 			{
 				onSuccess: () => {
-					clearPendingWithdrawalKey(keyScope);
+					clearPendingWithdrawalKeysForGoal(goal.id);
 					showToast("Retiro registrado correctamente", "success");
 					onSaved?.();
 					onOpenChange(false);

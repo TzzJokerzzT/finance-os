@@ -39,7 +39,10 @@ import type {
 	CreateGoalContributionPayload,
 	SavingsGoalView,
 } from "../utils/types";
-import { GoalContributionDialog } from "./goal-contribution-dialog";
+import {
+	CONTRIBUTION_PENDING_KEY_TTL_MS,
+	GoalContributionDialog,
+} from "./goal-contribution-dialog";
 
 const ACCOUNT_SAVINGS: Account = {
 	id: "acc_1",
@@ -169,6 +172,12 @@ async function fillValidContribution(
 	await selectSourceAccount(user);
 	await fillField(user, "Fecha", "2026-03-01");
 	await fillField(user, "Monto del aporte", "500.000");
+}
+
+function pendingStoredKeys(): string[] {
+	return Object.values(window.sessionStorage).map(
+		(raw) => (JSON.parse(raw) as { key: string }).key,
+	);
 }
 
 beforeAll(() => {
@@ -472,13 +481,44 @@ describe("GoalContributionDialog (S2, S4, S5, S7)", () => {
 		await fillValidContribution(user);
 		await user.click(screen.getByRole("button", { name: "Registrar aporte" }));
 		await screen.findByText(GOAL_FALLBACK_MESSAGE);
-		expect(Object.values(window.sessionStorage)).toContain(
-			bodies[0].idempotencyKey,
-		);
+		expect(pendingStoredKeys()).toContain(bodies[0].idempotencyKey);
 		await fillField(user, "Monto del aporte", "600.000");
 		await user.click(screen.getByRole("button", { name: "Registrar aporte" }));
 		await waitFor(() => expect(bodies).toHaveLength(2));
 		expect(bodies[1].amount).toBe(600000);
 		expect(bodies[1].idempotencyKey).not.toBe(bodies[0].idempotencyKey);
+		expect(pendingStoredKeys()).not.toContain(bodies[0].idempotencyKey);
+	});
+
+	test("no reutiliza la clave pendiente después de expirar", async () => {
+		const bodies: CreateGoalContributionPayload[] = [];
+		let now = 1_700_000_000_000;
+		const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => now);
+		server.use(
+			http.post(apiUrl(CONTRIBUTIONS_ENDPOINT), async ({ request }) => {
+				bodies.push((await request.json()) as CreateGoalContributionPayload);
+				return HttpResponse.json(null, { status: 500 });
+			}),
+		);
+		const user = userEvent.setup();
+		const { queryClient } = renderWithProviders(
+			<GoalContributionDialog
+				open
+				onOpenChange={() => undefined}
+				goals={[GOAL_FIXTURE]}
+				defaultGoalId={GOAL_FIXTURE.id}
+			/>,
+		);
+		await waitForAccounts(queryClient);
+
+		await fillValidContribution(user);
+		await user.click(screen.getByRole("button", { name: "Registrar aporte" }));
+		await screen.findByText(GOAL_FALLBACK_MESSAGE);
+
+		now += CONTRIBUTION_PENDING_KEY_TTL_MS + 1;
+		await user.click(screen.getByRole("button", { name: "Registrar aporte" }));
+		await waitFor(() => expect(bodies).toHaveLength(2));
+		expect(bodies[1].idempotencyKey).not.toBe(bodies[0].idempotencyKey);
+		nowSpy.mockRestore();
 	});
 });
