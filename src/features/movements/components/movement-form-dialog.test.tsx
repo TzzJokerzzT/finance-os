@@ -813,6 +813,96 @@ describe("MovementFormDialog", () => {
 		).toBeVisible();
 	});
 
+	test("editar un borrador de ajuste envía la fecha editada en el PATCH", async () => {
+		const adjustmentDraft = makeTransaction({
+			type: "ADJUSTMENT",
+			categoryId: null,
+			reason: "Corrección de saldo",
+		});
+		const patches: UpdateDraftPayload[] = [];
+
+		mockCommonHandlers();
+		server.use(
+			http.patch(
+				apiUrl(`${TRANSACTIONS_ENDPOINT}/${TRANSACTION_FIXTURE.id}`),
+				async ({ request }) => {
+					const body = (await request.json()) as UpdateDraftPayload;
+					patches.push(body);
+					return HttpResponse.json({
+						status: "success",
+						data: { ...adjustmentDraft, ...body },
+						message: "Borrador actualizado correctamente",
+					});
+				},
+			),
+		);
+
+		const user = userEvent.setup();
+		const { queryClient } = renderWithProviders(
+			<DialogHarness draft={adjustmentDraft} />,
+		);
+		await waitForCatalog(queryClient, "EXPENSE");
+
+		await fillDate(user, "2024-02-20");
+		await user.click(
+			screen.getByRole("button", { name: "Guardar movimiento" }),
+		);
+
+		await waitFor(() =>
+			expect(patches).toEqual([
+				{
+					accountId: "acc_1",
+					amount: 1500000,
+					occurredAt: "2024-02-20T00:00:00.000Z",
+					description: "Corrección de saldo",
+				},
+			]),
+		);
+	});
+
+	test("no se cierra con Escape mientras la mutación sigue pendiente", async () => {
+		let release = () => {
+			// Se reemplaza al crear la promesa.
+		};
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		let started = false;
+
+		mockCommonHandlers();
+		server.use(
+			http.post(apiUrl(TRANSACTIONS_ENDPOINT), async () => {
+				started = true;
+				await gate;
+				return HttpResponse.json(
+					{
+						status: "success",
+						data: TRANSACTION_FIXTURE,
+						message: "Movimiento creado correctamente",
+					},
+					{ status: 201 },
+				);
+			}),
+		);
+
+		const user = userEvent.setup();
+		const { queryClient } = renderWithProviders(<DialogHarness />);
+		await waitForCatalog(queryClient, "INCOME");
+		await fillIncomeForm(user);
+		await user.click(
+			screen.getByRole("button", { name: "Guardar movimiento" }),
+		);
+		await waitFor(() => expect(started).toBe(true));
+
+		await user.keyboard("{Escape}");
+
+		expect(screen.getByRole("dialog")).toBeVisible();
+
+		release();
+
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	});
+
 	test("Cancelar cierra el diálogo", async () => {
 		mockCommonHandlers();
 

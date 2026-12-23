@@ -1,7 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal, Tabs } from "@heroui/react";
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import type { FieldPath } from "react-hook-form";
@@ -208,12 +208,18 @@ function asAccountOptions(accounts: Array<{ id: string; name: string }>) {
 	}));
 }
 
+interface MovementFormDialogContentProps
+	extends Omit<MovementFormDialogProps, "open"> {
+	onBusyChange?: (busy: boolean) => void;
+}
+
 function MovementFormDialogContent({
 	onOpenChange,
 	defaultType,
 	draft,
 	onSaved,
-}: Omit<MovementFormDialogProps, "open">) {
+	onBusyChange,
+}: MovementFormDialogContentProps) {
 	const [initialType] = useState(() => resolveInitialType(defaultType, draft));
 	const [activeType, setActiveType] = useState<MovementFormType>(initialType);
 	const [transactionDefaults] = useState(() =>
@@ -253,6 +259,10 @@ function MovementFormDialogContent({
 		createTransaction.isPending ||
 		updateDraftTransaction.isPending ||
 		adjustBalance.isPending;
+
+	useEffect(() => {
+		onBusyChange?.(isBusy);
+	}, [isBusy, onBusyChange]);
 
 	const activeAccounts = useMemo(
 		() =>
@@ -485,6 +495,13 @@ function MovementFormDialogContent({
 				amount: parseIntegerInput(values.targetBalance) ?? 0,
 				description: values.reason.trim(),
 			};
+
+			const occurredAt = values.occurredAt.trim();
+			if (occurredAt) {
+				payload.occurredAt = new Date(
+					`${occurredAt}T00:00:00.000Z`,
+				).toISOString();
+			}
 
 			updateDraftTransaction.mutate(
 				{ id: draft.id, payload },
@@ -963,8 +980,18 @@ export function MovementFormDialog({
 	draft,
 	onSaved,
 }: MovementFormDialogProps) {
+	const busyRef = useRef(false);
+
+	const handleBackdropOpenChange = (next: boolean) => {
+		if (!next && busyRef.current) {
+			return;
+		}
+
+		onOpenChange(next);
+	};
+
 	return (
-		<Modal.Backdrop isOpen={open} onOpenChange={onOpenChange}>
+		<Modal.Backdrop isOpen={open} onOpenChange={handleBackdropOpenChange}>
 			{open ? (
 				<MovementFormDialogContent
 					key={draft?.id ?? defaultType ?? "create"}
@@ -972,6 +999,9 @@ export function MovementFormDialog({
 					defaultType={defaultType}
 					draft={draft}
 					onSaved={onSaved}
+					onBusyChange={(busy) => {
+						busyRef.current = busy;
+					}}
 				/>
 			) : null}
 		</Modal.Backdrop>
