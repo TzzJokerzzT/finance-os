@@ -21,6 +21,40 @@ bun run dev
 
 Abre [http://localhost:3000](http://localhost:3000).
 
+## Funcionalidades y rutas
+
+### Acceso y sesión
+
+- `/login` y `/register`: inicio de sesión y registro contra `/api/v1/auth/login` y `/api/v1/auth/register`. La sesión vive en la cookie HttpOnly `fos_session` que emite el backend; el rewrite same-origin de Next (`/api/v1/*` → `API_ORIGIN`) la mantiene first-party.
+- `src/services/auth/session-service.ts` y `src/hooks/use-user.ts` / `use-logout.ts`: sesión actual (`GET /api/v1/auth/me`) y cierre (`POST /api/v1/auth/logout`).
+- Aviso de inactividad: `useIdleSession` + `SessionIdleDialog` avisan 2 minutos antes de cumplir 30 minutos sin actividad, renuevan la sesión con la actividad real (usando `expiresAt` e `idleTimeoutSeconds` del backend) y cierran sesión si expira.
+
+### Shell de la aplicación
+
+- `AppShell` (`src/components/layout/`): sidebar con las 10 secciones de `/dashboard`, header con búsqueda, periodo, notificaciones, cambio de tema y menú de cuenta; drawer en pantallas pequeñas.
+- `RouteGuard` protege `/dashboard/**`: preloader mientras comprueba la sesión, redirección a `/login` ante 401 y panel de error con reintento sin cancelar la petición en curso.
+- 404 global (`/not-found`) y 404 anidada dentro del layout protegido.
+
+### Cuentas · `/dashboard/cuentas`
+
+- Listado paginado en tarjetas con saldo calculado, tipo y estado; alta y edición con validación y estado vacío. Consume `/api/v1/accounts`.
+
+### Movimientos · `/dashboard/movimientos`
+
+- Historial con búsqueda, filtros (tipo, cuenta, categoría, desde, hasta), orden por fecha o monto y paginación por cursor; los filtros y el orden se reflejan en la URL. Estados de carga, error con reintento y vacío con limpieza de filtros.
+- Alta en diálogo con pestañas: **ingreso**, **gasto** (selector jerárquico de categorías y sugerencias de categorías frecuentes), **transferencia** (cuentas activas, sin cuentas iguales y aviso de sobregiro configurable) y **ajuste de saldo** (saldo actual, saldo objetivo, motivo y previsualización del impacto).
+- Borradores: panel con lista, edición y publicación con confirmación explícita.
+- Detalle con cuentas y categorías resueltas en cliente; reversión con motivo y confirmación (clave de idempotencia estable entre reintentos); marca «Revertida» en detalle e historial.
+
+### Categorías · `/dashboard/movimientos/categorias`
+
+- Árbol por tipo (Ingresos/Gastos), alta de categoría y subcategoría, activación/desactivación y bloqueo visible de duplicados entre hermanas.
+
+### Datos y servicios
+
+- Cada feature vive en `src/features/<feature>/{components,hooks,services,utils}` con TanStack Query (clave propia e invalidación tras mutar), valibot + React Hook Form en los formularios y mapeo de errores del backend a mensajes en español.
+- `src/features/auth/login/**` sigue perteneciendo a otro equipo (ver más abajo).
+
 ## Scripts
 
 | Comando | Qué hace |
@@ -45,7 +79,7 @@ Abre [http://localhost:3000](http://localhost:3000).
 - **Vitest 5** con entorno `jsdom`, **React Testing Library** para componentes y hooks, y **MSW 3** para el tráfico HTTP.
 - Configuración única en `vitest.config.mts`; el arnés compartido vive en `src/test/` (`setup.ts`, `render.tsx`, `msw/server.ts`).
 - Los archivos de prueba se colocan junto al módulo que cubren: `foo.ts` → `foo.test.ts`, `bar.tsx` → `bar.test.tsx`.
-- Estado actual: **18 archivos, 92 pruebas**.
+- Estado actual: **66 archivos, 424 pruebas**.
 
 ```bash
 bun run test                                        # toda la suite
@@ -57,6 +91,8 @@ Dos garantías del arnés que conviene no romper:
 
 1. **Ninguna prueba habla con la red real.** El servidor de MSW se inicia con `onUnhandledFrame: "error"`, así que una petición sin handler falla en vez de escaparse; `src/test/msw/isolation.test.ts` vigila justamente eso. Ese nombre es el correcto en MSW 3 (la versión 2 lo llamaba `onUnhandledRequest`, que ya no existe y no compila).
 2. **El origen del documento importa.** El XHR de jsdom aplica CORS y descarta la petición antes de que MSW la vea, por eso los archivos que hablan con la API fijan el origen con un docblock `// @vitest-environment-options {"url": "https://api.financeos.invalid/..."}` y apuntan `NEXT_PUBLIC_API_URL` al mismo host ficticio.
+
+El `afterEach` de `src/test/setup.ts` desconecta las regiones `[data-live-announcer]` de react-aria antes de que jsdom se cierre: la librería crea su región `aria-live` con un `setTimeout` de 100 ms en el primer anuncio y, si un archivo termina antes, el timeout se disparaba con `document` ya inexistente. Los archivos con entorno `node` (como `commitlint.test.ts`) no tienen DOM y el setup lo omite.
 
 ### El login está fuera de este alcance
 
@@ -107,10 +143,10 @@ El pipeline solo verifica: no publica artefactos ni despliega. Ojo con eso si al
 | Ruta | Contenido |
 | --- | --- |
 | `app/` | Rutas del App Router, layout raíz, providers y estilos globales. |
-| `src/features/` | Cada funcionalidad con sus componentes, hooks, servicios y utilidades (`auth/register`, `auth/login`). |
-| `src/components/` | Componentes compartidos: `ui/` (sistema de diseño) y `auth/`. |
+| `src/features/` | Cada funcionalidad con sus componentes, hooks, servicios y utilidades (`accounts`, `movements`, `auth/register`, `auth/login`). |
+| `src/components/` | Componentes compartidos: `ui/` (sistema de diseño), `layout/` (shell, sidebar, header, `RouteGuard`, aviso de inactividad) y `auth/`. |
 | `src/services/` | Cliente HTTP y servicios compartidos entre features (sesión: `auth/session-service`). |
-| `src/hooks/` | Hooks compartidos entre features (sesión actual y cierre de sesión). |
+| `src/hooks/` | Hooks compartidos entre features (sesión actual, cierre de sesión, aviso de inactividad y precarga del panel). |
 | `src/lib/` | Proveedores transversales (tema). |
 | `src/view/` | Vistas que componen cada pantalla. |
 | `src/test/` | Arnés de pruebas: setup, render con providers y servidor MSW. |
