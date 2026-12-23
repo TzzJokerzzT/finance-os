@@ -1,6 +1,6 @@
 import { httpClient } from "@/src/services/http/client";
 
-import type { RegisterPayload } from "../utils/register-payload";
+import type { RegisterPayload } from "../utils/types";
 
 /**
  * Servicio de registro: solo arma la petición y devuelve el cuerpo de éxito.

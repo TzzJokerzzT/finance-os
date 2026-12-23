@@ -26,7 +26,7 @@ import { createTestQueryClient } from "@/src/test/render";
 
 import { REGISTER_ENDPOINT } from "../services/register-service";
 import { toRegisterPayload } from "../utils/register-payload";
-import type { RegisterValues } from "../utils/validation";
+import type { RegisterValues } from "../utils/types";
 import { useRegister } from "./use-register";
 
 const VALUES: RegisterValues = {

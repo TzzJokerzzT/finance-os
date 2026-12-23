@@ -16,7 +16,8 @@ import { DEFAULT_VALUES } from "../utils/constants";
 import { REGISTER_FIELDS } from "../utils/register-api-errors";
 import { toRegisterPayload } from "../utils/register-payload";
 import { registerSchema } from "../utils/register-schema";
-import { passwordStrength, type RegisterValues } from "../utils/validation";
+import type { RegisterValues } from "../utils/types";
+import { passwordStrength } from "../utils/validation";
 import { PasswordStrengthMeter } from "./password-strength";
 
 /**
@@ -45,7 +46,7 @@ export function RegisterForm() {
 	const isBusy = register.isPending;
 	const password = watch("password");
 
-	function onSubmit(values: RegisterValues) {
+	const onSubmit = (values: RegisterValues) => {
 		// Mientras la petición está en vuelo no se envía una segunda vez.
 		if (isBusy) {
 			return;
@@ -68,7 +69,7 @@ export function RegisterForm() {
 				}
 			},
 		});
-	}
+	};
 
 	return (
 		<LazyMotionTag

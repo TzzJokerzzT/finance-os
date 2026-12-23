@@ -1,10 +1,7 @@
 import { describe, expect, test } from "vitest";
 
-import {
-	PASSWORD_STRENGTH_LABEL,
-	PASSWORD_STRENGTH_LEVEL,
-	type PasswordStrength,
-} from "./validation";
+import { PASSWORD_STRENGTH_LABEL, PASSWORD_STRENGTH_LEVEL } from "./constants";
+import type { PasswordStrength } from "./types";
 
 const STRENGTHS: PasswordStrength[] = ["weak", "fair", "strong"];
 

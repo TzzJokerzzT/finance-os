@@ -4,7 +4,6 @@
 
 import {
 	firstInvalidField,
-	PASSWORD_MIN_LENGTH,
 	validateEmail,
 	validateLogin,
 	validatePassword,
@@ -51,10 +50,8 @@ describe("validatePassword", () => {
 		expect(validatePassword("")).toBe("Escribe tu contraseña.");
 	});
 
-	test(`rechaza ${PASSWORD_MIN_LENGTH - 1} caracteres y acepta ${PASSWORD_MIN_LENGTH}`, () => {
-		expect(validatePassword("abcdefghi")).toBe(
-			`La contraseña necesita al menos ${PASSWORD_MIN_LENGTH} caracteres.`,
-		);
+	test("acepta contraseñas cortas existentes y rechaza solo la vacía", () => {
+		expect(validatePassword("abc")).toBeUndefined();
 		expect(validatePassword("abcdefghij")).toBeUndefined();
 	});
 });
