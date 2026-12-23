@@ -49,22 +49,62 @@ function createIdempotencyKey(): string {
 }
 
 /**
- * Clave de idempotencia pendiente por meta. Vive fuera del diálogo para
- * reutilizarla si el usuario reintenta o cierra tras un fallo ambiguo.
+ * Clave de idempotencia pendiente por meta y payload: se guarda en
+ * `sessionStorage` y cambia si cambia el monto, la cuenta, la fecha o las notas.
  */
+const PENDING_WITHDRAWAL_PREFIX = "financeos.goals.withdrawal.pending:";
 const pendingWithdrawalKeys = new Map<string, string>();
 
-function getPendingWithdrawalKey(goalId: string): string {
-	const existing = pendingWithdrawalKeys.get(goalId);
+function withdrawalKeyScope(
+	goalId: string,
+	values: GoalWithdrawalFormValues,
+): string {
+	const payload = toCreateGoalWithdrawalPayload({
+		...values,
+		idempotencyKey: "",
+	});
 
-	if (existing) {
-		return existing;
+	return JSON.stringify([
+		goalId,
+		payload.amount,
+		payload.occurredAt,
+		payload.destinationAccountId ?? "",
+		payload.notes ?? "",
+	]);
+}
+
+function getPendingWithdrawalKey(scope: string): string {
+	const storageKey = `${PENDING_WITHDRAWAL_PREFIX}${scope}`;
+	let existing = pendingWithdrawalKeys.get(scope);
+
+	if (!existing) {
+		try {
+			existing = window.sessionStorage.getItem(storageKey) ?? undefined;
+		} catch {
+			existing = undefined;
+		}
 	}
 
-	const created = createIdempotencyKey();
-	pendingWithdrawalKeys.set(goalId, created);
+	const key = existing ?? createIdempotencyKey();
+	pendingWithdrawalKeys.set(scope, key);
 
-	return created;
+	try {
+		window.sessionStorage.setItem(storageKey, key);
+	} catch {
+		// Sin almacenamiento la clave vive solo en memoria.
+	}
+
+	return key;
+}
+
+function clearPendingWithdrawalKey(scope: string): void {
+	pendingWithdrawalKeys.delete(scope);
+
+	try {
+		window.sessionStorage.removeItem(`${PENDING_WITHDRAWAL_PREFIX}${scope}`);
+	} catch {
+		// Sin almacenamiento no hay nada que limpiar.
+	}
 }
 
 function todayDateOnly(): string {
@@ -201,7 +241,8 @@ function GoalWithdrawalDialogContent({
 			return;
 		}
 
-		const idempotencyKey = getPendingWithdrawalKey(goal.id);
+		const keyScope = withdrawalKeyScope(goal.id, values);
+		const idempotencyKey = getPendingWithdrawalKey(keyScope);
 
 		registerWithdrawal.mutate(
 			{
@@ -213,7 +254,7 @@ function GoalWithdrawalDialogContent({
 			},
 			{
 				onSuccess: () => {
-					pendingWithdrawalKeys.delete(goal.id);
+					clearPendingWithdrawalKey(keyScope);
 					showToast("Retiro registrado correctamente", "success");
 					onSaved?.();
 					onOpenChange(false);

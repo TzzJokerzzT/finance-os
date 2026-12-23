@@ -177,6 +177,7 @@ beforeAll(() => {
 
 beforeEach(() => {
 	vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.financeos.invalid");
+	window.sessionStorage.clear();
 	server.use(http.get(apiUrl(ACCOUNTS_ENDPOINT), () => accountsResponse()));
 });
 
@@ -445,5 +446,39 @@ describe("GoalContributionDialog (S2, S4, S5, S7)", () => {
 		await waitFor(() => expect(bodies).toHaveLength(2));
 		expect(bodies[0].idempotencyKey).toBeTruthy();
 		expect(bodies[1].idempotencyKey).toBe(bodies[0].idempotencyKey);
+	});
+
+	test("ata la clave pendiente al payload y la persiste en sessionStorage", async () => {
+		const bodies: CreateGoalContributionPayload[] = [];
+		server.use(
+			http.post(apiUrl(CONTRIBUTIONS_ENDPOINT), async ({ request }) => {
+				bodies.push((await request.json()) as CreateGoalContributionPayload);
+				return bodies.length === 1
+					? HttpResponse.json(null, { status: 500 })
+					: contributionResponse();
+			}),
+		);
+		const user = userEvent.setup();
+		const { queryClient } = renderWithProviders(
+			<GoalContributionDialog
+				open
+				onOpenChange={() => undefined}
+				goals={[GOAL_FIXTURE]}
+				defaultGoalId={GOAL_FIXTURE.id}
+			/>,
+		);
+		await waitForAccounts(queryClient);
+
+		await fillValidContribution(user);
+		await user.click(screen.getByRole("button", { name: "Registrar aporte" }));
+		await screen.findByText(GOAL_FALLBACK_MESSAGE);
+		expect(Object.values(window.sessionStorage)).toContain(
+			bodies[0].idempotencyKey,
+		);
+		await fillField(user, "Monto del aporte", "600.000");
+		await user.click(screen.getByRole("button", { name: "Registrar aporte" }));
+		await waitFor(() => expect(bodies).toHaveLength(2));
+		expect(bodies[1].amount).toBe(600000);
+		expect(bodies[1].idempotencyKey).not.toBe(bodies[0].idempotencyKey);
 	});
 });

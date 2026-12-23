@@ -47,22 +47,63 @@ function createIdempotencyKey(): string {
 }
 
 /**
- * Clave de idempotencia pendiente por meta. Vive fuera del diálogo para
- * reutilizarla si el usuario reintenta o cierra tras un fallo ambiguo.
+ * Clave de idempotencia pendiente por meta y payload: se guarda en
+ * `sessionStorage` y cambia si cambia el monto, la cuenta, la fecha o las notas.
  */
+const PENDING_CONTRIBUTION_PREFIX = "financeos.goals.contribution.pending:";
 const pendingContributionKeys = new Map<string, string>();
 
-function getPendingContributionKey(goalId: string): string {
-	const existing = pendingContributionKeys.get(goalId);
+function contributionKeyScope(
+	goalId: string,
+	values: GoalContributionFormValues,
+): string {
+	const payload = toCreateGoalContributionPayload({
+		...values,
+		idempotencyKey: "",
+	});
 
-	if (existing) {
-		return existing;
+	return JSON.stringify([
+		goalId,
+		payload.amount,
+		payload.occurredAt,
+		payload.sourceAccountId ?? "",
+		payload.transactionId ?? "",
+		payload.notes ?? "",
+	]);
+}
+
+function getPendingContributionKey(scope: string): string {
+	const storageKey = `${PENDING_CONTRIBUTION_PREFIX}${scope}`;
+	let existing = pendingContributionKeys.get(scope);
+
+	if (!existing) {
+		try {
+			existing = window.sessionStorage.getItem(storageKey) ?? undefined;
+		} catch {
+			existing = undefined;
+		}
 	}
 
-	const created = createIdempotencyKey();
-	pendingContributionKeys.set(goalId, created);
+	const key = existing ?? createIdempotencyKey();
+	pendingContributionKeys.set(scope, key);
 
-	return created;
+	try {
+		window.sessionStorage.setItem(storageKey, key);
+	} catch {
+		// Sin almacenamiento la clave vive solo en memoria.
+	}
+
+	return key;
+}
+
+function clearPendingContributionKey(scope: string): void {
+	pendingContributionKeys.delete(scope);
+
+	try {
+		window.sessionStorage.removeItem(`${PENDING_CONTRIBUTION_PREFIX}${scope}`);
+	} catch {
+		// Sin almacenamiento no hay nada que limpiar.
+	}
 }
 
 function todayDateOnly(): string {
@@ -226,7 +267,8 @@ function GoalContributionDialogContent({
 
 		setGoalError(undefined);
 
-		const idempotencyKey = getPendingContributionKey(goalId);
+		const keyScope = contributionKeyScope(goalId, values);
+		const idempotencyKey = getPendingContributionKey(keyScope);
 
 		registerContribution.mutate(
 			{
@@ -238,7 +280,7 @@ function GoalContributionDialogContent({
 			},
 			{
 				onSuccess: () => {
-					pendingContributionKeys.delete(goalId);
+					clearPendingContributionKey(keyScope);
 					showToast("Aporte registrado correctamente", "success");
 					onSaved?.();
 					onOpenChange(false);

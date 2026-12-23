@@ -29,6 +29,7 @@ import {
 import { renderWithProviders } from "@/src/test/render";
 
 import { GOALS_ENDPOINT } from "../services/goal-service";
+import { GOAL_FALLBACK_MESSAGE } from "../utils/goal-api-errors";
 import { GOAL_FIXTURE, GOAL_WITHDRAWAL_FIXTURE } from "../utils/test-fixtures";
 import type { CreateGoalWithdrawalPayload } from "../utils/types";
 import { GoalWithdrawalDialog } from "./goal-withdrawal-dialog";
@@ -125,6 +126,7 @@ beforeAll(() => {
 
 beforeEach(() => {
 	vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.financeos.invalid");
+	window.sessionStorage.clear();
 	server.use(http.get(apiUrl(ACCOUNTS_ENDPOINT), () => accountsResponse()));
 });
 
@@ -307,5 +309,38 @@ describe("GoalWithdrawalDialog (S4, S5, S7)", () => {
 		expect(onSaved).not.toHaveBeenCalled();
 		expect(onOpenChange).not.toHaveBeenCalledWith(false);
 		expect(attempts).toBe(1);
+	});
+
+	test("ata la clave pendiente al payload y la persiste en sessionStorage", async () => {
+		const bodies: CreateGoalWithdrawalPayload[] = [];
+		server.use(
+			http.post(apiUrl(WITHDRAWALS_ENDPOINT), async ({ request }) => {
+				bodies.push((await request.json()) as CreateGoalWithdrawalPayload);
+				return bodies.length === 1
+					? HttpResponse.json(null, { status: 500 })
+					: withdrawalResponse();
+			}),
+		);
+		const user = userEvent.setup();
+		renderWithProviders(
+			<GoalWithdrawalDialog
+				goal={GOAL_FIXTURE}
+				open
+				onOpenChange={() => undefined}
+			/>,
+		);
+
+		await fillField(user, "Monto del retiro", "200.000");
+		await fillField(user, "Fecha", "2026-04-01");
+		await user.click(screen.getByRole("button", { name: "Registrar retiro" }));
+		await screen.findByText(GOAL_FALLBACK_MESSAGE);
+		expect(Object.values(window.sessionStorage)).toContain(
+			bodies[0].idempotencyKey,
+		);
+		await fillField(user, "Monto del retiro", "250.000");
+		await user.click(screen.getByRole("button", { name: "Registrar retiro" }));
+		await waitFor(() => expect(bodies).toHaveLength(2));
+		expect(bodies[1].amount).toBe(250000);
+		expect(bodies[1].idempotencyKey).not.toBe(bodies[0].idempotencyKey);
 	});
 });
