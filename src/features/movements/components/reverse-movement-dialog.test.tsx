@@ -30,7 +30,7 @@ import {
 	REVERSE_TRANSACTION_DATA_FIXTURE,
 	TRANSACTION_FIXTURE,
 } from "../utils/test-fixtures";
-import type { Transaction } from "../utils/types";
+import type { ReverseTransactionPayload, Transaction } from "../utils/types";
 import { ReverseMovementDialog } from "./reverse-movement-dialog";
 
 function reverseResponse() {
@@ -168,7 +168,12 @@ describe("ReverseMovementDialog", () => {
 		);
 
 		await waitFor(() =>
-			expect(bodies).toEqual([{ reason: "Cargo duplicado" }]),
+			expect(bodies).toEqual([
+				{
+					reason: "Cargo duplicado",
+					idempotencyKey: expect.any(String),
+				},
+			]),
 		);
 		expect(
 			await screen.findByText("Movimiento revertido correctamente"),
@@ -179,6 +184,43 @@ describe("ReverseMovementDialog", () => {
 				screen.queryByRole("dialog", { name: "Revertir movimiento" }),
 			).toBeNull(),
 		);
+	});
+
+	test("reintenta la reversión con la misma clave de idempotencia", async () => {
+		const bodies: ReverseTransactionPayload[] = [];
+		let attempts = 0;
+
+		server.use(
+			http.post(
+				apiUrl(`${TRANSACTIONS_ENDPOINT}/${TRANSACTION_FIXTURE.id}/reverse`),
+				async ({ request }) => {
+					bodies.push((await request.json()) as ReverseTransactionPayload);
+					attempts += 1;
+					if (attempts === 1) {
+						return HttpResponse.json(null, { status: 500 });
+					}
+					return reverseResponse();
+				},
+			),
+		);
+
+		const user = userEvent.setup();
+		renderWithProviders(<ReverseHarness />);
+
+		await screen.findByRole("dialog", { name: "Revertir movimiento" });
+		await user.type(screen.getByLabelText("Motivo"), "Cargo duplicado");
+		await user.click(
+			screen.getByRole("button", { name: "Revertir movimiento" }),
+		);
+
+		await waitFor(() => expect(attempts).toBe(1));
+		await user.click(
+			screen.getByRole("button", { name: "Revertir movimiento" }),
+		);
+
+		await waitFor(() => expect(bodies).toHaveLength(2));
+		expect(bodies[0].idempotencyKey).toBeTruthy();
+		expect(bodies[1].idempotencyKey).toBe(bodies[0].idempotencyKey);
 	});
 
 	test("mapea el error del backend al campo Motivo y a un aviso general", async () => {

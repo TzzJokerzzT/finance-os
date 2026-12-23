@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Modal } from "@heroui/react";
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import { Controller, useForm } from "react-hook-form";
@@ -21,6 +21,17 @@ import type {
 
 const CONFIRMATION_COPY =
 	"Se crea el asiento inverso y el original queda marcado como revertido. No se borra nada del libro.";
+
+function createIdempotencyKey(): string {
+	if (
+		typeof crypto !== "undefined" &&
+		typeof crypto.randomUUID === "function"
+	) {
+		return crypto.randomUUID();
+	}
+
+	return `rev-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
 
 type ReverseFormInput = InferInput<typeof reverseTransactionSchema>;
 
@@ -44,6 +55,7 @@ export function ReverseMovementDialog({
 }) {
 	const reverseTransaction = useReverseTransaction();
 	const isBusy = reverseTransaction.isPending;
+	const idempotencyKeyRef = useRef<string | null>(null);
 
 	const { control, handleSubmit, setError, clearErrors, reset } = useForm<
 		ReverseFormInput,
@@ -58,6 +70,7 @@ export function ReverseMovementDialog({
 	useEffect(() => {
 		if (open) {
 			reset(DEFAULT_REVERSE_TRANSACTION_FORM_VALUES);
+			idempotencyKeyRef.current = null;
 		}
 	}, [open, reset]);
 
@@ -89,14 +102,22 @@ export function ReverseMovementDialog({
 
 		clearErrors();
 
+		if (!idempotencyKeyRef.current) {
+			idempotencyKeyRef.current = createIdempotencyKey();
+		}
+
 		reverseTransaction.mutate(
 			{
 				id: transaction.id,
-				payload: toReverseTransactionPayload(values),
+				payload: toReverseTransactionPayload({
+					...values,
+					idempotencyKey: idempotencyKeyRef.current,
+				}),
 			},
 			{
 				onSuccess: () => {
 					reset(DEFAULT_REVERSE_TRANSACTION_FORM_VALUES);
+					idempotencyKeyRef.current = null;
 					showToast("Movimiento revertido correctamente", "success");
 					onReversed?.();
 					onOpenChange(false);
