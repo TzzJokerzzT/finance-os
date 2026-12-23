@@ -16,6 +16,7 @@ import { BudgetSummary } from "../features/budgets/components/budget-summary";
 import { BudgetTable } from "../features/budgets/components/budget-table";
 import { useBudgetsProgress } from "../features/budgets/hooks/use-budgets-progress";
 import { useUpdateBudget } from "../features/budgets/hooks/use-update-budget";
+import { getBudget } from "../features/budgets/services/budget-service";
 import type { BudgetProgressView } from "../features/budgets/utils/types";
 import { useCategories } from "../features/movements/hooks/use-categories";
 
@@ -55,14 +56,16 @@ export default function BudgetsView() {
 	const [selectedMonth, setSelectedMonth] = useState(
 		() => recentBudgetMonthKeys(1)[0] ?? "",
 	);
-	const periodOptions = useMemo(
-		() =>
-			recentBudgetMonthKeys(6).map((key) => ({
-				id: key,
-				label: formatBudgetMonth(key),
-			})),
-		[],
-	);
+	const [extraMonthKeys, setExtraMonthKeys] = useState<string[]>([]);
+	const periodOptions = useMemo(() => {
+		const keys = [...recentBudgetMonthKeys(6), ...extraMonthKeys];
+		const unique = [...new Set(keys)].sort((a, b) => b.localeCompare(a));
+
+		return unique.map((key) => ({
+			id: key,
+			label: formatBudgetMonth(key),
+		}));
+	}, [extraMonthKeys]);
 	const { from, to } = useMemo(
 		() => monthIsoBounds(selectedMonth),
 		[selectedMonth],
@@ -123,9 +126,38 @@ export default function BudgetsView() {
 		setFormState({ mode: "edit", budget });
 	const closeForm = () => setFormState(null);
 
+	const openBudgetPeriod = async (budgetId: string) => {
+		try {
+			const budget = await getBudget(budgetId);
+			const monthKey = budget.startDate.slice(0, 7);
+
+			if (!monthKey) {
+				return;
+			}
+
+			setExtraMonthKeys((keys) =>
+				keys.includes(monthKey) ? keys : [...keys, monthKey],
+			);
+			setSelectedMonth(monthKey);
+		} catch {
+			showToast(
+				"No pudimos abrir el presupuesto de la alerta. Revisa el periodo seleccionado.",
+				"error",
+			);
+		}
+	};
+
 	const handleSelectBudget = (budgetId: string) => {
 		setSearch("");
 		setHighlightedBudgetId(budgetId);
+
+		const currentItems = progressQuery.data?.items ?? [];
+
+		if (currentItems.some((item) => item.id === budgetId)) {
+			return;
+		}
+
+		void openBudgetPeriod(budgetId);
 	};
 
 	const archiveBudget = (budget: BudgetProgressView) => {

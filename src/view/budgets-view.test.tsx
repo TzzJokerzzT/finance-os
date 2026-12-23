@@ -417,6 +417,64 @@ describe("BudgetsView (S1, S2, S4, S5, S6, S8, S9, S11)", () => {
 		expect(rowFor("Alimentación")).toHaveAttribute("aria-current", "true");
 	});
 
+	test("una alerta de otro periodo cambia el mes seleccionado del presupuesto", async () => {
+		const previousDate = new Date();
+		previousDate.setDate(1);
+		previousDate.setMonth(previousDate.getMonth() - 2);
+		previousDate.setDate(15);
+		const previousKey = `${previousDate.getFullYear()}-${String(
+			previousDate.getMonth() + 1,
+		).padStart(2, "0")}`;
+		const requestedFrom: string[] = [];
+
+		setupCommonHandlers({
+			notifications: [
+				{
+					...NOTIFICATION_FIXTURE,
+					id: "notif_bud_prev",
+					title: "Alcanzaste el 90 % de tu presupuesto anterior",
+					metadata: { budgetId: "bud_prev", threshold: 90 },
+				},
+			],
+		});
+		setupProgress((url) => {
+			const from = url.searchParams.get("from") ?? "";
+			requestedFrom.push(from);
+
+			return success({
+				items: from.startsWith(previousKey)
+					? [{ ...BUDGET_PROGRESS_FIXTURE, id: "bud_prev" }]
+					: progressItems(),
+			});
+		});
+		server.use(
+			http.get(apiUrl(`${BUDGETS_ENDPOINT}/bud_prev`), () =>
+				success({
+					...BUDGET_PROGRESS_FIXTURE,
+					id: "bud_prev",
+					startDate: previousDate.toISOString(),
+				}),
+			),
+		);
+
+		const user = userEvent.setup();
+		renderWithProviders(<BudgetsView />);
+
+		await screen.findByText("Alcanzaste el 90 % de tu presupuesto anterior");
+		await screen.findByText("Presupuestos por categoría");
+
+		await user.click(screen.getByRole("button", { name: "Ver presupuesto" }));
+
+		await waitFor(() =>
+			expect(requestedFrom.some((from) => from.startsWith(previousKey))).toBe(
+				true,
+			),
+		);
+		await waitFor(() =>
+			expect(rowFor("Alimentación")).toHaveAttribute("aria-current", "true"),
+		);
+	});
+
 	test("la acción Editar abre el formulario con los valores del presupuesto", async () => {
 		setupCommonHandlers();
 		setupProgress();
