@@ -318,6 +318,90 @@ describe("toTransactionApiError · códigos del backend", () => {
 	});
 });
 
+describe("toTransactionApiError · códigos de adjuntos", () => {
+	const CASES: Array<{ code: string; status: number; message: string }> = [
+		{
+			code: "FILE_TOO_LARGE",
+			status: 422,
+			message: "El archivo supera el tamaño máximo permitido.",
+		},
+		{
+			code: "UNSUPPORTED_FILE_TYPE",
+			status: 422,
+			message: "El tipo de archivo no está permitido.",
+		},
+		{
+			code: "INVALID_FILE_CONTENT",
+			status: 422,
+			message: "El contenido del archivo no es válido.",
+		},
+		{
+			code: "MALICIOUS_FILE_DETECTED",
+			status: 422,
+			message:
+				"El archivo contiene contenido potencialmente peligroso y no se puede subir.",
+		},
+		{
+			code: "ATTACHMENT_NOT_FOUND",
+			status: 404,
+			message: "No encontramos el adjunto solicitado.",
+		},
+		{
+			code: "ATTACHMENT_LIMIT_EXCEEDED",
+			status: 422,
+			message: "Alcanzaste el máximo de 5 adjuntos para este movimiento.",
+		},
+		{
+			code: "ATTACHMENT_UPLOAD_EXPIRED",
+			status: 410,
+			message: "La subida del archivo expiró. Inténtalo de nuevo.",
+		},
+		{
+			code: "ATTACHMENT_NOT_ALLOWED_FOR_TRANSACTION",
+			status: 422,
+			message: "Este movimiento no admite adjuntos.",
+		},
+		{
+			code: "ATTACHMENT_TRANSACTION_REVERSED",
+			status: 409,
+			message:
+				"El movimiento está revertido y sus adjuntos son de solo lectura.",
+		},
+		{
+			code: "OBJECT_STORAGE_NOT_CONFIGURED",
+			status: 503,
+			message: "El almacenamiento de archivos no está disponible.",
+		},
+		{
+			code: "OBJECT_STORAGE_ERROR",
+			status: 502,
+			message: "No pudimos guardar el archivo. Inténtalo de nuevo.",
+		},
+	];
+
+	test.each(CASES)("traduce $code con su mensaje en español", ({
+		code,
+		status,
+		message,
+	}) => {
+		const result = toTransactionApiError({
+			isAxiosError: true,
+			response: {
+				status,
+				data: {
+					status: "error",
+					data: null,
+					message: "",
+					errors: { code, fields: null },
+				},
+			},
+		});
+
+		expect(result.fieldErrors).toEqual({});
+		expect(result.message).toBe(message);
+	});
+});
+
 describe("toTransactionApiError · estados HTTP", () => {
 	test("un 400 sin mensaje del backend explica qué revisar", () => {
 		const result = toTransactionApiError({
