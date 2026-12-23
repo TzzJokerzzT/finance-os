@@ -1,0 +1,384 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Modal } from "@heroui/react";
+import { valibotResolver } from "@hookform/resolvers/valibot";
+import type { FieldPath } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
+import type { InferInput } from "valibot";
+
+import { Button, formatCop, Select, TextField } from "@/src/components/ui";
+import { showToast } from "@/src/components/ui/toast";
+import { useAccounts } from "@/src/features/accounts/hooks/use-accounts";
+import { parseIntegerInput } from "@/src/features/accounts/utils/account-schema";
+import type { Account } from "@/src/features/accounts/utils/types";
+
+import { useCreateGoalWithdrawal } from "../hooks/use-create-goal-withdrawal";
+import { DEFAULT_GOAL_WITHDRAWAL_FORM_VALUES } from "../utils/constants";
+import { toGoalApiError } from "../utils/goal-api-errors";
+import { toCreateGoalWithdrawalPayload } from "../utils/goal-payload";
+import { goalWithdrawalSchema } from "../utils/goal-schema";
+import type {
+	GoalApiError,
+	GoalWithdrawalFormValues,
+	SavingsGoalView,
+} from "../utils/types";
+
+const WITHDRAWAL_NOTICE =
+	"Retirar un aporte revierte la asignación en el movimiento correspondiente; el acumulado de la meta se reduce.";
+const WITHDRAWAL_ERROR_FALLBACK = "No pudimos registrar el retiro.";
+const WITHDRAWAL_EXCEEDS_MESSAGE =
+	"El retiro no puede superar el monto acumulado de la meta.";
+
+const WITHDRAWAL_FORM_FIELDS = [
+	"amount",
+	"destinationAccountId",
+	"occurredAt",
+	"notes",
+] as const;
+
+function createIdempotencyKey(): string {
+	if (
+		typeof crypto !== "undefined" &&
+		typeof crypto.randomUUID === "function"
+	) {
+		return crypto.randomUUID();
+	}
+
+	return `withdrawal-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+/**
+ * Clave de idempotencia pendiente por meta. Vive fuera del diálogo para
+ * reutilizarla si el usuario reintenta o cierra tras un fallo ambiguo.
+ */
+const pendingWithdrawalKeys = new Map<string, string>();
+
+function getPendingWithdrawalKey(goalId: string): string {
+	const existing = pendingWithdrawalKeys.get(goalId);
+
+	if (existing) {
+		return existing;
+	}
+
+	const created = createIdempotencyKey();
+	pendingWithdrawalKeys.set(goalId, created);
+
+	return created;
+}
+
+function todayDateOnly(): string {
+	const now = new Date();
+	const month = String(now.getMonth() + 1).padStart(2, "0");
+	const day = String(now.getDate()).padStart(2, "0");
+
+	return `${now.getFullYear()}-${month}-${day}`;
+}
+
+function accountOptionLabel(account: Account): string {
+	return [account.institution, account.name, formatCop(account.currentBalance)]
+		.filter((part): part is string => Boolean(part?.trim()))
+		.join(" · ");
+}
+
+function isMappedGoalError(error: unknown): error is GoalApiError {
+	if (typeof error !== "object" || error === null) {
+		return false;
+	}
+
+	const candidate = error as Partial<GoalApiError>;
+
+	return (
+		typeof candidate.fieldErrors === "object" && candidate.fieldErrors !== null
+	);
+}
+
+function normalizeGoalError(error: unknown): GoalApiError {
+	return isMappedGoalError(error) ? error : toGoalApiError(error);
+}
+
+export interface GoalWithdrawalDialogProps {
+	goal: SavingsGoalView;
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	onSaved?: () => void;
+}
+
+type GoalWithdrawalFormInput = InferInput<typeof goalWithdrawalSchema>;
+
+interface GoalWithdrawalDialogContentProps
+	extends Omit<GoalWithdrawalDialogProps, "open"> {
+	onBusyChange?: (busy: boolean) => void;
+}
+
+function GoalWithdrawalDialogContent({
+	goal,
+	onOpenChange,
+	onSaved,
+	onBusyChange,
+}: GoalWithdrawalDialogContentProps) {
+	const [defaultValues] = useState<GoalWithdrawalFormValues>(() => ({
+		...DEFAULT_GOAL_WITHDRAWAL_FORM_VALUES,
+		occurredAt: todayDateOnly(),
+	}));
+	const { control, handleSubmit, watch, setError, clearErrors } = useForm<
+		GoalWithdrawalFormInput,
+		unknown,
+		GoalWithdrawalFormValues
+	>({
+		resolver: valibotResolver(goalWithdrawalSchema),
+		criteriaMode: "all",
+		defaultValues,
+	});
+
+	const registerWithdrawal = useCreateGoalWithdrawal();
+	const isBusy = registerWithdrawal.isPending;
+	const accountsQuery = useAccounts({ includeInactive: false, limit: 100 });
+
+	useEffect(() => {
+		onBusyChange?.(isBusy);
+	}, [isBusy, onBusyChange]);
+
+	const accountOptions = useMemo(() => {
+		const items = accountsQuery.data?.items ?? [];
+
+		return items
+			.filter((account) => account.isActive && account.nature === "ASSET")
+			.map((account) => ({
+				id: account.id,
+				label: accountOptionLabel(account),
+			}));
+	}, [accountsQuery.data]);
+
+	const watchedAmount = parseIntegerInput(watch("amount") ?? "");
+	const parsedAmount =
+		watchedAmount !== null && watchedAmount > 0 ? watchedAmount : 0;
+	const previewAccumulated = Math.max(goal.accumulatedAmount - parsedAmount, 0);
+
+	const applyServerError = (error: unknown) => {
+		const apiError = normalizeGoalError(error);
+		const extraMessages: string[] = [];
+
+		for (const [field, message] of Object.entries(apiError.fieldErrors)) {
+			if (!message) {
+				continue;
+			}
+
+			if ((WITHDRAWAL_FORM_FIELDS as readonly string[]).includes(field)) {
+				setError(field as FieldPath<GoalWithdrawalFormInput>, {
+					type: "server",
+					message,
+				});
+				continue;
+			}
+
+			extraMessages.push(message);
+		}
+
+		if (apiError.message) {
+			showToast(apiError.message, "error");
+		} else if (extraMessages.length > 0) {
+			showToast(extraMessages.join(" "), "error");
+		} else if (Object.keys(apiError.fieldErrors).length === 0) {
+			showToast(WITHDRAWAL_ERROR_FALLBACK, "error");
+		}
+	};
+
+	const onSubmit = (values: GoalWithdrawalFormValues) => {
+		if (isBusy) {
+			return;
+		}
+
+		clearErrors();
+
+		const amount = parseIntegerInput(values.amount);
+
+		if (amount !== null && amount > goal.accumulatedAmount) {
+			setError("amount", {
+				type: "validate",
+				message: WITHDRAWAL_EXCEEDS_MESSAGE,
+			});
+			return;
+		}
+
+		const idempotencyKey = getPendingWithdrawalKey(goal.id);
+
+		registerWithdrawal.mutate(
+			{
+				id: goal.id,
+				payload: toCreateGoalWithdrawalPayload({
+					...values,
+					idempotencyKey,
+				}),
+			},
+			{
+				onSuccess: () => {
+					pendingWithdrawalKeys.delete(goal.id);
+					showToast("Retiro registrado correctamente", "success");
+					onSaved?.();
+					onOpenChange(false);
+				},
+				onError: applyServerError,
+			},
+		);
+	};
+
+	return (
+		<Modal.Container placement="center">
+			<Modal.Dialog className="sm:max-w-[560px]">
+				<form
+					noValidate
+					aria-busy={isBusy}
+					onSubmit={handleSubmit(onSubmit)}
+					className="flex flex-col"
+				>
+					<Modal.Header>
+						<Modal.Heading>Registrar retiro</Modal.Heading>
+					</Modal.Header>
+
+					<Modal.Body className="flex flex-col gap-s-4">
+						<Controller
+							control={control}
+							name="amount"
+							render={({ field, fieldState }) => (
+								<TextField
+									label="Monto del retiro"
+									name={field.name}
+									inputMode="numeric"
+									placeholder="0"
+									hint={`Acumulado disponible: ${formatCop(goal.accumulatedAmount)}.`}
+									value={field.value ?? ""}
+									onChange={field.onChange}
+									error={fieldState.error?.message}
+									isDisabled={isBusy}
+									isRequired
+								/>
+							)}
+						/>
+
+						<Controller
+							control={control}
+							name="destinationAccountId"
+							render={({ field, fieldState }) => (
+								<Select
+									label="Cuenta destino"
+									name={field.name}
+									placeholder="Opcional: elige una cuenta destino"
+									options={accountOptions}
+									value={field.value ?? ""}
+									onValueChange={(value) => {
+										if (typeof value === "string") {
+											field.onChange(value);
+										}
+									}}
+									error={fieldState.error?.message}
+									isDisabled={isBusy}
+								/>
+							)}
+						/>
+
+						<Controller
+							control={control}
+							name="occurredAt"
+							render={({ field, fieldState }) => (
+								<TextField
+									label="Fecha"
+									name={field.name}
+									placeholder="AAAA-MM-DD"
+									hint="Formato AAAA-MM-DD."
+									value={field.value ?? ""}
+									onChange={field.onChange}
+									error={fieldState.error?.message}
+									isDisabled={isBusy}
+									isRequired
+								/>
+							)}
+						/>
+
+						<Controller
+							control={control}
+							name="notes"
+							render={({ field, fieldState }) => (
+								<TextField
+									label="Notas"
+									name={field.name}
+									placeholder="Opcional"
+									value={field.value ?? ""}
+									onChange={field.onChange}
+									error={fieldState.error?.message}
+									isDisabled={isBusy}
+								/>
+							)}
+						/>
+
+						<div className="flex flex-wrap items-center justify-between gap-s-2 rounded-card border border-border bg-surface-2 p-s-4">
+							<p className="text-small text-text-2">
+								Acumulado después del retiro
+							</p>
+							<output
+								aria-label="Acumulado después del retiro"
+								className="num text-card font-semibold text-text-1"
+							>
+								{formatCop(previewAccumulated)}
+							</output>
+						</div>
+
+						<p className="text-small text-text-2">{WITHDRAWAL_NOTICE}</p>
+					</Modal.Body>
+
+					<Modal.Footer>
+						<Button
+							type="button"
+							tone="secondary"
+							onClick={() => onOpenChange(false)}
+							isDisabled={isBusy}
+						>
+							Cancelar
+						</Button>
+						<Button type="submit" isLoading={isBusy} isDisabled={isBusy}>
+							Registrar retiro
+						</Button>
+					</Modal.Footer>
+				</form>
+			</Modal.Dialog>
+		</Modal.Container>
+	);
+}
+
+/**
+ * Formulario «Registrar retiro» (S4, S5): retira un monto del acumulado de la
+ * meta, con cuenta destino opcional y validación en cliente del máximo
+ * acumulado, antes de crear la transacción inversa.
+ */
+export function GoalWithdrawalDialog({
+	goal,
+	open,
+	onOpenChange,
+	onSaved,
+}: GoalWithdrawalDialogProps) {
+	const busyRef = useRef(false);
+
+	const handleBackdropOpenChange = (next: boolean) => {
+		if (!next && busyRef.current) {
+			return;
+		}
+
+		onOpenChange(next);
+	};
+
+	return (
+		<Modal.Backdrop isOpen={open} onOpenChange={handleBackdropOpenChange}>
+			{open ? (
+				<GoalWithdrawalDialogContent
+					key={goal.id}
+					goal={goal}
+					onOpenChange={onOpenChange}
+					onSaved={onSaved}
+					onBusyChange={(busy) => {
+						busyRef.current = busy;
+					}}
+				/>
+			) : null}
+		</Modal.Backdrop>
+	);
+}
