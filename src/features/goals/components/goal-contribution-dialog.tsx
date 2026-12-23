@@ -90,11 +90,7 @@ function readPendingContributionEntry(
 
 		const parsed = JSON.parse(raw) as Partial<PendingEntry>;
 
-		if (
-			typeof parsed.key !== "string" ||
-			typeof parsed.expiresAt !== "number" ||
-			parsed.expiresAt <= now
-		) {
+		if (typeof parsed.key !== "string" || typeof now !== "number") {
 			window.sessionStorage.removeItem(storageKey);
 
 			return null;
@@ -121,7 +117,7 @@ function getPendingContributionKey(scope: string): string {
 	const storageKey = `${PENDING_CONTRIBUTION_PREFIX}${scope}`;
 	const now = Date.now();
 	const inMemory = pendingContributionKeys.get(scope);
-	const valid = inMemory && inMemory.expiresAt > now ? inMemory.key : null;
+	const valid = inMemory?.key ?? null;
 	const key =
 		valid ??
 		readPendingContributionEntry(storageKey, now) ??
@@ -137,31 +133,12 @@ function getPendingContributionKey(scope: string): string {
 	return key;
 }
 
-/** Limpia todas las claves pendientes de la meta, no solo el payload enviado. */
-function clearPendingContributionKeysForGoal(goalId: string): void {
-	const memoryPrefix = `${goalId}:`;
-	const storagePrefix = `${PENDING_CONTRIBUTION_PREFIX}${memoryPrefix}`;
-
-	for (const scope of [...pendingContributionKeys.keys()]) {
-		if (scope.startsWith(memoryPrefix)) {
-			pendingContributionKeys.delete(scope);
-		}
-	}
+/** Limpia solo la clave del payload enviado, no las de otros intentos. */
+function clearPendingContributionKey(scope: string): void {
+	pendingContributionKeys.delete(scope);
 
 	try {
-		const stale: string[] = [];
-
-		for (let index = 0; index < window.sessionStorage.length; index += 1) {
-			const storedKey = window.sessionStorage.key(index);
-
-			if (storedKey?.startsWith(storagePrefix)) {
-				stale.push(storedKey);
-			}
-		}
-
-		for (const storedKey of stale) {
-			window.sessionStorage.removeItem(storedKey);
-		}
+		window.sessionStorage.removeItem(`${PENDING_CONTRIBUTION_PREFIX}${scope}`);
 	} catch {
 		// Sin almacenamiento no hay nada que limpiar.
 	}
@@ -341,7 +318,7 @@ function GoalContributionDialogContent({
 			},
 			{
 				onSuccess: () => {
-					clearPendingContributionKeysForGoal(goalId);
+					clearPendingContributionKey(keyScope);
 					showToast("Aporte registrado correctamente", "success");
 					onSaved?.();
 					onOpenChange(false);

@@ -349,10 +349,11 @@ describe("GoalWithdrawalDialog (S4, S5, S7)", () => {
 		await waitFor(() => expect(bodies).toHaveLength(2));
 		expect(bodies[1].amount).toBe(250000);
 		expect(bodies[1].idempotencyKey).not.toBe(bodies[0].idempotencyKey);
-		expect(pendingStoredKeys()).not.toContain(bodies[0].idempotencyKey);
+		expect(pendingStoredKeys()).toContain(bodies[0].idempotencyKey);
+		expect(pendingStoredKeys()).not.toContain(bodies[1].idempotencyKey);
 	});
 
-	test("no reutiliza la clave pendiente después de expirar", async () => {
+	test("reutiliza la clave pendiente para el mismo payload aunque pase el tiempo", async () => {
 		const bodies: CreateGoalWithdrawalPayload[] = [];
 		let now = 1_700_000_000_000;
 		const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => now);
@@ -379,7 +380,7 @@ describe("GoalWithdrawalDialog (S4, S5, S7)", () => {
 		now += WITHDRAWAL_PENDING_KEY_TTL_MS + 1;
 		await user.click(screen.getByRole("button", { name: "Registrar retiro" }));
 		await waitFor(() => expect(bodies).toHaveLength(2));
-		expect(bodies[1].idempotencyKey).not.toBe(bodies[0].idempotencyKey);
+		expect(bodies[1].idempotencyKey).toBe(bodies[0].idempotencyKey);
 		nowSpy.mockRestore();
 	});
 });
