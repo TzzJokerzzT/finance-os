@@ -97,7 +97,7 @@ Abre [http://localhost:3000](http://localhost:3000).
 - **Vitest 5** con entorno `jsdom`, **React Testing Library** para componentes y hooks, y **MSW 3** para el tráfico HTTP.
 - Configuración única en `vitest.config.mts`; el arnés compartido vive en `src/test/` (`setup.ts`, `render.tsx`, `msw/server.ts`).
 - Los archivos de prueba se colocan junto al módulo que cubren: `foo.ts` → `foo.test.ts`, `bar.tsx` → `bar.test.tsx`.
-- Estado actual: **132 archivos, 818 pruebas**.
+- Estado actual: **132 archivos, 820 pruebas**.
 
 ```bash
 bun run test                                        # toda la suite
