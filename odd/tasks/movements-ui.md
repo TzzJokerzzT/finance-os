@@ -52,12 +52,12 @@ Feature de la app principal: historial de transacciones con filtros, orden y pag
 
 ## Tasks
 
-- T1 · S10, S11, S12 · Data layer de movimientos y categorías (`src/features/movements/{services,hooks,utils}`) con pruebas MSW · commit pendiente
-- T2 · S8, S9, S12 · Vista `/dashboard/movimientos`: historial con filtros en URL, orden, paginación por cursor, estados vacío/carga/error · commit pendiente
-- T3 · S1, S2, S3, S4, S9, S12 · Formularios de alta en diálogo: ingreso, gasto (selector jerárquico y frecuentes), transferencia (saldo disponible y aviso de sobregiro), ajuste de saldo (saldo actual, objetivo, motivo y previsualización) · commit pendiente
-- T4 · S6, S9, S12 · Borradores: panel con lista, edición y publicación con confirmación explícita · commit pendiente
-- T5 · S7, S9, S12 · Detalle y reversión con motivo y confirmación; marca "Revertida" en el historial · commit pendiente
-- T6 · S5, S9, S12 · Administración de categorías (`/dashboard/movimientos/categorias`): árbol, alta de subcategoría, activación/desactivación, duplicados · commit pendiente
+- T1 · S10, S11, S12 · Data layer de movimientos y categorías (`src/features/movements/{services,hooks,utils}`) con pruebas MSW · commit `a8dca29`
+- T2 · S7, S8, S9, S12 · Vista `/dashboard/movimientos`: historial con filtros en URL, orden, paginación por cursor, estados vacío/carga/error · commit `bb81190`
+- T3 · S1, S2, S3, S4, S9, S12 · Formularios de alta en diálogo: ingreso, gasto (selector jerárquico y frecuentes), transferencia (saldo disponible y aviso de sobregiro), ajuste de saldo (saldo actual, objetivo, motivo y previsualización) · commit `6ed9ac5`
+- T4 · S6, S9, S12 · Borradores: panel con lista, edición y publicación con confirmación explícita · commit `7133f86`
+- T5 · S7, S9, S12 · Detalle y reversión con motivo y confirmación; marca "Revertida" en el historial · commit `a679e88`
+- T6 · S5, S9, S12 · Administración de categorías (`/dashboard/movimientos/categorias`): árbol, alta de subcategoría, activación/desactivación, duplicados · commit `68c1e96`
 - T7 · S1-S12 · Verificación completa (lint, typecheck, test, build), commits por tarea y sincronización Jira
 
 ## File ownership (para escritores paralelos)
@@ -73,3 +73,6 @@ Feature de la app principal: historial de transacciones con filtros, orden y pag
 
 - L1 (petición original): "Consulta el mcp de jira e implementa todo lo relacionado con el frontend para la feature de movimientos"
 - L2 (evidencia Jira): subtareas UI en To Do bajo E2 (epic KAN-4): KAN-62 (H3 ingreso), KAN-67 (H4 gasto), KAN-72 (H5 transferencia), KAN-77 (H6 ajuste), KAN-82 (H7 categorías), KAN-87 (H8 borradores/publicación), KAN-92 (H9 reversión), KAN-97 (H10 historial). Backend correspondiente (S1/S2/S3) en Done. KAN-107 (H12 tarjeta de crédito) queda fuera: es UI de tarjeta/cuenta, no de movimientos.
+- L3 (T1 completada): data layer en `src/features/movements/{utils,services,hooks}` — 19 archivos / 133 pruebas; lint 0 errores, typecheck limpio. Commit `a8dca29`.
+- L4 (T2-T6 completadas): componentes y vistas de movimientos — `MovementFormDialog` (ingreso/gasto/transferencia/ajuste, 11 pruebas), `DraftsPanel` (7), `MovementDetailDialog` + `ReverseMovementDialog` (11), administración de categorías (8) y vista `/dashboard/movimientos` con filtros en URL, orden, paginación por cursor y estados (14). Commits `6ed9ac5`, `7133f86`, `a679e88`, `68c1e96`, `bb81190`. El commit de T5 falló primero por un error no controlado de `react-aria` (su región aria-live se crea con un `setTimeout(100 ms)` que puede dispararse con jsdom ya cerrado); se corrigió en `src/test/setup.ts` (commit `38a14ed`) y se confirmó con dos corridas completas verdes.
+- L5 (T7): verificación completa en verde — `bun run verify` (lint 0 errores, typecheck limpio, 420 pruebas en 66 archivos, build con `/dashboard/movimientos` y `/dashboard/movimientos/categorias` prerenderizadas). Subtareas Jira KAN-62, KAN-67, KAN-72, KAN-77, KAN-82, KAN-87, KAN-92 y KAN-97 comentadas y movidas a Done.
