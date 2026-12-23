@@ -123,6 +123,7 @@ describe("toUpdateDraftPayload", () => {
 			occurredAt: "2024-12-31T00:00:00.000Z",
 			description: "Compra de mercado",
 			notes: "sin factura",
+			tags: [],
 		});
 		expect(payload).not.toHaveProperty("type");
 		expect(payload).not.toHaveProperty("status");
@@ -144,12 +145,24 @@ describe("toUpdateDraftPayload", () => {
 			amount: 1500000,
 			occurredAt: "2024-12-31T00:00:00.000Z",
 			description: "Compra de mercado",
+			notes: null,
+			tags: [],
 		});
 		expect(payload).not.toHaveProperty("categoryId");
-		expect(payload).not.toHaveProperty("notes");
 	});
 
-	test("incluye tags solo cuando hay valores", () => {
+	test("envía null y arreglo vacío para poder limpiar notas y etiquetas", () => {
+		const payload = toUpdateDraftPayload({
+			...VALUES,
+			notes: "   ",
+			tags: [],
+		});
+
+		expect(payload.notes).toBeNull();
+		expect(payload.tags).toEqual([]);
+	});
+
+	test("incluye tags cuando hay valores", () => {
 		const payload = toUpdateDraftPayload({
 			...VALUES,
 			tags: ["hogar"],

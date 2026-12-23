@@ -96,7 +96,7 @@ export interface UpdateDraftPayload {
 	amount?: number;
 	occurredAt?: string;
 	description?: string;
-	notes?: string;
+	notes?: string | null;
 	tags?: string[];
 }
 

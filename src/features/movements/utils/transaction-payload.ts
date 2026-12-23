@@ -103,14 +103,8 @@ export function toUpdateDraftPayload(
 		payload.categoryId = categoryId;
 	}
 
-	const notes = optionalText(values.notes);
-	if (notes) {
-		payload.notes = notes;
-	}
-
-	if (values.tags && values.tags.length > 0) {
-		payload.tags = values.tags;
-	}
+	payload.notes = optionalText(values.notes) ?? null;
+	payload.tags = values.tags ?? [];
 
 	return payload;
 }

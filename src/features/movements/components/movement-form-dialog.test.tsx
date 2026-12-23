@@ -757,6 +757,7 @@ describe("MovementFormDialog", () => {
 					description: "Compra editada",
 					notes: "sin factura",
 					categoryId: "cat_1",
+					tags: [],
 				},
 			]),
 		);
