@@ -37,9 +37,9 @@ Feature de la app principal: listado editable de presupuestos por categoría y p
 
 ## Tasks
 
-- T1 · S10, S11 · Data layer de presupuestos (`src/features/budgets/{services,hooks,utils}`) con pruebas MSW · commit pendiente
-- T2 · S1, S2, S4, S5, S6, S8, S9, S11 · Vista `/dashboard/presupuestos`: selector de periodo, resumen, listado editable con formulario de alta/edición, barras de progreso accesibles, tabla comparativa presupuesto vs real y distinción base/arrastre/total · commit pendiente
-- T3 · S3, S7, S9, S11 · Centro de alertas de presupuesto: umbrales 70/90/100 %, enlace al presupuesto y estados vacío/error · commit pendiente
+- T1 · S10, S11 · Data layer de presupuestos (`src/features/budgets/{services,hooks,utils}`) con pruebas MSW · commit `4ab5749`
+- T2 · S1, S2, S4, S5, S6, S8, S9, S11 · Vista `/dashboard/presupuestos`: selector de periodo, resumen, listado editable con formulario de alta/edición, barras de progreso accesibles, tabla comparativa presupuesto vs real y distinción base/arrastre/total · commit `1fbca3a`
+- T3 · S3, S7, S9, S11 · Centro de alertas de presupuesto: umbrales 70/90/100 %, enlace al presupuesto y estados vacío/error · commit `3b125f7`
 - T4 · S1-S11 · Verificación completa (lint, typecheck, test, build), commits por tarea y sincronización Jira
 
 ## Log
@@ -47,3 +47,5 @@ Feature de la app principal: listado editable de presupuestos por categoría y p
 - L1 (petición original): "Vale muchas gracias por la aclaración. Entra al Jira e implementa todas las tareas y subtareas de la feature Presupuesto. Pero antes revisa si el backend tiene implementado todos los servicios y que no haga falta ninguno."
 - L2 (evidencia Jira): epic KAN-5 (E3 · Presupuestos, deudas, ahorro y recurrencia). Feature Presupuestos = historias KAN-108 (H1 presupuestos mensuales/rango), KAN-113 (H2 progreso y comparación), KAN-118 (H3 alertas 70/90/100 %), KAN-123 (H4 rollover). Subtareas S1-S3 en Done (backend); S4 UI en To Do: KAN-112, KAN-117, KAN-122, KAN-127. Las historias K5-H5..H12 (deudas, metas de ahorro, recurrentes) son features distintas del mismo epic y quedan fuera de esta petición.
 - L3 (verificación backend): mapeo de `finance-os-backend` confirma implementados /budgets (GET, POST, GET/:id, PATCH/:id), /budgets/progress, /budgets/:id/progress, /budgets/:id/close-period, /budgets/close-expired-periods, y notificaciones (list, unread-count, evaluate, read-all, read/:id). No falta ningún servicio requerido por las historias; matices: sin DELETE, alertas globales sin filtro por presupuesto, arrastre solo en BudgetView/cierre.
+- L4 (implementación y revisión nativa): T1 data layer `4ab5749` (39 archivos, 108 pruebas; revisión nativa linaje `review-4a1ac08f9d5b5791` con corrección R3-001 validada: `endDate` se serializa al final del día 23:59:59.999Z para incluir el último día y rangos de un solo día; avisos R3-002 PATCH sin cambios, R4-001 refutado, R4-002 sin reintentos en GET). T3 centro de alertas `3b125f7`. T2 vista y formulario `1fbca3a`.
+- L5 (cierre): `bun run verify` en verde (lint, typecheck, 559 pruebas en 91 archivos, build con `/dashboard/presupuestos` prerenderizada). Jira: subtareas KAN-112, KAN-117, KAN-122, KAN-127 e historias KAN-108, KAN-113, KAN-118, KAN-123 en Done. README actualizado con la sección de Presupuestos y el estado de la suite.

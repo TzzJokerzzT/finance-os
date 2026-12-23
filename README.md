@@ -50,6 +50,12 @@ Abre [http://localhost:3000](http://localhost:3000).
 
 - Árbol por tipo (Ingresos/Gastos), alta de categoría y subcategoría, activación/desactivación y bloqueo visible de duplicados entre hermanas.
 
+### Presupuestos · `/dashboard/presupuestos`
+
+- Listado editable por categoría y periodo: selector de periodo (últimos 6 meses), resumen (asignado, gastado, disponible, en alerta y excedido), alta y edición en diálogo (categoría de gasto, nombre, monto, periodo mensual o personalizado, arrastre de saldo y umbrales de alerta) y archivado.
+- Progreso por categoría con barras accesibles (`role="progressbar"` con valores ARIA) y estado textual (en curso, alerta, excedido), sin depender solo del color; comparación presupuesto vs real (asignado, gastado, diferencia).
+- Distinción visual entre **límite base**, **arrastre** y **total disponible**; centro de alertas de presupuesto (umbrales 70/90/100 %) con enlace al presupuesto y marcado de leídas.
+
 ### Datos y servicios
 
 - Cada feature vive en `src/features/<feature>/{components,hooks,services,utils}` con TanStack Query (clave propia e invalidación tras mutar), valibot + React Hook Form en los formularios y mapeo de errores del backend a mensajes en español.
@@ -79,7 +85,7 @@ Abre [http://localhost:3000](http://localhost:3000).
 - **Vitest 5** con entorno `jsdom`, **React Testing Library** para componentes y hooks, y **MSW 3** para el tráfico HTTP.
 - Configuración única en `vitest.config.mts`; el arnés compartido vive en `src/test/` (`setup.ts`, `render.tsx`, `msw/server.ts`).
 - Los archivos de prueba se colocan junto al módulo que cubren: `foo.ts` → `foo.test.ts`, `bar.tsx` → `bar.test.tsx`.
-- Estado actual: **66 archivos, 424 pruebas**.
+- Estado actual: **91 archivos, 559 pruebas**.
 
 ```bash
 bun run test                                        # toda la suite
@@ -143,7 +149,7 @@ El pipeline solo verifica: no publica artefactos ni despliega. Ojo con eso si al
 | Ruta | Contenido |
 | --- | --- |
 | `app/` | Rutas del App Router, layout raíz, providers y estilos globales. |
-| `src/features/` | Cada funcionalidad con sus componentes, hooks, servicios y utilidades (`accounts`, `movements`, `auth/register`, `auth/login`). |
+| `src/features/` | Cada funcionalidad con sus componentes, hooks, servicios y utilidades (`accounts`, `movements`, `budgets`, `auth/register`, `auth/login`). |
 | `src/components/` | Componentes compartidos: `ui/` (sistema de diseño), `layout/` (shell, sidebar, header, `RouteGuard`, aviso de inactividad) y `auth/`. |
 | `src/services/` | Cliente HTTP y servicios compartidos entre features (sesión: `auth/session-service`). |
 | `src/hooks/` | Hooks compartidos entre features (sesión actual, cierre de sesión, aviso de inactividad y precarga del panel). |
