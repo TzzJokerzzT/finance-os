@@ -62,6 +62,12 @@ Abre [http://localhost:3000](http://localhost:3000).
 - Detalle de deuda con **registro de pagos desglosados** (capital, interés, seguro y comisiones con total derivado, validación de suma, previsualización del saldo nuevo y clave de idempotencia persistida por deuda) e historial de pagos.
 - **Tabla de amortización** con cuotas (capital, interés, pago total y saldo), cuota actual destacada, fecha estimada de pago y paginación; **simulador de abono extra** (solo lectura) con advertencia, ahorro en intereses y nueva fecha de finalización.
 
+### Metas de ahorro · `/dashboard/metas`
+
+- Resumen de ahorro acumulado y conteo de metas (en curso, cumplidas, pausadas); búsqueda y tarjetas de meta con **anillo de progreso accesible** (`role="progressbar"` + porcentaje visible), monto restante, fecha objetivo, aporte mensual sugerido, cuenta asociada y estado visible (en curso, cumplida, pausada, cancelada).
+- Alta y edición en diálogo (nombre, monto objetivo, fecha objetivo, cuenta asociada, prioridad, descripción; en edición también estado) sobre HeroUI.
+- **Aportes a meta** vinculados a movimientos reales: diálogo "Registrar aporte" (meta, cuenta origen con saldo, monto, fecha, notas, clave de idempotencia estable), diálogo de retiro (monto acotado al acumulado, cuenta destino opcional) y panel "Historial de aportes" con origen del dinero, referencia al movimiento y montos con signo.
+
 ### Datos y servicios
 
 - Cada feature vive en `src/features/<feature>/{components,hooks,services,utils}` con TanStack Query (clave propia e invalidación tras mutar), valibot + React Hook Form en los formularios y mapeo de errores del backend a mensajes en español.
@@ -91,7 +97,7 @@ Abre [http://localhost:3000](http://localhost:3000).
 - **Vitest 5** con entorno `jsdom`, **React Testing Library** para componentes y hooks, y **MSW 3** para el tráfico HTTP.
 - Configuración única en `vitest.config.mts`; el arnés compartido vive en `src/test/` (`setup.ts`, `render.tsx`, `msw/server.ts`).
 - Los archivos de prueba se colocan junto al módulo que cubren: `foo.ts` → `foo.test.ts`, `bar.tsx` → `bar.test.tsx`.
-- Estado actual: **113 archivos, 700 pruebas**.
+- Estado actual: **132 archivos, 816 pruebas**.
 
 ```bash
 bun run test                                        # toda la suite
@@ -155,7 +161,7 @@ El pipeline solo verifica: no publica artefactos ni despliega. Ojo con eso si al
 | Ruta | Contenido |
 | --- | --- |
 | `app/` | Rutas del App Router, layout raíz, providers y estilos globales. |
-| `src/features/` | Cada funcionalidad con sus componentes, hooks, servicios y utilidades (`accounts`, `movements`, `budgets`, `debts`, `auth/register`, `auth/login`). |
+| `src/features/` | Cada funcionalidad con sus componentes, hooks, servicios y utilidades (`accounts`, `movements`, `budgets`, `debts`, `goals`, `auth/register`, `auth/login`). |
 | `src/components/` | Componentes compartidos: `ui/` (sistema de diseño), `layout/` (shell, sidebar, header, `RouteGuard`, aviso de inactividad) y `auth/`. |
 | `src/services/` | Cliente HTTP y servicios compartidos entre features (sesión: `auth/session-service`). |
 | `src/hooks/` | Hooks compartidos entre features (sesión actual, cierre de sesión, aviso de inactividad y precarga del panel). |

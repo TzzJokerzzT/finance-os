@@ -25,9 +25,9 @@ Feature de la app principal: tarjetas de metas de ahorro con anillo de progreso,
 
 ## Tasks
 
-- T1 · S6, S7 · Data layer de metas de ahorro (`src/features/goals/{utils,services,hooks}`) con pruebas MSW · commit pendiente
-- T2 · S1, S3, S5, S7 · Vista `/dashboard/metas`: resumen, tarjetas de meta con anillo de progreso accesible, restante, fecha estimada, aporte sugerido, estado en curso/cumplida, alta/edición y estados · commit pendiente
-- T3 · S2, S4, S5, S7 · Formulario "Registrar aporte" (cuenta origen, monto, vínculo con movimiento), listado de aportes con origen del dinero y retiro/reversión si aplica · commit pendiente
+- T1 · S6, S7 · Data layer de metas de ahorro (`src/features/goals/{utils,services,hooks}`) con pruebas MSW · commit `f3d5aaf`
+- T2 · S1, S3, S5, S7 · Vista `/dashboard/metas`: resumen, tarjetas de meta con anillo de progreso accesible, restante, fecha estimada, aporte sugerido, estado en curso/cumplida, alta/edición y estados · commit `a0ed907`
+- T3 · S2, S4, S5, S7 · Formulario "Registrar aporte" (cuenta origen, monto, vínculo con movimiento), listado de aportes con origen del dinero y retiro/reversión si aplica · commit `f98f0f0`
 - T4 · S1-S7 · Verificación completa (lint, typecheck, test, build), commits por tarea, sincronización Jira y documentación
 
 ## Log
@@ -36,3 +36,5 @@ Feature de la app principal: tarjetas de metas de ahorro con anillo de progreso,
 - L2 (evidencia Jira): epic KAN-5 (E3). Feature Metas de ahorro = historias KAN-148 (H9 metas con progreso) y KAN-153 (H10 aportes vinculados a movimientos reales); subtareas S1-S3 en Done (backend); S4 UI en To Do: KAN-152 y KAN-157. Recurrentes (H11-H12) quedan fuera.
 - L3 (nota de mapeo, sin implementar): el humano está implementando subida de archivos adjuntos para **movimientos**; queda mapeado como trabajo futuro y no se implementa en esta rama (ver nota en `odd/tasks/movements-ui.md`).
 - L4 (verificación backend): el módulo `savings-goals` de `finance-os-backend` está completo: metas (GET, POST, GET/:id, PATCH/:id), aportes (GET/POST /:id/contributions con transactionId obligatorio y tres caminos: transacción existente, transferencia o asignación GOAL_ALLOCATION) y retiros (POST /:id/withdrawals por monto con transacción inversa). No falta ningún servicio requerido por las historias; matices: sin DELETE (PATCH status CANCELLED), sin retiro por aporte individual, sin endpoint de resumen.
+- L5 (implementación y revisión nativa): T1 data layer `f3d5aaf` — revisión nativa linaje `review-11ef9a8d4bef6703` con corrección R4-001 validada: los hooks de aporte y retiro inyectan una clave de idempotencia estable por operación (Map por scope, respetando la clave del llamador y renovándola tras éxito); avisos R3-001 (`occurredAt` exigido en schemas aunque el contrato lo declara opcional) y R4-002 (sin reintentos en hooks de lectura). T3 aportes/retiros `f98f0f0`. T2 vista `a0ed907`.
+- L6 (cierre): `bun run verify` en verde (lint, typecheck, 816 pruebas en 132 archivos, build con `/dashboard/metas` prerenderizada). Jira: subtareas KAN-152 y KAN-157 e historias KAN-148 y KAN-153 en Done. README actualizado. Adjuntos de movimientos solo mapeados (no implementados).
