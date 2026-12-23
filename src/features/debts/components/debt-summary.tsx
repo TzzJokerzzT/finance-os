@@ -4,6 +4,20 @@ import { Money, Panel } from "@/src/components/ui";
 
 import type { DebtView } from "../utils/types";
 
+/** Factor para convertir una cuota de la frecuencia dada a equivalente mensual. */
+const MONTHLY_FREQUENCY_FACTOR: Record<DebtView["frequency"], number> = {
+	WEEKLY: 52 / 12,
+	BIWEEKLY: 26 / 12,
+	MONTHLY: 1,
+	QUARTERLY: 1 / 3,
+};
+
+function monthlyEquivalentInstallment(debt: DebtView): number {
+	const installment = debt.installmentAmount ?? 0;
+
+	return Math.round(installment * MONTHLY_FREQUENCY_FACTOR[debt.frequency]);
+}
+
 const MONTHS = [
 	"ene",
 	"feb",
@@ -55,8 +69,8 @@ function earliestDueDate(debts: readonly DebtView[]): string | null {
 
 /**
  * Resumen de obligaciones (S1, S9): deuda total, cuota mensual comprometida
- * de las deudas activas, cantidad de obligaciones activas y próximo
- * vencimiento activo.
+ * de las deudas activas (normalizada a equivalente mensual según su
+ * frecuencia), cantidad de obligaciones activas y próximo vencimiento activo.
  */
 export function DebtSummary({ debts }: { debts: readonly DebtView[] }) {
 	const activeDebts = debts.filter((debt) => debt.status === "ACTIVE");
@@ -65,7 +79,7 @@ export function DebtSummary({ debts }: { debts: readonly DebtView[] }) {
 		0,
 	);
 	const monthlyCommitment = activeDebts.reduce(
-		(total, debt) => total + (debt.installmentAmount ?? 0),
+		(total, debt) => total + monthlyEquivalentInstallment(debt),
 		0,
 	);
 	const nextDueDate = earliestDueDate(activeDebts);

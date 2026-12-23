@@ -73,4 +73,40 @@ describe("DebtSummary (S1, S9)", () => {
 			within(nextCard as HTMLElement).getByText("1 abr 2026"),
 		).toBeVisible();
 	});
+
+	test("normaliza las cuotas semanales, quincenales y trimestrales a equivalente mensual", () => {
+		const debts: DebtView[] = [
+			debt({
+				id: "debt_w",
+				frequency: "WEEKLY",
+				installmentAmount: 120000,
+				nextDueDate: "2026-05-01T00:00:00.000Z",
+				status: "ACTIVE",
+			}),
+			debt({
+				id: "debt_bw",
+				frequency: "BIWEEKLY",
+				installmentAmount: 180000,
+				nextDueDate: "2026-05-08T00:00:00.000Z",
+				status: "ACTIVE",
+			}),
+			debt({
+				id: "debt_q",
+				frequency: "QUARTERLY",
+				installmentAmount: 300000,
+				nextDueDate: "2026-06-01T00:00:00.000Z",
+				status: "ACTIVE",
+			}),
+		];
+
+		renderWithProviders(<DebtSummary debts={debts} />);
+
+		const commitmentCard = screen.getByText(
+			"Cuota mensual comprometida",
+		).parentElement;
+		expect(commitmentCard).not.toBeNull();
+		expect(
+			within(commitmentCard as HTMLElement).getByText("$1.010.000"),
+		).toBeVisible();
+	});
 });
