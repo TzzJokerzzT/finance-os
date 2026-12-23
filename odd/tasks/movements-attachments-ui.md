@@ -18,7 +18,7 @@ Feature de frontend para los adjuntos de movimientos (`finance-os-backend` ya im
 - T2 · S1, S2, S3, S4 · Servicios de adjuntos: upload-intent, PUT presignado, confirm, listado, URL de descarga y eliminación · commit `6a56596`
 - T3 · S1, S4, S7 · Hooks TanStack Query de adjuntos con invalidación de movimientos · commit `6a56596`
 - T4 · S2, S3, S4, S6, S7 · UI de adjuntos en el detalle del movimiento (listar, adjuntar con validación, descargar, eliminar, estados) · commit `bc9ce47`
-- T5 · S1–S7 · Verificación completa, sincronización Jira, README y Engram · commit pendiente
+- T5 · S1–S7 · Verificación completa, sincronización Jira, README y Engram · commit `6edaa7a`
 
 ## Log
 
@@ -26,3 +26,4 @@ Feature de frontend para los adjuntos de movimientos (`finance-os-backend` ya im
 - L2 (evidencia backend): contrato verificado en `finance-os-backend`: `transaction-attachments.controller.ts` (5 endpoints bajo `/api/v1/transactions/:id/attachments`), `attachments.request-schemas.ts`, `attachment.dto.ts`, `manage-transaction-attachments.use-case.ts`, `file-security-validator.service.ts`, `r2-object-storage.adapter.ts`, `http-error.mapper.ts`. No hay endpoint multipart: la subida es intent → PUT prefirmado a R2 → confirm.
 - L3 (decisión técnica): el cliente valida antes de subir (espejo de la política del backend) y muestra mensajes en español; el backend sigue siendo la autoridad de seguridad. Se añade una sección de adjuntos montada en el detalle del movimiento y una consulta propia de adjuntos invalidada con `TRANSACTIONS_QUERY_KEY`.
 - L4 (implementación): T1 `753bbf2` (tipos, `attachment-validation.ts` con validación cliente espejo, reglas de error de adjuntos y fixtures); T2+T3 `6a56596` (`attachment-service.ts`, hooks `useAttachments`/`useUploadAttachment`/`useDeleteAttachment`/`useDownloadAttachment` con invalidación de `TRANSACTIONS_QUERY_KEY`); T4 `bc9ce47` (`movement-attachments-section.tsx` sobre HeroUI `Alert` + wrapper `Button`, montada en el detalle). Suite completa en verde: 139 archivos, 867 pruebas, lint/typecheck/build OK.
+- L5 (cierre): `bun run verify` en verde (lint, typecheck, 139 archivos / 867 pruebas, build). Jira: subtarea KAN-290 comentada y movida a Done; historia KAN-285 comentada (se deja en In Review). Evaluación RDD (`assess` sobre `1fbdbf74..HEAD`): riesgo medio, `reviewDue: false` (under_budget), sin verifier independiente requerido. Nota de entorno: el bucket R2 necesita CORS para `PUT` y Lifecycle Rule de `staging/` (1 día). La validación de cliente cubre tipo/extensión/tamaño/nombre/límite/firma mágica; el escaneo profundo de PDF activo y la re-codificación con `sharp` quedan en el backend como autoridad.
