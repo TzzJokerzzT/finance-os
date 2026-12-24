@@ -70,6 +70,11 @@ export function PeriodProvider({ children }: { children: ReactNode }) {
 	);
 }
 
+/** Contexto de periodo si existe; útil fuera del layout (p. ej. el 404). */
+export function useOptionalPeriod(): PeriodContextValue | null {
+	return useContext(PeriodContext);
+}
+
 /** Selección de periodo global; exige estar dentro de `PeriodProvider`. */
 export function usePeriod(): PeriodContextValue {
 	const context = useContext(PeriodContext);
