@@ -80,4 +80,14 @@ describe("PeriodSelector (KAN-175)", () => {
 			),
 		);
 	});
+
+	test("sin PeriodProvider usa estado local sin fallar", async () => {
+		const user = userEvent.setup();
+		renderWithProviders(<PeriodSelector />);
+
+		await user.click(screen.getByRole("button", { name: /Este mes/ }));
+		await user.click(await screen.findByRole("option", { name: "Año actual" }));
+
+		expect(screen.getByRole("button", { name: /Año actual/ })).toBeVisible();
+	});
 });

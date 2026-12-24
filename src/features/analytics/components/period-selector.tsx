@@ -4,11 +4,13 @@ import { useState } from "react";
 
 import { Select, TextField } from "@/src/components/ui";
 
-import { usePeriod } from "../period/period-context";
+import { useOptionalPeriod } from "../period/period-context";
 import { isValidIsoDate } from "../period/period-params";
 import {
+	DEFAULT_PERIOD_PRESET,
 	PERIOD_SELECT_OPTIONS,
 	type PeriodPreset,
+	type PeriodSelection,
 } from "../period/period-types";
 
 const PRESET_IDS = new Set<string>(
@@ -21,7 +23,12 @@ const PRESET_IDS = new Set<string>(
  * `usePeriod`.
  */
 export function PeriodSelector({ className }: { className?: string }) {
-	const { selection, setSelection } = usePeriod();
+	const context = useOptionalPeriod();
+	const [localSelection, setLocalSelection] = useState<PeriodSelection>({
+		preset: DEFAULT_PERIOD_PRESET,
+	});
+	const selection = context?.selection ?? localSelection;
+	const setSelection = context?.setSelection ?? setLocalSelection;
 	const [draftPreset, setDraftPreset] = useState<PeriodPreset | null>(null);
 	const [draftFrom, setDraftFrom] = useState(selection.from ?? "");
 	const [draftTo, setDraftTo] = useState(selection.to ?? "");
