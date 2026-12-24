@@ -1,3 +1,5 @@
+import type { AllowedAttachmentContentType } from "./attachment-validation";
+
 /** Tipos de transacción que devuelve la API de movimientos (S11). */
 export type TransactionType =
 	| "INCOME"
@@ -50,8 +52,60 @@ export interface Transaction {
 	reversedAt: string | null;
 	tags: string[];
 	journalEntries: TransactionJournalEntry[];
+	attachmentCount?: number;
+	attachments?: TransactionAttachmentView[];
 	createdAt: string;
 	updatedAt: string;
+}
+
+/** Autor que subió un adjunto (puede venir nulo en datos antiguos). */
+export interface TransactionAttachmentUploader {
+	id: string;
+	displayName: string | null;
+	email: string | null;
+}
+
+/** Adjunto confirmado de un movimiento (S2). */
+export interface TransactionAttachmentView {
+	id: string;
+	transactionId: string;
+	originalFilename: string;
+	contentType: string;
+	sizeBytes: number;
+	sha256: string | null;
+	uploadedBy: TransactionAttachmentUploader | null;
+	confirmedAt: string | null;
+	createdAt: string;
+	canDelete: boolean;
+}
+
+/** Cuerpo exacto de `POST /api/v1/transactions/{id}/attachments/upload-intent` (S1). */
+export interface AttachmentUploadIntentPayload {
+	filename: string;
+	contentType: AllowedAttachmentContentType;
+	sizeBytes: number;
+}
+
+/** Respuesta de `upload-intent` (S1). */
+export interface AttachmentUploadIntentData {
+	attachmentId: string;
+	transactionId: string;
+	originalFilename: string;
+	uploadUrl: string;
+	expiresAt: string;
+	maxSizeBytes: number;
+	requiredHeaders: Record<string, string>;
+}
+
+/** Respuesta de `GET .../attachments/{attachmentId}/download` (S3). */
+export interface AttachmentDownloadData {
+	attachmentId: string;
+	transactionId: string;
+	originalFilename: string;
+	contentType: string;
+	sizeBytes: number;
+	downloadUrl: string;
+	downloadUrlExpiresAt: string;
 }
 
 export interface TransactionListParams {

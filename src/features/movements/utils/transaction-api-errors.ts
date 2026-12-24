@@ -94,6 +94,40 @@ const CODE_RULES: Record<string, CodeRule> = {
 		field: "parentId",
 		message: "No puedes mover una categoría dentro de su propia rama.",
 	},
+	FILE_TOO_LARGE: {
+		message: "El archivo supera el tamaño máximo permitido.",
+	},
+	UNSUPPORTED_FILE_TYPE: {
+		message: "El tipo de archivo no está permitido.",
+	},
+	INVALID_FILE_CONTENT: {
+		message: "El contenido del archivo no es válido.",
+	},
+	MALICIOUS_FILE_DETECTED: {
+		message:
+			"El archivo contiene contenido potencialmente peligroso y no se puede subir.",
+	},
+	ATTACHMENT_NOT_FOUND: {
+		message: "No encontramos el adjunto solicitado.",
+	},
+	ATTACHMENT_LIMIT_EXCEEDED: {
+		message: "Alcanzaste el máximo de 5 adjuntos para este movimiento.",
+	},
+	ATTACHMENT_UPLOAD_EXPIRED: {
+		message: "La subida del archivo expiró. Inténtalo de nuevo.",
+	},
+	ATTACHMENT_NOT_ALLOWED_FOR_TRANSACTION: {
+		message: "Este movimiento no admite adjuntos.",
+	},
+	ATTACHMENT_TRANSACTION_REVERSED: {
+		message: "El movimiento está revertido y sus adjuntos son de solo lectura.",
+	},
+	OBJECT_STORAGE_NOT_CONFIGURED: {
+		message: "El almacenamiento de archivos no está disponible.",
+	},
+	OBJECT_STORAGE_ERROR: {
+		message: "No pudimos guardar el archivo. Inténtalo de nuevo.",
+	},
 };
 
 function isRecord(value: unknown): value is UnknownRecord {
