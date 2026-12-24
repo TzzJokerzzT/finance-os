@@ -1,9 +1,12 @@
 import type {
+	AttachmentDownloadData,
+	AttachmentUploadIntentData,
 	Category,
 	CategoryListData,
 	CategoryTreeNode,
 	ReverseTransactionData,
 	Transaction,
+	TransactionAttachmentView,
 	TransactionListData,
 } from "./types";
 
@@ -78,4 +81,44 @@ export const CATEGORY_TREE_FIXTURE: CategoryTreeNode = {
 export const CATEGORY_LIST_FIXTURE: CategoryListData = {
 	items: [CATEGORY_FIXTURE],
 	tree: [CATEGORY_TREE_FIXTURE],
+};
+
+export const TRANSACTION_ID = "11111111-1111-4111-8111-111111111111";
+export const ATTACHMENT_ID = "22222222-2222-4222-8222-222222222222";
+
+export const ATTACHMENT_FIXTURE: TransactionAttachmentView = {
+	id: ATTACHMENT_ID,
+	transactionId: TRANSACTION_ID,
+	originalFilename: "factura.pdf",
+	contentType: "application/pdf",
+	sizeBytes: 2048,
+	sha256: "a".repeat(64),
+	uploadedBy: {
+		id: "user_1",
+		displayName: "Ana Pérez",
+		email: "ana@financeos.invalid",
+	},
+	confirmedAt: "2025-01-10T12:05:00.000Z",
+	createdAt: "2025-01-10T12:00:00.000Z",
+	canDelete: true,
+};
+
+export const ATTACHMENT_UPLOAD_INTENT_FIXTURE: AttachmentUploadIntentData = {
+	attachmentId: ATTACHMENT_ID,
+	transactionId: TRANSACTION_ID,
+	originalFilename: "factura.pdf",
+	uploadUrl: "https://uploads.financeos.invalid/bucket/att_1?signature=abc",
+	expiresAt: "2025-01-10T12:05:00.000Z",
+	maxSizeBytes: 10_485_760,
+	requiredHeaders: { "Content-Type": "application/pdf" },
+};
+
+export const ATTACHMENT_DOWNLOAD_FIXTURE: AttachmentDownloadData = {
+	attachmentId: ATTACHMENT_ID,
+	transactionId: TRANSACTION_ID,
+	originalFilename: "factura.pdf",
+	contentType: "application/pdf",
+	sizeBytes: 2048,
+	downloadUrl: "https://downloads.financeos.invalid/bucket/att_1?signature=xyz",
+	downloadUrlExpiresAt: "2025-01-10T12:15:00.000Z",
 };

@@ -45,6 +45,7 @@ Abre [http://localhost:3000](http://localhost:3000).
 - Alta en diálogo con pestañas: **ingreso**, **gasto** (selector jerárquico de categorías y sugerencias de categorías frecuentes), **transferencia** (cuentas activas, sin cuentas iguales y aviso de sobregiro configurable) y **ajuste de saldo** (saldo actual, saldo objetivo, motivo y previsualización del impacto).
 - Borradores: panel con lista, edición y publicación con confirmación explícita.
 - Detalle con cuentas y categorías resueltas en cliente; reversión con motivo y confirmación (clave de idempotencia estable entre reintentos); marca «Revertida» en detalle e historial.
+- **Adjuntos del movimiento** en el detalle: listado con tamaño legible, tipo, autor y fecha; descarga por URL prefirmada; eliminación con confirmación; subida en dos pasos (`upload-intent` → `PUT` a URL prefirmada → `confirm`). Validación en cliente antes de subir (tipos JPEG/PNG/WebP/PDF, 10 MB, máximo 5 adjuntos, nombre y firma mágica real, rechazo de ejecutables, comprimidos y marcado activo) en espejo de la validación del backend; los movimientos revertidos y los tipos no permitidos quedan en solo lectura.
 
 ### Categorías · `/dashboard/movimientos/categorias`
 
@@ -97,7 +98,7 @@ Abre [http://localhost:3000](http://localhost:3000).
 - **Vitest 5** con entorno `jsdom`, **React Testing Library** para componentes y hooks, y **MSW 3** para el tráfico HTTP.
 - Configuración única en `vitest.config.mts`; el arnés compartido vive en `src/test/` (`setup.ts`, `render.tsx`, `msw/server.ts`).
 - Los archivos de prueba se colocan junto al módulo que cubren: `foo.ts` → `foo.test.ts`, `bar.tsx` → `bar.test.tsx`.
-- Estado actual: **132 archivos, 820 pruebas**.
+- Estado actual: **139 archivos, 867 pruebas**.
 
 ```bash
 bun run test                                        # toda la suite
