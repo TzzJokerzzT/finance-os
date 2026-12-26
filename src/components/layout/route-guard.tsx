@@ -94,9 +94,12 @@ export function RouteGuard({
 		isSuccess && dashboardQueries.some((query) => query.isPending);
 	const prefetchFailed =
 		isSuccess && dashboardQueries.some((query) => query.isError);
-	const prefetchRateLimited = dashboardQueries.some(
-		(query) => query.isError && isRateLimited(query.error),
-	);
+	const prefetchError = dashboardQueries.find((query) => query.isError)?.error;
+	const prefetchRateLimited =
+		prefetchError !== undefined && isRateLimited(prefetchError);
+	const prefetchWaitSeconds = prefetchRateLimited
+		? rateLimitWaitSeconds(prefetchError)
+		: 0;
 
 	useEffect(() => {
 		if (unauthorized) {
@@ -109,23 +112,35 @@ export function RouteGuard({
 	useEffect(() => {
 		if (isError) {
 			const rateLimited = isRateLimited(error);
+			const waitSeconds = rateLimited ? rateLimitWaitSeconds(error) : 0;
+			// El mensaje y el bloqueo se fijan juntos: si se separan en dos
+			// efectos hay un render con el 429 visible y «Reintentar» activo.
 			setFailure({
 				scope: "session",
 				rateLimited,
-				blockedUntilMs: rateLimited
-					? Date.now() + rateLimitWaitSeconds(error) * 1_000
-					: 0,
+				blockedUntilMs: rateLimited ? Date.now() + waitSeconds * 1_000 : 0,
 			});
-		} else if (prefetchFailed) {
+			setRemainingSeconds(waitSeconds);
+			return;
+		}
+
+		if (prefetchFailed) {
 			setFailure({
 				scope: "prefetch",
 				rateLimited: prefetchRateLimited,
 				blockedUntilMs: prefetchRateLimited
-					? Date.now() + DEFAULT_RETRY_AFTER_SECONDS * 1_000
+					? Date.now() + prefetchWaitSeconds * 1_000
 					: 0,
 			});
+			setRemainingSeconds(prefetchWaitSeconds);
 		}
-	}, [isError, error, prefetchFailed, prefetchRateLimited]);
+	}, [
+		isError,
+		error,
+		prefetchFailed,
+		prefetchRateLimited,
+		prefetchWaitSeconds,
+	]);
 
 	const blockedUntilMs = failure?.rateLimited ? failure.blockedUntilMs : 0;
 
