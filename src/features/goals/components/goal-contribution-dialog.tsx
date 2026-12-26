@@ -11,6 +11,7 @@ import { Button, formatCop, Select, TextField } from "@/src/components/ui";
 import { showToast } from "@/src/components/ui/toast";
 import { useAccounts } from "@/src/features/accounts/hooks/use-accounts";
 import type { Account } from "@/src/features/accounts/utils/types";
+import { useWorkspaceTimezone } from "@/src/features/workspaces/hooks/use-workspace";
 
 import { useCreateGoalContribution } from "../hooks/use-create-goal-contribution";
 import { DEFAULT_GOAL_CONTRIBUTION_FORM_VALUES } from "../utils/constants";
@@ -62,11 +63,12 @@ interface PendingEntry {
 function contributionKeyScope(
 	goalId: string,
 	values: GoalContributionFormValues,
+	timeZone?: string,
 ): string {
-	const payload = toCreateGoalContributionPayload({
-		...values,
-		idempotencyKey: "",
-	});
+	const payload = toCreateGoalContributionPayload(
+		{ ...values, idempotencyKey: "" },
+		timeZone,
+	);
 
 	return `${goalId}:${JSON.stringify([
 		payload.amount,
@@ -221,6 +223,7 @@ function GoalContributionDialogContent({
 	});
 
 	const registerContribution = useCreateGoalContribution();
+	const timeZone = useWorkspaceTimezone();
 	const isBusy = registerContribution.isPending;
 	const accountsQuery = useAccounts({ includeInactive: false, limit: 100 });
 
@@ -305,16 +308,16 @@ function GoalContributionDialogContent({
 
 		setGoalError(undefined);
 
-		const keyScope = contributionKeyScope(goalId, values);
+		const keyScope = contributionKeyScope(goalId, values, timeZone);
 		const idempotencyKey = getPendingContributionKey(keyScope);
 
 		registerContribution.mutate(
 			{
 				id: goalId,
-				payload: toCreateGoalContributionPayload({
-					...values,
-					idempotencyKey,
-				}),
+				payload: toCreateGoalContributionPayload(
+					{ ...values, idempotencyKey },
+					timeZone,
+				),
 			},
 			{
 				onSuccess: () => {

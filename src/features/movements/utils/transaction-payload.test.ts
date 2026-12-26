@@ -32,13 +32,21 @@ describe("toCreateTransactionPayload", () => {
 			accountId: "acc_1",
 			categoryId: "cat_1",
 			amount: 1500000,
-			occurredAt: "2024-12-31T00:00:00.000Z",
+			occurredAt: "2024-12-31T05:00:00.000Z",
 			description: "Compra de mercado",
 			notes: "sin factura",
 		});
 		expect(payload).not.toHaveProperty("destinationAccountId");
 		expect(payload).not.toHaveProperty("idempotencyKey");
 		expect(payload).not.toHaveProperty("status");
+	});
+
+	test("KAN-294: el primer día del mes se ancla a la zona del espacio", () => {
+		const values = { ...VALUES, occurredAt: "2026-12-01" };
+		const bogota = toCreateTransactionPayload(values, "America/Bogota");
+		expect(bogota.occurredAt).toBe("2026-12-01T05:00:00.000Z");
+		const madrid = toCreateTransactionPayload(values, "Europe/Madrid");
+		expect(madrid.occurredAt).toBe("2026-11-30T23:00:00.000Z");
 	});
 
 	test("traduce transferencia con destino y sin categoría", () => {
@@ -54,7 +62,7 @@ describe("toCreateTransactionPayload", () => {
 			accountId: "acc_1",
 			destinationAccountId: "acc_2",
 			amount: 1500000,
-			occurredAt: "2024-12-31T00:00:00.000Z",
+			occurredAt: "2024-12-31T05:00:00.000Z",
 			description: "Compra de mercado",
 			notes: "sin factura",
 		});
@@ -74,7 +82,7 @@ describe("toCreateTransactionPayload", () => {
 			accountId: "acc_1",
 			categoryId: "cat_1",
 			amount: 1500000,
-			occurredAt: "2024-12-31T00:00:00.000Z",
+			occurredAt: "2024-12-31T05:00:00.000Z",
 			description: "Compra de mercado",
 		});
 		expect(payload).not.toHaveProperty("destinationAccountId");
@@ -95,7 +103,7 @@ describe("toCreateTransactionPayload", () => {
 			accountId: "acc_1",
 			categoryId: "cat_1",
 			amount: 1500000,
-			occurredAt: "2024-12-31T00:00:00.000Z",
+			occurredAt: "2024-12-31T05:00:00.000Z",
 			description: "Compra de mercado",
 			tags: ["hogar", "mercado"],
 			idempotencyKey: "idem-1",
@@ -120,7 +128,7 @@ describe("toUpdateDraftPayload", () => {
 			accountId: "acc_1",
 			categoryId: "cat_1",
 			amount: 1500000,
-			occurredAt: "2024-12-31T00:00:00.000Z",
+			occurredAt: "2024-12-31T05:00:00.000Z",
 			description: "Compra de mercado",
 			notes: "sin factura",
 			tags: [],
@@ -143,7 +151,7 @@ describe("toUpdateDraftPayload", () => {
 			accountId: "acc_1",
 			destinationAccountId: "acc_2",
 			amount: 1500000,
-			occurredAt: "2024-12-31T00:00:00.000Z",
+			occurredAt: "2024-12-31T05:00:00.000Z",
 			description: "Compra de mercado",
 			notes: null,
 			tags: [],
@@ -210,7 +218,7 @@ describe("toAdjustBalancePayload", () => {
 		expect(payload).toEqual({
 			targetBalance: -1500000,
 			reason: "Conciliación de efectivo",
-			occurredAt: "2024-12-31T00:00:00.000Z",
+			occurredAt: "2024-12-31T05:00:00.000Z",
 		});
 		expect(payload).not.toHaveProperty("accountId");
 		expect(payload).not.toHaveProperty("notes");

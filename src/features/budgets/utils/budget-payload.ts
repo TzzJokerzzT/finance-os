@@ -2,6 +2,10 @@ import {
 	parseDateOnly,
 	parseIntegerInput,
 } from "@/src/features/accounts/utils/account-schema";
+import {
+	dateOnlyToEndOfDayInstant,
+	dateOnlyToStartOfDayInstant,
+} from "@/src/utils/zoned-date";
 
 import type {
 	BudgetFormValues,
@@ -13,7 +17,7 @@ function parseAmountInput(raw: string): number {
 	return parseIntegerInput(raw.replace(/\s+/g, "")) ?? 0;
 }
 
-function isoDate(value: string): string {
+function isoDate(value: string, timeZone?: string): string {
 	const trimmed = value.trim();
 
 	if (!trimmed) {
@@ -21,7 +25,7 @@ function isoDate(value: string): string {
 	}
 
 	if (parseDateOnly(trimmed)) {
-		return new Date(`${trimmed}T00:00:00.000Z`).toISOString();
+		return dateOnlyToStartOfDayInstant(trimmed, timeZone) ?? "";
 	}
 
 	const parsed = new Date(trimmed);
@@ -30,10 +34,10 @@ function isoDate(value: string): string {
 }
 
 /**
- * Fecha de fin inclusiva: una fecha AAAA-MM-DD se envía al final del día
- * (23:59:59.999Z) para que el último día quede dentro del rango.
+ * Fecha de fin inclusiva: una fecha AAAA-MM-DD se envía al final del día en la
+ * zona del espacio para que el último día quede dentro del rango.
  */
-function isoEndOfDayDate(value: string): string {
+function isoEndOfDayDate(value: string, timeZone?: string): string {
 	const trimmed = value.trim();
 
 	if (!trimmed) {
@@ -41,7 +45,7 @@ function isoEndOfDayDate(value: string): string {
 	}
 
 	if (parseDateOnly(trimmed)) {
-		return new Date(`${trimmed}T23:59:59.999Z`).toISOString();
+		return dateOnlyToEndOfDayInstant(trimmed, timeZone) ?? "";
 	}
 
 	const parsed = new Date(trimmed);
@@ -86,13 +90,14 @@ function sameThresholds(a?: number[], b?: number[]): boolean {
 /** Valores del formulario → cuerpo exacto de `POST /api/v1/budgets`. */
 export function toCreateBudgetPayload(
 	values: BudgetFormValues,
+	timeZone?: string,
 ): CreateBudgetPayload {
 	const payload: CreateBudgetPayload = {
 		categoryId: values.categoryId.trim(),
 		name: values.name.trim(),
 		periodType: values.periodType,
-		startDate: isoDate(values.startDate),
-		endDate: isoEndOfDayDate(values.endDate),
+		startDate: isoDate(values.startDate, timeZone),
+		endDate: isoEndOfDayDate(values.endDate, timeZone),
 		limitAmount: parseAmountInput(values.limitAmount),
 		rolloverEnabled: values.rolloverEnabled,
 		allowNegativeRollover: values.allowNegativeRollover,

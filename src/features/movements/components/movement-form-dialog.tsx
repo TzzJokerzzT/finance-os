@@ -18,6 +18,8 @@ import {
 import { showToast } from "@/src/components/ui/toast";
 import { useAccounts } from "@/src/features/accounts/hooks/use-accounts";
 import { parseIntegerInput } from "@/src/features/accounts/utils/account-schema";
+import { useWorkspaceTimezone } from "@/src/features/workspaces/hooks/use-workspace";
+import { dateOnlyToStartOfDayInstant } from "@/src/utils/zoned-date";
 
 import { useAdjustBalance } from "../hooks/use-adjust-balance";
 import { useCategories } from "../hooks/use-categories";
@@ -254,6 +256,7 @@ function MovementFormDialogContent({
 
 	const createTransaction = useCreateTransaction();
 	const updateDraftTransaction = useUpdateDraftTransaction();
+	const timeZone = useWorkspaceTimezone();
 	const adjustBalance = useAdjustBalance();
 	const isBusy =
 		createTransaction.isPending ||
@@ -451,7 +454,10 @@ function MovementFormDialogContent({
 
 		if (draft) {
 			updateDraftTransaction.mutate(
-				{ id: draft.id, payload: toUpdateDraftPayload(normalizedValues) },
+				{
+					id: draft.id,
+					payload: toUpdateDraftPayload(normalizedValues, timeZone),
+				},
 				{
 					onSuccess: () => {
 						showToast("Cambios guardados correctamente", "success");
@@ -469,19 +475,22 @@ function MovementFormDialogContent({
 			return;
 		}
 
-		createTransaction.mutate(toCreateTransactionPayload(normalizedValues), {
-			onSuccess: () => {
-				showToast("Movimiento creado correctamente", "success");
-				onSaved?.();
-				onOpenChange(false);
+		createTransaction.mutate(
+			toCreateTransactionPayload(normalizedValues, timeZone),
+			{
+				onSuccess: () => {
+					showToast("Movimiento creado correctamente", "success");
+					onSaved?.();
+					onOpenChange(false);
+				},
+				onError: (error) =>
+					showServerError(
+						error,
+						"No pudimos crear el movimiento.",
+						"transaction",
+					),
 			},
-			onError: (error) =>
-				showServerError(
-					error,
-					"No pudimos crear el movimiento.",
-					"transaction",
-				),
-		});
+		);
 	};
 
 	const onAdjustmentSubmit = (values: AdjustmentFormValues) => {
@@ -497,10 +506,11 @@ function MovementFormDialogContent({
 			};
 
 			const occurredAt = values.occurredAt.trim();
-			if (occurredAt) {
-				payload.occurredAt = new Date(
-					`${occurredAt}T00:00:00.000Z`,
-				).toISOString();
+			const instant = occurredAt
+				? dateOnlyToStartOfDayInstant(occurredAt, timeZone)
+				: null;
+			if (instant) {
+				payload.occurredAt = instant;
 			}
 
 			updateDraftTransaction.mutate(
@@ -525,7 +535,7 @@ function MovementFormDialogContent({
 		adjustBalance.mutate(
 			{
 				accountId: values.accountId,
-				payload: toAdjustBalancePayload(values),
+				payload: toAdjustBalancePayload(values, timeZone),
 			},
 			{
 				onSuccess: () => {

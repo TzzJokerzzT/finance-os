@@ -174,7 +174,7 @@ describe("GoalFormDialog (S3, S5, S7)", () => {
 					name: "Viaje a Japón",
 					description: "Ahorro para el viaje",
 					targetAmount: 5000000,
-					targetDate: "2027-07-01T00:00:00.000Z",
+					targetDate: "2027-07-01T05:00:00.000Z",
 					priority: "HIGH",
 				},
 			]),

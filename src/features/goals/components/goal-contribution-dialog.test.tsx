@@ -237,7 +237,7 @@ describe("GoalContributionDialog (S2, S4, S5, S7)", () => {
 		expect(bodies[0]).toEqual({
 			sourceAccountId: "acc_1",
 			amount: 500000,
-			occurredAt: "2026-03-01T00:00:00.000Z",
+			occurredAt: "2026-03-01T05:00:00.000Z",
 			notes: "Aporte marzo",
 			idempotencyKey: expect.any(String),
 		});

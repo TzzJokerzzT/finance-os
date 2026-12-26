@@ -2,6 +2,7 @@ import {
 	parseDateOnly,
 	parseIntegerInput,
 } from "@/src/features/accounts/utils/account-schema";
+import { dateOnlyToStartOfDayInstant } from "@/src/utils/zoned-date";
 
 import type {
 	AdjustBalancePayload,
@@ -19,7 +20,7 @@ function optionalText(value: string): string | undefined {
 	return trimmed ? trimmed : undefined;
 }
 
-function optionalIsoDate(value: string): string | undefined {
+function optionalIsoDate(value: string, timeZone?: string): string | undefined {
 	const trimmed = value.trim();
 
 	if (!trimmed) {
@@ -27,7 +28,7 @@ function optionalIsoDate(value: string): string | undefined {
 	}
 
 	if (parseDateOnly(trimmed)) {
-		return new Date(`${trimmed}T00:00:00.000Z`).toISOString();
+		return dateOnlyToStartOfDayInstant(trimmed, timeZone) ?? undefined;
 	}
 
 	const parsed = new Date(trimmed);
@@ -42,12 +43,13 @@ function requiredInteger(value: string): number {
 /** Valores del formulario → cuerpo exacto de `POST /api/v1/transactions`. */
 export function toCreateTransactionPayload(
 	values: TransactionFormValues,
+	timeZone?: string,
 ): CreateTransactionPayload {
 	const payload: CreateTransactionPayload = {
 		type: values.type,
 		accountId: values.accountId.trim(),
 		amount: requiredInteger(values.amount),
-		occurredAt: optionalIsoDate(values.occurredAt) ?? "",
+		occurredAt: optionalIsoDate(values.occurredAt, timeZone) ?? "",
 		description: values.description.trim(),
 	};
 
@@ -85,11 +87,12 @@ export function toCreateTransactionPayload(
 /** Valores del formulario → cuerpo parcial de `PATCH /api/v1/transactions/{id}`. */
 export function toUpdateDraftPayload(
 	values: TransactionFormValues,
+	timeZone?: string,
 ): UpdateDraftPayload {
 	const payload: UpdateDraftPayload = {
 		accountId: values.accountId.trim(),
 		amount: requiredInteger(values.amount),
-		occurredAt: optionalIsoDate(values.occurredAt) ?? "",
+		occurredAt: optionalIsoDate(values.occurredAt, timeZone) ?? "",
 		description: values.description.trim(),
 	};
 
@@ -128,13 +131,14 @@ export function toReverseTransactionPayload(
 /** Valores del formulario → cuerpo de `POST /api/v1/accounts/{id}/adjust`. */
 export function toAdjustBalancePayload(
 	values: AdjustmentFormValues,
+	timeZone?: string,
 ): AdjustBalancePayload {
 	const payload: AdjustBalancePayload = {
 		targetBalance: requiredInteger(values.targetBalance),
 		reason: values.reason.trim(),
 	};
 
-	const occurredAt = optionalIsoDate(values.occurredAt);
+	const occurredAt = optionalIsoDate(values.occurredAt, timeZone);
 	if (occurredAt) {
 		payload.occurredAt = occurredAt;
 	}

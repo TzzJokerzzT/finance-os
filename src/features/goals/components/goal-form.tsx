@@ -10,6 +10,7 @@ import { Button, formatCop, Select, TextField } from "@/src/components/ui";
 import { showToast } from "@/src/components/ui/toast";
 import { useAccounts } from "@/src/features/accounts/hooks/use-accounts";
 import type { Account } from "@/src/features/accounts/utils/types";
+import { useWorkspaceTimezone } from "@/src/features/workspaces/hooks/use-workspace";
 
 import { useCreateGoal } from "../hooks/use-create-goal";
 import { useUpdateGoal } from "../hooks/use-update-goal";
@@ -118,6 +119,7 @@ function GoalFormDialogContent({
 
 	const createGoal = useCreateGoal();
 	const updateGoal = useUpdateGoal();
+	const timeZone = useWorkspaceTimezone();
 	const isBusy = createGoal.isPending || updateGoal.isPending;
 	const accountsQuery = useAccounts({ includeInactive: true, limit: 100 });
 
@@ -197,7 +199,7 @@ function GoalFormDialogContent({
 			updateGoal.mutate(
 				{
 					id: goal.id,
-					payload: toUpdateSavingsGoalPayload(values, originalValues),
+					payload: toUpdateSavingsGoalPayload(values, originalValues, timeZone),
 				},
 				{
 					onSuccess: () => {
@@ -212,7 +214,7 @@ function GoalFormDialogContent({
 			return;
 		}
 
-		createGoal.mutate(toCreateSavingsGoalPayload(values), {
+		createGoal.mutate(toCreateSavingsGoalPayload(values, timeZone), {
 			onSuccess: () => {
 				showToast("Meta creada correctamente", "success");
 				onSaved?.();

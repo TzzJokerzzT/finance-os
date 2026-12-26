@@ -10,6 +10,7 @@ import type { InferInput } from "valibot";
 import { Button, Select, TextField } from "@/src/components/ui";
 import { showToast } from "@/src/components/ui/toast";
 import { useCategories } from "@/src/features/movements/hooks/use-categories";
+import { useWorkspaceTimezone } from "@/src/features/workspaces/hooks/use-workspace";
 
 import { useCreateBudget } from "../hooks/use-create-budget";
 import { useUpdateBudget } from "../hooks/use-update-budget";
@@ -230,6 +231,7 @@ function BudgetFormDialogContent({
 	});
 	const createBudget = useCreateBudget();
 	const updateBudget = useUpdateBudget();
+	const timeZone = useWorkspaceTimezone();
 	const isBusy = createBudget.isPending || updateBudget.isPending;
 
 	useEffect(() => {
@@ -314,7 +316,7 @@ function BudgetFormDialogContent({
 			return;
 		}
 
-		createBudget.mutate(toCreateBudgetPayload(normalizedValues), {
+		createBudget.mutate(toCreateBudgetPayload(normalizedValues, timeZone), {
 			onSuccess: () => {
 				showToast("Presupuesto creado correctamente", "success");
 				onSaved?.();

@@ -230,7 +230,7 @@ describe("GoalWithdrawalDialog (S4, S5, S7)", () => {
 		await waitFor(() => expect(bodies).toHaveLength(1));
 		expect(bodies[0]).toEqual({
 			amount: 200000,
-			occurredAt: "2026-04-01T00:00:00.000Z",
+			occurredAt: "2026-04-01T05:00:00.000Z",
 			destinationAccountId: "acc_1",
 			notes: "Retiro parcial",
 			idempotencyKey: expect.any(String),
@@ -266,7 +266,7 @@ describe("GoalWithdrawalDialog (S4, S5, S7)", () => {
 		await waitFor(() => expect(bodies).toHaveLength(1));
 		expect(bodies[0]).toEqual({
 			amount: 200000,
-			occurredAt: "2026-04-01T00:00:00.000Z",
+			occurredAt: "2026-04-01T05:00:00.000Z",
 			idempotencyKey: expect.any(String),
 		});
 	});

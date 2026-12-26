@@ -325,7 +325,7 @@ describe("DebtPaymentDialog (S2, S6, S9, S11)", () => {
 			interestAmount: 40000,
 			insuranceAmount: 10000,
 			feesAmount: 5000,
-			occurredAt: "2026-03-01T00:00:00.000Z",
+			occurredAt: "2026-03-01T05:00:00.000Z",
 			idempotencyKey: expect.any(String),
 		});
 		expect(

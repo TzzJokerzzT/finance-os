@@ -78,8 +78,8 @@ describe("toCreateDebtPayload", () => {
 			installmentAmount: 250000,
 			frequency: "MONTHLY",
 			totalInstallments: 36,
-			startDate: "2026-01-01T00:00:00.000Z",
-			nextDueDate: "2026-02-01T00:00:00.000Z",
+			startDate: "2026-01-01T05:00:00.000Z",
+			nextDueDate: "2026-02-01T05:00:00.000Z",
 			notes: "Consumo",
 		});
 	});
@@ -195,7 +195,7 @@ describe("toRegisterDebtPaymentPayload", () => {
 			interestAmount: 40000,
 			insuranceAmount: 10000,
 			feesAmount: 0,
-			occurredAt: "2026-03-01T00:00:00.000Z",
+			occurredAt: "2026-03-01T05:00:00.000Z",
 			notes: "Pago cuota 3",
 			idempotencyKey: "idem_1",
 		});
@@ -216,7 +216,7 @@ describe("toRegisterDebtPaymentPayload", () => {
 			interestAmount: 0,
 			insuranceAmount: 0,
 			feesAmount: 0,
-			occurredAt: "2026-03-01T00:00:00.000Z",
+			occurredAt: "2026-03-01T05:00:00.000Z",
 		});
 	});
 });

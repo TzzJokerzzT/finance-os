@@ -11,6 +11,7 @@ import { Button, formatCop, Select, TextField } from "@/src/components/ui";
 import { showToast } from "@/src/components/ui/toast";
 import { useAccounts } from "@/src/features/accounts/hooks/use-accounts";
 import { parseIntegerInput } from "@/src/features/accounts/utils/account-schema";
+import { useWorkspaceTimezone } from "@/src/features/workspaces/hooks/use-workspace";
 
 import { useRegisterDebtPayment } from "../hooks/use-register-debt-payment";
 import { DEFAULT_DEBT_PAYMENT_FORM_VALUES } from "../utils/constants";
@@ -129,6 +130,7 @@ function DebtPaymentDialogContent({
 	});
 
 	const registerPayment = useRegisterDebtPayment();
+	const timeZone = useWorkspaceTimezone();
 	const isBusy = registerPayment.isPending;
 	const accountsQuery = useAccounts({ includeInactive: false, limit: 100 });
 
@@ -208,10 +210,10 @@ function DebtPaymentDialogContent({
 		registerPayment.mutate(
 			{
 				id: debt.id,
-				payload: toRegisterDebtPaymentPayload({
-					...values,
-					idempotencyKey,
-				}),
+				payload: toRegisterDebtPaymentPayload(
+					{ ...values, idempotencyKey },
+					timeZone,
+				),
 			},
 			{
 				onSuccess: () => {
