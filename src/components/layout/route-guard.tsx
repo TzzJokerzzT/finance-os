@@ -24,11 +24,37 @@ function isRateLimited(error: unknown): boolean {
 }
 
 const RATE_LIMITED_MESSAGE =
-	"Demasiadas solicitudes. Espera un momento antes de reintentar.";
+	"Hiciste demasiadas solicitudes. Espera un momento y vuelve a intentarlo.";
+const DEFAULT_RETRY_AFTER_SECONDS = 60;
+
+/** Segundos de `Retry-After` (cabecera expuesta en CORS) si es válida. */
+export function retryAfterSeconds(error: unknown): number | null {
+	if (!isRateLimited(error) || !isAxiosError(error)) {
+		return null;
+	}
+
+	const headers = error.response?.headers as
+		| { get?: (name: string) => unknown; [key: string]: unknown }
+		| undefined;
+	const raw =
+		typeof headers?.get === "function"
+			? headers.get("retry-after")
+			: (headers?.["retry-after"] ?? headers?.["Retry-After"]);
+	const seconds = Number(raw);
+
+	return Number.isFinite(seconds) && seconds >= 1 ? Math.ceil(seconds) : null;
+}
+
+/** Espera antes de reintentar: `Retry-After` si existe o 60 s por defecto. */
+function rateLimitWaitSeconds(error: unknown): number {
+	return retryAfterSeconds(error) ?? DEFAULT_RETRY_AFTER_SECONDS;
+}
 
 interface RouteGuardFailure {
 	scope: "session" | "prefetch";
 	rateLimited: boolean;
+	/** Instante (ms) hasta el que no se puede reintentar tras un 429. */
+	blockedUntilMs: number;
 }
 
 /**
@@ -53,6 +79,7 @@ export function RouteGuard({
 	const unauthorized = isError && isUnauthorized(error);
 	const [retrying, setRetrying] = useState(false);
 	const [failure, setFailure] = useState<RouteGuardFailure | null>(null);
+	const [nowMs, setNowMs] = useState(() => Date.now());
 
 	const dashboardQueries = useQueries({
 		queries: prefetchQueries.map(({ queryKey, queryFn }) => ({
@@ -81,14 +108,51 @@ export function RouteGuard({
 	// vuelo (TanStack Query pasa la consulta a `pending` y limpia `isError`).
 	useEffect(() => {
 		if (isError) {
-			setFailure({ scope: "session", rateLimited: isRateLimited(error) });
+			const rateLimited = isRateLimited(error);
+			setFailure({
+				scope: "session",
+				rateLimited,
+				blockedUntilMs: rateLimited
+					? Date.now() + rateLimitWaitSeconds(error) * 1_000
+					: 0,
+			});
 		} else if (prefetchFailed) {
-			setFailure({ scope: "prefetch", rateLimited: prefetchRateLimited });
+			setFailure({
+				scope: "prefetch",
+				rateLimited: prefetchRateLimited,
+				blockedUntilMs: prefetchRateLimited
+					? Date.now() + DEFAULT_RETRY_AFTER_SECONDS * 1_000
+					: 0,
+			});
 		}
 	}, [isError, error, prefetchFailed, prefetchRateLimited]);
 
+	const blockedUntilMs = failure?.rateLimited ? failure.blockedUntilMs : 0;
+
+	useEffect(() => {
+		if (blockedUntilMs <= 0 || Date.now() >= blockedUntilMs) {
+			return;
+		}
+
+		setNowMs(Date.now());
+		const timer = setInterval(() => {
+			const current = Date.now();
+			setNowMs(current);
+
+			if (current >= blockedUntilMs) {
+				clearInterval(timer);
+			}
+		}, 1_000);
+
+		return () => clearInterval(timer);
+	}, [blockedUntilMs]);
+
+	const retryWaitMs = Math.max(0, blockedUntilMs - nowMs);
+	const retryBlocked = retryWaitMs > 0;
+	const retryWaitSecondsLeft = Math.ceil(retryWaitMs / 1_000);
+
 	const retry = () => {
-		if (retrying) {
+		if (retrying || retryBlocked) {
 			return;
 		}
 
@@ -117,6 +181,7 @@ export function RouteGuard({
 		const panelFailure: RouteGuardFailure = failure ?? {
 			scope: prefetchFailed ? "prefetch" : "session",
 			rateLimited: prefetchRateLimited,
+			blockedUntilMs: 0,
 		};
 		const failureMessage = panelFailure.rateLimited
 			? RATE_LIMITED_MESSAGE
@@ -128,7 +193,16 @@ export function RouteGuard({
 			<div className="grid min-h-svh place-items-center bg-app px-s-5">
 				<Panel className="flex w-full max-w-sm flex-col items-center gap-s-4 text-center">
 					<p className="text-body text-text-2">{failureMessage}</p>
-					<Button onClick={retry} isLoading={retrying} isDisabled={retrying}>
+					{retryBlocked ? (
+						<p className="text-small text-text-3">
+							Podrás reintentar en {retryWaitSecondsLeft} s.
+						</p>
+					) : null}
+					<Button
+						onClick={retry}
+						isLoading={retrying}
+						isDisabled={retrying || retryBlocked}
+					>
 						{retrying ? "Reintentando…" : "Reintentar"}
 					</Button>
 				</Panel>

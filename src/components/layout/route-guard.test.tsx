@@ -151,7 +151,53 @@ describe("RouteGuard", () => {
 		expect(meRequests).toBe(1);
 	});
 
-	test("KAN-298: con un 429 muestra un mensaje específico de límite de peticiones", async () => {
+	test("KAN-298: con un 429 muestra el mensaje específico y bloquea Reintentar con Retry-After", async () => {
+		let attempts = 0;
+
+		server.use(
+			http.get(apiUrl(AUTH_ME_ENDPOINT), () => {
+				attempts += 1;
+
+				if (attempts === 1) {
+					return HttpResponse.json(
+						{
+							status: "error",
+							data: null,
+							message: "Demasiadas peticiones.",
+							errors: { code: "RATE_LIMITED", fields: null },
+						},
+						{ status: 429, headers: { "Retry-After": "1" } },
+					);
+				}
+
+				return sessionResponse();
+			}),
+		);
+
+		const user = userEvent.setup();
+		renderGuard();
+
+		expect(
+			await screen.findByText(
+				"Hiciste demasiadas solicitudes. Espera un momento y vuelve a intentarlo.",
+			),
+		).toBeVisible();
+		expect(screen.queryByText("No pudimos cargar tu sesión.")).toBeNull();
+		const retryButton = screen.getByRole("button", { name: "Reintentar" });
+		expect(retryButton).toBeDisabled();
+		expect(screen.getByText(/Podrás reintentar en \d+ s\./)).toBeVisible();
+		expect(replaceMock).not.toHaveBeenCalled();
+
+		await waitFor(() => expect(retryButton).toBeEnabled(), {
+			timeout: 3_000,
+		});
+		await user.click(retryButton);
+
+		expect(await screen.findByText(CHILD_TEXT)).toBeVisible();
+		expect(attempts).toBe(2);
+	});
+
+	test("KAN-298: sin Retry-After bloquea Reintentar 60 segundos", async () => {
 		server.use(
 			http.get(apiUrl(AUTH_ME_ENDPOINT), () =>
 				HttpResponse.json(
@@ -170,11 +216,13 @@ describe("RouteGuard", () => {
 
 		expect(
 			await screen.findByText(
-				"Demasiadas solicitudes. Espera un momento antes de reintentar.",
+				"Hiciste demasiadas solicitudes. Espera un momento y vuelve a intentarlo.",
 			),
 		).toBeVisible();
-		expect(screen.queryByText("No pudimos cargar tu sesión.")).toBeNull();
-		expect(screen.getByRole("button", { name: "Reintentar" })).toBeVisible();
+		expect(screen.getByRole("button", { name: "Reintentar" })).toBeDisabled();
+		expect(
+			screen.getByText(/Podrás reintentar en (59|60|61) s\./),
+		).toBeVisible();
 	});
 
 	test("con 401 redirige al login y no renderiza el hijo", async () => {
