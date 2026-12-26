@@ -338,6 +338,29 @@ describe("BudgetFormDialog (S1, S5, S8, S9)", () => {
 		expect(onOpenChange).toHaveBeenCalledWith(false);
 	});
 
+	test("al editar muestra «Fecha de inicio» y «Fecha de fin» en la zona del espacio", () => {
+		const current = {
+			...BUDGET_PROGRESS_FIXTURE,
+			limitAmount: 1500000,
+			alertThresholds: [70, 90, 100],
+		};
+
+		renderWithProviders(
+			<BudgetFormDialog
+				open
+				onOpenChange={vi.fn()}
+				budget={current}
+				defaultMonthKey="2026-11"
+			/>,
+		);
+
+		expect(
+			screen.getByRole("heading", { name: "Editar presupuesto" }),
+		).toBeVisible();
+		expect(screen.getByLabelText("Fecha de inicio")).toHaveValue("2026-11-01");
+		expect(screen.getByLabelText("Fecha de fin")).toHaveValue("2026-11-30");
+	});
+
 	test("un BUDGET_ALREADY_CONSUMED se muestra mapeado en el monto sin cerrar", async () => {
 		const onOpenChange = vi.fn();
 		const current = {

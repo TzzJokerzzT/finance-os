@@ -142,3 +142,31 @@ export function dateOnlyToEndOfDayInstant(
 		) - 1,
 	).toISOString();
 }
+
+/**
+ * Instante ISO → fecha `YYYY-MM-DD` en la zona del espacio (KAN-294).
+ *
+ * Se usa al editar para mostrar la fecha elegida por el usuario, aunque el
+ * instante guardado caiga en el día siguiente en UTC (fin de día local).
+ */
+export function instantToDateOnlyInTimeZone(
+	isoInstant: string,
+	timeZone?: string,
+): string | null {
+	const instant = new Date(isoInstant);
+
+	if (Number.isNaN(instant.getTime())) {
+		return null;
+	}
+
+	const parts = new Intl.DateTimeFormat("en-US", {
+		timeZone: resolveTimeZone(timeZone),
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+	}).formatToParts(instant);
+	const value = (type: string) =>
+		parts.find((part) => part.type === type)?.value ?? "";
+
+	return `${value("year")}-${value("month")}-${value("day")}`;
+}

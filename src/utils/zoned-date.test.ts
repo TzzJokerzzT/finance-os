@@ -4,6 +4,7 @@ import {
 	DEFAULT_WORKSPACE_TIMEZONE,
 	dateOnlyToEndOfDayInstant,
 	dateOnlyToStartOfDayInstant,
+	instantToDateOnlyInTimeZone,
 	resolveTimeZone,
 } from "./zoned-date";
 
@@ -65,5 +66,29 @@ describe("zoned-date (KAN-294)", () => {
 		expect(dateOnlyToStartOfDayInstant("2026-02-30")).toBeNull();
 		expect(dateOnlyToStartOfDayInstant("2026-12-01T00:00:00Z")).toBeNull();
 		expect(dateOnlyToEndOfDayInstant("01/12/2026")).toBeNull();
+	});
+});
+
+describe("instantToDateOnlyInTimeZone (KAN-294)", () => {
+	test("el fin de día local vuelve a mostrar la fecha original en Bogotá", () => {
+		expect(
+			instantToDateOnlyInTimeZone("2026-12-01T04:59:59.999Z", "America/Bogota"),
+		).toBe("2026-11-30");
+		expect(
+			instantToDateOnlyInTimeZone("2026-11-01T05:00:00.000Z", "America/Bogota"),
+		).toBe("2026-11-01");
+	});
+
+	test("en una zona positiva usa la fecha local y no la UTC", () => {
+		expect(
+			instantToDateOnlyInTimeZone("2026-11-30T23:00:00.000Z", "Europe/Madrid"),
+		).toBe("2026-12-01");
+	});
+
+	test("en UTC devuelve la fecha UTC y rechaza instantes inválidos", () => {
+		expect(instantToDateOnlyInTimeZone("2026-11-30T23:59:59.999Z", "UTC")).toBe(
+			"2026-11-30",
+		);
+		expect(instantToDateOnlyInTimeZone("no-es-fecha", "UTC")).toBeNull();
 	});
 });
