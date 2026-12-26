@@ -4,19 +4,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { Dropdown, Label } from "@heroui/react";
 import { Bell, Menu, Search, X } from "lucide-react";
 
-import { Avatar, Button, Select, ThemeSwitch } from "@/src/components/ui";
+import { Avatar, Button, ThemeSwitch } from "@/src/components/ui";
 import { showToast } from "@/src/components/ui/toast";
+import { PeriodSelector } from "@/src/features/analytics/components/period-selector";
 import { useLogout } from "@/src/hooks/use-logout";
 import { useCurrentUser } from "@/src/hooks/use-user";
 
 import { findNavItem } from "./nav-items";
-
-const PERIOD_OPTIONS = [
-	{ id: 0, value: "month", label: "Este mes" },
-	{ id: 1, value: "prev", label: "Mes anterior" },
-	{ id: 2, value: "year", label: "Este año" },
-	{ id: 3, value: "custom", label: "Rango personalizado" },
-] as const;
 
 const ICON_BUTTON =
 	"grid size-8 place-items-center rounded-input border border-transparent text-text-2 transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-surface-1 hover:text-text-1";
@@ -102,14 +96,8 @@ export function AppHeader({
 					</kbd>
 				</search>
 
-				<div className="w-52 relative hidden sm:block">
-					<Select
-						aria-label="Periodo"
-						placeholder="Selecciona un periodo"
-						defaultValue={0}
-						className="text-[12.5px] text-text-1 transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:border-border-strong"
-						options={PERIOD_OPTIONS}
-					/>
+				<div className="relative hidden sm:block">
+					<PeriodSelector />
 				</div>
 
 				<Button

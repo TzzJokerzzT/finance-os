@@ -1,18 +1,13 @@
 import type { Metadata } from "next";
 
-import { Panel, PanelLabel } from "@/src/components/ui";
+import DashboardView from "@/src/view/dashboard-view";
 
 export const metadata: Metadata = {
 	title: "Panel",
+	description:
+		"Resumen financiero del periodo: KPIs por moneda, transacciones recientes y alertas.",
 };
 
 export default function DashboardPage() {
-	return (
-		<Panel as="section">
-			<PanelLabel>Panel</PanelLabel>
-			<p className="text-body text-text-2">
-				Esta ruta es la base donde vivirán las features de FinanceOS.
-			</p>
-		</Panel>
-	);
+	return <DashboardView />;
 }

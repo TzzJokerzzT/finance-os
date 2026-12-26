@@ -6,7 +6,7 @@ import { FieldErrorText, FieldHintText } from "./field-support";
 export interface TextFieldProps {
 	label: string;
 	name: string;
-	type?: "text" | "email" | "password" | "search" | "tel" | "url";
+	type?: "text" | "email" | "password" | "search" | "tel" | "url" | "date";
 	inputMode?: "text" | "numeric" | "decimal";
 	placeholder?: string;
 	value?: string;
