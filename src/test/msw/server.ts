@@ -1,3 +1,4 @@
+import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 
 /**
@@ -18,8 +19,30 @@ export function apiUrl(path: string): string {
 	return `${API_BASE_URL}${path}`;
 }
 
+/**
+ * Espacio de trabajo por defecto para los tests: el hook de zona horaria lo
+ * consulta en cuanto se monta un formulario o vista. Cada test puede
+ * sobrescribirlo con `server.use` (por ejemplo, para otra zona horaria).
+ */
+const DEFAULT_WORKSPACE_HANDLER = http.get(
+	apiUrl("/api/v1/workspaces/current"),
+	() =>
+		HttpResponse.json({
+			status: "success",
+			data: {
+				id: "ws_1",
+				name: "Espacio personal",
+				baseCurrency: "COP",
+				timezone: "America/Bogota",
+				role: "OWNER",
+				createdAt: "2026-01-01T00:00:00.000Z",
+			},
+			message: "Espacio obtenido correctamente",
+		}),
+);
+
 /** Servidor MSW compartido: un solo ciclo de vida por archivo de test. */
-export const server = setupServer();
+export const server = setupServer(DEFAULT_WORKSPACE_HANDLER);
 
 /** Empieza a interceptar; una petición sin handler falla el test. */
 // MSW 3 renombró `onUnhandledRequest` a `onUnhandledFrame`: con este nombre la
