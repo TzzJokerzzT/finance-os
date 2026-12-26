@@ -69,6 +69,21 @@ Abre [http://localhost:3000](http://localhost:3000).
 - Alta y edición en diálogo (nombre, monto objetivo, fecha objetivo, cuenta asociada, prioridad, descripción; en edición también estado) sobre HeroUI.
 - **Aportes a meta** vinculados a movimientos reales: diálogo "Registrar aporte" (meta, cuenta origen con saldo, monto, fecha, notas, clave de idempotencia estable), diálogo de retiro (monto acotado al acumulado, cuenta destino opcional) y panel "Historial de aportes" con origen del dinero, referencia al movimiento y montos con signo.
 
+### Panel · `/dashboard`
+
+- Dashboard con **KPIs por moneda** servidos por `/api/v1/analytics/overview` (patrimonio neto, saldo disponible, ingresos, gastos, flujo neto, deuda total y ahorro acumulado; los valores no se calculan en el cliente), **transacciones recientes** y **centro de alertas** (severidad, tipo, estado leído/no leído, marcar una o todas como leídas).
+- Estados de carga, error con reintento y vacío con el mensaje de `emptyState`; filtro de **periodo global** en el header (hoy, esta semana, este mes, mes anterior, trimestre actual, año actual y rango personalizado) reflejado en la URL y compartido entre Panel, Analítica y Reportes.
+
+### Analítica · `/dashboard/analitica`
+
+- Seis visualizaciones con **Recharts** a partir de datos ya agregados por el backend: flujo mensual (ingresos vs gastos), distribución por categoría con alternador Gasto/Ingreso, evolución del patrimonio con granularidad, progreso de ahorro (metas y línea de tiempo), comparación de periodos con deltas absolutos y porcentuales por moneda y por categoría, e **insights de gasto inusual** (media, umbral, desviación, severidad y configuración visible).
+- Cada gráfica incluye **descripción textual y alternativa tabular** accesible, sin depender solo del color, con estados de carga, error con reintento y vacío por sección.
+
+### Reportes · `/dashboard/reportes`
+
+- Catálogo de los 8 reportes del backend (transacciones, ingresos y gastos, saldos, resumen financiero, deudas, amortizaciones, metas de ahorro y anual consolidado) con los filtros permitidos por cada tipo (`allowedFilters`), compartiendo el periodo global cuando el reporte lo admite.
+- **Vista previa** con título, filtros aplicados, totales por moneda y filas de muestra; si se supera el límite muestra el mensaje y deshabilita la exportación. Exportación a **Excel (XLSX)** y **PDF** que abre la URL prefirmada del backend en una pestaña nueva, y sección del **reporte anual consolidado** por año y formato.
+
 ### Datos y servicios
 
 - Cada feature vive en `src/features/<feature>/{components,hooks,services,utils}` con TanStack Query (clave propia e invalidación tras mutar), valibot + React Hook Form en los formularios y mapeo de errores del backend a mensajes en español.
@@ -98,7 +113,7 @@ Abre [http://localhost:3000](http://localhost:3000).
 - **Vitest 5** con entorno `jsdom`, **React Testing Library** para componentes y hooks, y **MSW 3** para el tráfico HTTP.
 - Configuración única en `vitest.config.mts`; el arnés compartido vive en `src/test/` (`setup.ts`, `render.tsx`, `msw/server.ts`).
 - Los archivos de prueba se colocan junto al módulo que cubren: `foo.ts` → `foo.test.ts`, `bar.tsx` → `bar.test.tsx`.
-- Estado actual: **139 archivos, 867 pruebas**.
+- Estado actual: **154 archivos, 959 pruebas**.
 
 ```bash
 bun run test                                        # toda la suite
