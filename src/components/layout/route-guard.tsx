@@ -19,6 +19,18 @@ function isUnauthorized(error: unknown): boolean {
 	return isAxiosError(error) && error.response?.status === 401;
 }
 
+function isRateLimited(error: unknown): boolean {
+	return isAxiosError(error) && error.response?.status === 429;
+}
+
+const RATE_LIMITED_MESSAGE =
+	"Demasiadas solicitudes. Espera un momento antes de reintentar.";
+
+interface RouteGuardFailure {
+	scope: "session" | "prefetch";
+	rateLimited: boolean;
+}
+
 /**
  * Guarda de rutas privadas: no revela el contenido del dashboard hasta tener
  * una sesión activa y las consultas iniciales del panel resueltas.
@@ -40,7 +52,7 @@ export function RouteGuard({
 	const { isPending, isError, isSuccess, error, refetch } = useCurrentUser();
 	const unauthorized = isError && isUnauthorized(error);
 	const [retrying, setRetrying] = useState(false);
-	const [failure, setFailure] = useState<"session" | "prefetch" | null>(null);
+	const [failure, setFailure] = useState<RouteGuardFailure | null>(null);
 
 	const dashboardQueries = useQueries({
 		queries: prefetchQueries.map(({ queryKey, queryFn }) => ({
@@ -55,6 +67,9 @@ export function RouteGuard({
 		isSuccess && dashboardQueries.some((query) => query.isPending);
 	const prefetchFailed =
 		isSuccess && dashboardQueries.some((query) => query.isError);
+	const prefetchRateLimited = dashboardQueries.some(
+		(query) => query.isError && isRateLimited(query.error),
+	);
 
 	useEffect(() => {
 		if (unauthorized) {
@@ -66,11 +81,11 @@ export function RouteGuard({
 	// vuelo (TanStack Query pasa la consulta a `pending` y limpia `isError`).
 	useEffect(() => {
 		if (isError) {
-			setFailure("session");
+			setFailure({ scope: "session", rateLimited: isRateLimited(error) });
 		} else if (prefetchFailed) {
-			setFailure("prefetch");
+			setFailure({ scope: "prefetch", rateLimited: prefetchRateLimited });
 		}
-	}, [isError, prefetchFailed]);
+	}, [isError, error, prefetchFailed, prefetchRateLimited]);
 
 	const retry = () => {
 		if (retrying) {
@@ -99,16 +114,20 @@ export function RouteGuard({
 	}
 
 	if (isError || prefetchFailed || retrying) {
-		const panelFailure = failure ?? (prefetchFailed ? "prefetch" : "session");
+		const panelFailure: RouteGuardFailure = failure ?? {
+			scope: prefetchFailed ? "prefetch" : "session",
+			rateLimited: prefetchRateLimited,
+		};
+		const failureMessage = panelFailure.rateLimited
+			? RATE_LIMITED_MESSAGE
+			: panelFailure.scope === "session"
+				? "No pudimos cargar tu sesión."
+				: "No pudimos cargar los datos del panel.";
 
 		return (
 			<div className="grid min-h-svh place-items-center bg-app px-s-5">
 				<Panel className="flex w-full max-w-sm flex-col items-center gap-s-4 text-center">
-					<p className="text-body text-text-2">
-						{panelFailure === "session"
-							? "No pudimos cargar tu sesión."
-							: "No pudimos cargar los datos del panel."}
-					</p>
+					<p className="text-body text-text-2">{failureMessage}</p>
 					<Button onClick={retry} isLoading={retrying} isDisabled={retrying}>
 						{retrying ? "Reintentando…" : "Reintentar"}
 					</Button>
