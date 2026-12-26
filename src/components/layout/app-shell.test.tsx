@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
+import { PeriodProvider } from "@/src/features/analytics/period/period-context";
 import { ThemeProvider } from "@/src/lib/theme";
 import { renderWithProviders } from "@/src/test/render";
 
@@ -10,6 +11,7 @@ const pathnameMock = vi.hoisted(() => ({ current: "/dashboard" }));
 
 vi.mock("next/navigation", () => ({
 	usePathname: () => pathnameMock.current,
+	useSearchParams: () => new URLSearchParams(),
 	useRouter: () => ({
 		replace: vi.fn(),
 		push: vi.fn(),
@@ -51,9 +53,11 @@ function stubMatchMedia(): void {
 function renderShell() {
 	return renderWithProviders(
 		<ThemeProvider>
-			<AppShell>
-				<p>Contenido de la ruta</p>
-			</AppShell>
+			<PeriodProvider>
+				<AppShell>
+					<p>Contenido de la ruta</p>
+				</AppShell>
+			</PeriodProvider>
 		</ThemeProvider>,
 	);
 }
