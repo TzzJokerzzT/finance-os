@@ -79,7 +79,7 @@ export function RouteGuard({
 	const unauthorized = isError && isUnauthorized(error);
 	const [retrying, setRetrying] = useState(false);
 	const [failure, setFailure] = useState<RouteGuardFailure | null>(null);
-	const [nowMs, setNowMs] = useState(() => Date.now());
+	const [remainingSeconds, setRemainingSeconds] = useState(0);
 
 	const dashboardQueries = useQueries({
 		queries: prefetchQueries.map(({ queryKey, queryFn }) => ({
@@ -130,16 +130,27 @@ export function RouteGuard({
 	const blockedUntilMs = failure?.rateLimited ? failure.blockedUntilMs : 0;
 
 	useEffect(() => {
-		if (blockedUntilMs <= 0 || Date.now() >= blockedUntilMs) {
+		if (blockedUntilMs <= 0) {
+			setRemainingSeconds(0);
 			return;
 		}
 
-		setNowMs(Date.now());
-		const timer = setInterval(() => {
-			const current = Date.now();
-			setNowMs(current);
+		const update = (): boolean => {
+			const left = Math.max(
+				0,
+				Math.ceil((blockedUntilMs - Date.now()) / 1_000),
+			);
+			setRemainingSeconds(left);
 
-			if (current >= blockedUntilMs) {
+			return left <= 0;
+		};
+
+		if (update()) {
+			return;
+		}
+
+		const timer = setInterval(() => {
+			if (update()) {
 				clearInterval(timer);
 			}
 		}, 1_000);
@@ -147,9 +158,8 @@ export function RouteGuard({
 		return () => clearInterval(timer);
 	}, [blockedUntilMs]);
 
-	const retryWaitMs = Math.max(0, blockedUntilMs - nowMs);
-	const retryBlocked = retryWaitMs > 0;
-	const retryWaitSecondsLeft = Math.ceil(retryWaitMs / 1_000);
+	const retryBlocked = remainingSeconds > 0;
+	const retryWaitSecondsLeft = remainingSeconds;
 
 	const retry = () => {
 		if (retrying || retryBlocked) {
