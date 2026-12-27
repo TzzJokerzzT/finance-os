@@ -19,6 +19,11 @@ import { useUpdateBudget } from "../features/budgets/hooks/use-update-budget";
 import { getBudget } from "../features/budgets/services/budget-service";
 import type { BudgetProgressView } from "../features/budgets/utils/types";
 import { useCategories } from "../features/movements/hooks/use-categories";
+import { useWorkspaceTimezone } from "../features/workspaces/hooks/use-workspace";
+import {
+	dateOnlyToEndOfDayInstant,
+	dateOnlyToStartOfDayInstant,
+} from "../utils/zoned-date";
 
 type FormState =
 	| { mode: "create" }
@@ -32,18 +37,26 @@ function normalizeText(value: string): string {
 		.replace(/[\u0300-\u036f]/g, "");
 }
 
-function monthIsoBounds(monthKey: string): { from: string; to: string } {
+function monthIsoBounds(
+	monthKey: string,
+	timeZone?: string,
+): { from: string; to: string } {
 	const [year, month] = monthKey.split("-").map(Number);
 	const safeYear = year || new Date().getFullYear();
 	const safeMonth = month && month >= 1 && month <= 12 ? month : 1;
+	const lastDay = new Date(Date.UTC(safeYear, safeMonth, 0)).getUTCDate();
+	const paddedMonth = String(safeMonth).padStart(2, "0");
+	const paddedLastDay = String(lastDay).padStart(2, "0");
 
 	return {
-		from: new Date(
-			Date.UTC(safeYear, safeMonth - 1, 1, 0, 0, 0, 0),
-		).toISOString(),
-		to: new Date(
-			Date.UTC(safeYear, safeMonth, 0, 23, 59, 59, 999),
-		).toISOString(),
+		from:
+			dateOnlyToStartOfDayInstant(`${safeYear}-${paddedMonth}-01`, timeZone) ??
+			"",
+		to:
+			dateOnlyToEndOfDayInstant(
+				`${safeYear}-${paddedMonth}-${paddedLastDay}`,
+				timeZone,
+			) ?? "",
 	};
 }
 
@@ -66,9 +79,10 @@ export default function BudgetsView() {
 			label: formatBudgetMonth(key),
 		}));
 	}, [extraMonthKeys]);
+	const timeZone = useWorkspaceTimezone();
 	const { from, to } = useMemo(
-		() => monthIsoBounds(selectedMonth),
-		[selectedMonth],
+		() => monthIsoBounds(selectedMonth, timeZone),
+		[selectedMonth, timeZone],
 	);
 
 	const progressQuery = useBudgetsProgress({ from, to });

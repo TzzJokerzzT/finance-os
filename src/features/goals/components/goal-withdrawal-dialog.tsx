@@ -12,6 +12,7 @@ import { showToast } from "@/src/components/ui/toast";
 import { useAccounts } from "@/src/features/accounts/hooks/use-accounts";
 import { parseIntegerInput } from "@/src/features/accounts/utils/account-schema";
 import type { Account } from "@/src/features/accounts/utils/types";
+import { useWorkspaceTimezone } from "@/src/features/workspaces/hooks/use-workspace";
 
 import { useCreateGoalWithdrawal } from "../hooks/use-create-goal-withdrawal";
 import { DEFAULT_GOAL_WITHDRAWAL_FORM_VALUES } from "../utils/constants";
@@ -64,11 +65,12 @@ interface PendingEntry {
 function withdrawalKeyScope(
 	goalId: string,
 	values: GoalWithdrawalFormValues,
+	timeZone?: string,
 ): string {
-	const payload = toCreateGoalWithdrawalPayload({
-		...values,
-		idempotencyKey: "",
-	});
+	const payload = toCreateGoalWithdrawalPayload(
+		{ ...values, idempotencyKey: "" },
+		timeZone,
+	);
 
 	return `${goalId}:${JSON.stringify([
 		payload.amount,
@@ -210,6 +212,7 @@ function GoalWithdrawalDialogContent({
 	});
 
 	const registerWithdrawal = useCreateGoalWithdrawal();
+	const timeZone = useWorkspaceTimezone();
 	const isBusy = registerWithdrawal.isPending;
 	const accountsQuery = useAccounts({ includeInactive: false, limit: 100 });
 
@@ -279,16 +282,16 @@ function GoalWithdrawalDialogContent({
 			return;
 		}
 
-		const keyScope = withdrawalKeyScope(goal.id, values);
+		const keyScope = withdrawalKeyScope(goal.id, values, timeZone);
 		const idempotencyKey = getPendingWithdrawalKey(keyScope);
 
 		registerWithdrawal.mutate(
 			{
 				id: goal.id,
-				payload: toCreateGoalWithdrawalPayload({
-					...values,
-					idempotencyKey,
-				}),
+				payload: toCreateGoalWithdrawalPayload(
+					{ ...values, idempotencyKey },
+					timeZone,
+				),
 			},
 			{
 				onSuccess: () => {
@@ -445,19 +448,23 @@ export function GoalWithdrawalDialog({
 		onOpenChange(next);
 	};
 
+	// Sin `open` no se monta nada (KAN-295): dejar el backdrop montado mientras
+	// el contenido se desmonta deja una capa invisible que bloquea la página.
+	if (!open) {
+		return null;
+	}
+
 	return (
-		<Modal.Backdrop isOpen={open} onOpenChange={handleBackdropOpenChange}>
-			{open ? (
-				<GoalWithdrawalDialogContent
-					key={goal.id}
-					goal={goal}
-					onOpenChange={onOpenChange}
-					onSaved={onSaved}
-					onBusyChange={(busy) => {
-						busyRef.current = busy;
-					}}
-				/>
-			) : null}
+		<Modal.Backdrop isOpen onOpenChange={handleBackdropOpenChange}>
+			<GoalWithdrawalDialogContent
+				key={goal.id}
+				goal={goal}
+				onOpenChange={onOpenChange}
+				onSaved={onSaved}
+				onBusyChange={(busy) => {
+					busyRef.current = busy;
+				}}
+			/>
 		</Modal.Backdrop>
 	);
 }

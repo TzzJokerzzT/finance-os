@@ -22,7 +22,7 @@ export const GOAL_FIXTURE: SavingsGoalView = {
 	targetDate: "2027-07-01T00:00:00.000Z",
 	priority: "HIGH",
 	status: "ACTIVE",
-	createdAt: "2026-01-01T00:00:00.000Z",
+	createdAt: "2026-01-01T15:00:00.000Z",
 	updatedAt: "2026-03-01T00:00:00.000Z",
 };
 

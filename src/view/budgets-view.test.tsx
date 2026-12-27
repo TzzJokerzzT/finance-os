@@ -66,9 +66,10 @@ function monthBounds(date: Date): { from: string; to: string } {
 	const year = date.getFullYear();
 	const month = date.getMonth();
 
+	// Límites del mes calendario en America/Bogota (UTC-5).
 	return {
-		from: new Date(Date.UTC(year, month, 1, 0, 0, 0, 0)).toISOString(),
-		to: new Date(Date.UTC(year, month + 1, 0, 23, 59, 59, 999)).toISOString(),
+		from: new Date(Date.UTC(year, month, 1, 5, 0, 0, 0)).toISOString(),
+		to: new Date(Date.UTC(year, month + 1, 1, 4, 59, 59, 999)).toISOString(),
 	};
 }
 

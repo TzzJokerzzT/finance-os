@@ -1,5 +1,6 @@
 import { isAxiosError } from "axios";
 
+import { IGNORED_ERROR_KEYS } from "@/src/utils/constants";
 import { NETWORK_MESSAGE } from "@/src/utils/error-default-message";
 
 import { FIELD_ALIASES } from "./constants";
@@ -93,6 +94,21 @@ const CODE_RULES: Record<string, CodeRule> = {
 	CATEGORY_CYCLE_DETECTED: {
 		field: "parentId",
 		message: "No puedes mover una categoría dentro de su propia rama.",
+	},
+	CREDIT_LIMIT_EXCEEDED: {
+		field: "amount",
+		message: "La compra supera el cupo disponible de la tarjeta.",
+	},
+	CREDIT_PAYMENT_EXCEEDS_DEBT: {
+		field: "amount",
+		message: "El pago no puede superar la deuda actual de la tarjeta.",
+	},
+	NOT_A_CREDIT_CARD: {
+		message: "La cuenta indicada no es una tarjeta de crédito.",
+	},
+	CREDIT_CARD_SOURCE_NOT_ALLOWED: {
+		field: "sourceAccountId",
+		message: "La cuenta de origen no puede ser una tarjeta de crédito.",
 	},
 	FILE_TOO_LARGE: {
 		message: "El archivo supera el tamaño máximo permitido.",
@@ -209,7 +225,16 @@ function collectFieldErrors(
 		return;
 	}
 
+	// Si el backend envía errores anidados en `errors.fields`, los procesamos ahí.
+	if (isRecord(errors.fields)) {
+		collectFieldErrors(errors.fields, fieldErrors, extraMessages);
+	}
+
 	for (const [key, value] of Object.entries(errors)) {
+		if (key === "fields" || IGNORED_ERROR_KEYS.has(key.toLowerCase())) {
+			continue;
+		}
+
 		const message = firstMessage(value);
 		if (message) {
 			addMessage(fieldErrors, extraMessages, key, message);

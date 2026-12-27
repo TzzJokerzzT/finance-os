@@ -7,6 +7,7 @@ import type { InferInput } from "valibot";
 
 import { Button, Panel, Select, TextField } from "@/src/components/ui";
 import { showToast } from "@/src/components/ui/toast";
+import { useWorkspaceTimezone } from "@/src/features/workspaces/hooks/use-workspace";
 
 import { useCreateAccount } from "../hooks/use-create-account";
 import { useUpdateAccount } from "../hooks/use-update-account";
@@ -97,6 +98,7 @@ export function AccountForm({
 
 	const createAccount = useCreateAccount();
 	const updateAccount = useUpdateAccount();
+	const timeZone = useWorkspaceTimezone();
 
 	const isBusy = createAccount.isPending || updateAccount.isPending;
 	const showCreditCardFields = watch("type") === "CREDIT_CARD";
@@ -138,7 +140,7 @@ export function AccountForm({
 			return;
 		}
 
-		createAccount.mutate(toCreateAccountPayload(values), {
+		createAccount.mutate(toCreateAccountPayload(values, timeZone), {
 			onSuccess: () => {
 				reset(DEFAULT_ACCOUNT_FORM_VALUES);
 				showToast("Cuenta creada correctamente", "success");

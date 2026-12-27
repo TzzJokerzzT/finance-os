@@ -9,6 +9,7 @@ import type { InferInput } from "valibot";
 
 import { Button, Select, TextField } from "@/src/components/ui";
 import { showToast } from "@/src/components/ui/toast";
+import { useWorkspaceTimezone } from "@/src/features/workspaces/hooks/use-workspace";
 
 import { useCreateDebt } from "../hooks/use-create-debt";
 import { useUpdateDebt } from "../hooks/use-update-debt";
@@ -118,6 +119,7 @@ function DebtFormDialogContent({
 
 	const createDebt = useCreateDebt();
 	const updateDebt = useUpdateDebt();
+	const timeZone = useWorkspaceTimezone();
 	const isBusy = createDebt.isPending || updateDebt.isPending;
 
 	useEffect(() => {
@@ -179,7 +181,7 @@ function DebtFormDialogContent({
 			return;
 		}
 
-		createDebt.mutate(toCreateDebtPayload(values), {
+		createDebt.mutate(toCreateDebtPayload(values, timeZone), {
 			onSuccess: () => {
 				showToast("Deuda creada correctamente", "success");
 				onSaved?.();

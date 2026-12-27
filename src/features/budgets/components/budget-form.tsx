@@ -10,6 +10,8 @@ import type { InferInput } from "valibot";
 import { Button, Select, TextField } from "@/src/components/ui";
 import { showToast } from "@/src/components/ui/toast";
 import { useCategories } from "@/src/features/movements/hooks/use-categories";
+import { useWorkspaceTimezone } from "@/src/features/workspaces/hooks/use-workspace";
+import { instantToDateOnlyInTimeZone } from "@/src/utils/zoned-date";
 
 import { useCreateBudget } from "../hooks/use-create-budget";
 import { useUpdateBudget } from "../hooks/use-update-budget";
@@ -140,13 +142,17 @@ export interface BudgetFormDialogProps {
 
 type BudgetFormInput = InferInput<typeof budgetSchema>;
 
-function toFormValues(budget: BudgetView): BudgetFormValues {
+function toFormValues(budget: BudgetView, timeZone?: string): BudgetFormValues {
 	return {
 		categoryId: budget.categoryId,
 		name: budget.name,
 		periodType: budget.periodType,
-		startDate: budget.startDate.slice(0, 10),
-		endDate: budget.endDate.slice(0, 10),
+		startDate:
+			instantToDateOnlyInTimeZone(budget.startDate, timeZone) ??
+			budget.startDate.slice(0, 10),
+		endDate:
+			instantToDateOnlyInTimeZone(budget.endDate, timeZone) ??
+			budget.endDate.slice(0, 10),
 		limitAmount: String(budget.limitAmount),
 		rolloverEnabled: budget.rolloverEnabled,
 		allowNegativeRollover: budget.allowNegativeRollover,
@@ -207,8 +213,9 @@ function BudgetFormDialogContent({
 	onBusyChange,
 }: BudgetFormDialogContentProps) {
 	const isEdit = Boolean(budget);
+	const timeZone = useWorkspaceTimezone();
 	const [originalValues] = useState<BudgetFormValues | null>(() =>
-		budget ? toFormValues(budget) : null,
+		budget ? toFormValues(budget, timeZone) : null,
 	);
 	const [defaultValues] = useState<BudgetFormValues>(
 		() => originalValues ?? buildCreateDefaults(defaultMonthKey),
@@ -314,7 +321,7 @@ function BudgetFormDialogContent({
 			return;
 		}
 
-		createBudget.mutate(toCreateBudgetPayload(normalizedValues), {
+		createBudget.mutate(toCreateBudgetPayload(normalizedValues, timeZone), {
 			onSuccess: () => {
 				showToast("Presupuesto creado correctamente", "success");
 				onSaved?.();

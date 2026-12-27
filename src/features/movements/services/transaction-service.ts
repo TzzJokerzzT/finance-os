@@ -2,6 +2,8 @@ import { httpClient } from "@/src/services/http/client";
 
 import type {
 	AdjustBalancePayload,
+	CreateCreditCardPaymentPayload,
+	CreateCreditCardPurchasePayload,
 	CreateTransactionPayload,
 	ReverseTransactionData,
 	ReverseTransactionPayload,
@@ -100,6 +102,32 @@ export async function reverseTransaction(
 ): Promise<ReverseTransactionData> {
 	const { data } = await httpClient.post<ApiEnvelope<ReverseTransactionData>>(
 		`${transactionPath(id)}/reverse`,
+		payload,
+	);
+
+	return data.data;
+}
+
+/** `POST /api/v1/accounts/{id}/credit-card/purchase` registra una compra con tarjeta. */
+export async function purchaseWithCreditCard(
+	accountId: string,
+	payload: CreateCreditCardPurchasePayload,
+): Promise<Transaction> {
+	const { data } = await httpClient.post<ApiEnvelope<Transaction>>(
+		`${ACCOUNTS_ENDPOINT}/${encodeURIComponent(accountId)}/credit-card/purchase`,
+		payload,
+	);
+
+	return data.data;
+}
+
+/** `POST /api/v1/accounts/{id}/credit-card/payment` registra un pago de tarjeta. */
+export async function payCreditCard(
+	accountId: string,
+	payload: CreateCreditCardPaymentPayload,
+): Promise<Transaction> {
+	const { data } = await httpClient.post<ApiEnvelope<Transaction>>(
+		`${ACCOUNTS_ENDPOINT}/${encodeURIComponent(accountId)}/credit-card/payment`,
 		payload,
 	);
 

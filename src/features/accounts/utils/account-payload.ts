@@ -1,3 +1,5 @@
+import { dateOnlyToStartOfDayInstant } from "@/src/utils/zoned-date";
+
 import { parseDateOnly, parseIntegerInput } from "./account-schema";
 import type {
 	AccountFormValues,
@@ -19,7 +21,7 @@ function optionalInteger(value: string): number | undefined {
 	return parseIntegerInput(value) ?? undefined;
 }
 
-function optionalIsoDate(value: string): string | undefined {
+function optionalIsoDate(value: string, timeZone?: string): string | undefined {
 	const trimmed = value.trim();
 
 	if (!trimmed) {
@@ -27,7 +29,7 @@ function optionalIsoDate(value: string): string | undefined {
 	}
 
 	if (parseDateOnly(trimmed)) {
-		return new Date(`${trimmed}T00:00:00.000Z`).toISOString();
+		return dateOnlyToStartOfDayInstant(trimmed, timeZone) ?? undefined;
 	}
 
 	const parsed = new Date(trimmed);
@@ -63,6 +65,7 @@ function assignCreditCardFields(
 /** Valores del formulario → cuerpo exacto de `POST /api/v1/accounts` (S3). */
 export function toCreateAccountPayload(
 	values: AccountFormValues,
+	timeZone?: string,
 ): CreateAccountPayload {
 	const name = optionalText(values.name);
 	const payload: CreateAccountPayload = {
@@ -85,7 +88,7 @@ export function toCreateAccountPayload(
 		payload.initialBalance = initialBalance;
 	}
 
-	const openedAt = optionalIsoDate(values.openedAt);
+	const openedAt = optionalIsoDate(values.openedAt, timeZone);
 	if (openedAt) {
 		payload.openedAt = openedAt;
 	}

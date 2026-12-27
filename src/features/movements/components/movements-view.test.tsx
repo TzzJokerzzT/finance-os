@@ -271,12 +271,31 @@ describe("MovementsView", () => {
 		expect(params.get("accountId")).toBe("acc_1");
 		expect(params.get("categoryId")).toBe("cat_1");
 		expect(params.get("status")).toBe("POSTED");
-		expect(params.get("from")).toBe("2024-12-01T00:00:00.000Z");
-		expect(params.get("to")).toBe("2024-12-31T23:59:59.999Z");
+		expect(params.get("from")).toBe("2024-12-01T05:00:00.000Z");
+		expect(params.get("to")).toBe("2025-01-01T04:59:59.999Z");
 		expect(params.get("sortBy")).toBe("amount");
 		expect(params.get("sortDir")).toBe("asc");
 		expect(params.get("limit")).toBe("10");
 		expect(params.get("cursor")).toBe("cursor_1");
+	});
+
+	test("«Hoy» usa los límites locales del espacio (primer día del mes incluido)", async () => {
+		setupCatalog();
+		let mainUrl: URL | undefined;
+
+		setupTransactions({
+			main: (url) => {
+				mainUrl = url;
+				return listResponse([TRANSACTION_FIXTURE]);
+			},
+		});
+		setUrl({ from: "2026-12-01", to: "2026-12-01" });
+
+		renderView();
+
+		await screen.findByText(TRANSACTION_FIXTURE.description);
+		expect(mainUrl?.searchParams.get("from")).toBe("2026-12-01T05:00:00.000Z");
+		expect(mainUrl?.searchParams.get("to")).toBe("2026-12-02T04:59:59.999Z");
 	});
 
 	test("cambiar el orden actualiza sortBy y sortDir y reinicia el cursor", async () => {

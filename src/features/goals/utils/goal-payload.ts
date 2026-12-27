@@ -2,6 +2,7 @@ import {
 	parseDateOnly,
 	parseIntegerInput,
 } from "@/src/features/accounts/utils/account-schema";
+import { dateOnlyToStartOfDayInstant } from "@/src/utils/zoned-date";
 
 import type {
 	CreateGoalContributionPayload,
@@ -23,7 +24,7 @@ function requiredInteger(value: string): number {
 	return parseIntegerInput(value.replace(/\s+/g, "")) ?? 0;
 }
 
-function isoDate(value: string): string {
+function isoDate(value: string, timeZone?: string): string {
 	const trimmed = value.trim();
 
 	if (!trimmed) {
@@ -31,7 +32,7 @@ function isoDate(value: string): string {
 	}
 
 	if (parseDateOnly(trimmed)) {
-		return new Date(`${trimmed}T00:00:00.000Z`).toISOString();
+		return dateOnlyToStartOfDayInstant(trimmed, timeZone) ?? "";
 	}
 
 	const parsed = new Date(trimmed);
@@ -39,7 +40,7 @@ function isoDate(value: string): string {
 	return Number.isNaN(parsed.getTime()) ? "" : parsed.toISOString();
 }
 
-function optionalIsoDate(value: string): string | undefined {
+function optionalIsoDate(value: string, timeZone?: string): string | undefined {
 	const trimmed = value.trim();
 
 	if (!trimmed) {
@@ -47,7 +48,7 @@ function optionalIsoDate(value: string): string | undefined {
 	}
 
 	if (parseDateOnly(trimmed)) {
-		return new Date(`${trimmed}T00:00:00.000Z`).toISOString();
+		return dateOnlyToStartOfDayInstant(trimmed, timeZone) ?? undefined;
 	}
 
 	const parsed = new Date(trimmed);
@@ -61,13 +62,14 @@ function normalizedDescription(value: string): string | null {
 	return trimmed ? trimmed : null;
 }
 
-function normalizedDate(value: string): string | null {
-	return optionalIsoDate(value) ?? null;
+function normalizedDate(value: string, timeZone?: string): string | null {
+	return optionalIsoDate(value, timeZone) ?? null;
 }
 
 /** Valores del formulario → cuerpo exacto de `POST /api/v1/savings-goals` (S6). */
 export function toCreateSavingsGoalPayload(
 	values: SavingsGoalFormValues,
+	timeZone?: string,
 ): CreateSavingsGoalPayload {
 	const payload: CreateSavingsGoalPayload = {
 		accountId: values.accountId.trim(),
@@ -81,7 +83,7 @@ export function toCreateSavingsGoalPayload(
 		payload.description = description;
 	}
 
-	const targetDate = optionalIsoDate(values.targetDate);
+	const targetDate = optionalIsoDate(values.targetDate, timeZone);
 	if (targetDate) {
 		payload.targetDate = targetDate;
 	}
@@ -98,6 +100,7 @@ export function toCreateSavingsGoalPayload(
 export function toUpdateSavingsGoalPayload(
 	values: SavingsGoalFormValues,
 	original?: SavingsGoalFormValues,
+	timeZone?: string,
 ): UpdateSavingsGoalPayload {
 	const payload: UpdateSavingsGoalPayload = {};
 
@@ -122,8 +125,11 @@ export function toUpdateSavingsGoalPayload(
 		payload.targetAmount = targetAmount;
 	}
 
-	const targetDate = normalizedDate(values.targetDate);
-	if (!original || targetDate !== normalizedDate(original.targetDate)) {
+	const targetDate = normalizedDate(values.targetDate, timeZone);
+	if (
+		!original ||
+		targetDate !== normalizedDate(original.targetDate, timeZone)
+	) {
 		payload.targetDate = targetDate;
 	}
 
@@ -147,10 +153,11 @@ export function toUpdateSavingsGoalPayload(
  */
 export function toCreateGoalContributionPayload(
 	values: GoalContributionFormValues,
+	timeZone?: string,
 ): CreateGoalContributionPayload {
 	const payload: CreateGoalContributionPayload = {
 		amount: requiredInteger(values.amount),
-		occurredAt: isoDate(values.occurredAt),
+		occurredAt: isoDate(values.occurredAt, timeZone),
 	};
 
 	const sourceAccountId = optionalText(values.accountId);
@@ -182,10 +189,11 @@ export function toCreateGoalContributionPayload(
  */
 export function toCreateGoalWithdrawalPayload(
 	values: GoalWithdrawalFormValues,
+	timeZone?: string,
 ): CreateGoalWithdrawalPayload {
 	const payload: CreateGoalWithdrawalPayload = {
 		amount: requiredInteger(values.amount),
-		occurredAt: isoDate(values.occurredAt),
+		occurredAt: isoDate(values.occurredAt, timeZone),
 	};
 
 	const destinationAccountId = optionalText(values.destinationAccountId);

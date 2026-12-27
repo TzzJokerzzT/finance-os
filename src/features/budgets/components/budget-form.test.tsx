@@ -236,8 +236,8 @@ describe("BudgetFormDialog (S1, S5, S8, S9)", () => {
 					categoryId: "cat_1",
 					name: "Alimentación",
 					periodType: "MONTHLY",
-					startDate: "2026-11-01T00:00:00.000Z",
-					endDate: "2026-11-30T23:59:59.999Z",
+					startDate: "2026-11-01T05:00:00.000Z",
+					endDate: "2026-12-01T04:59:59.999Z",
 					limitAmount: 1500000,
 					rolloverEnabled: false,
 					allowNegativeRollover: false,
@@ -336,6 +336,29 @@ describe("BudgetFormDialog (S1, S5, S8, S9)", () => {
 			await screen.findByText("Cambios guardados correctamente"),
 		).toBeVisible();
 		expect(onOpenChange).toHaveBeenCalledWith(false);
+	});
+
+	test("al editar muestra «Fecha de inicio» y «Fecha de fin» en la zona del espacio", () => {
+		const current = {
+			...BUDGET_PROGRESS_FIXTURE,
+			limitAmount: 1500000,
+			alertThresholds: [70, 90, 100],
+		};
+
+		renderWithProviders(
+			<BudgetFormDialog
+				open
+				onOpenChange={vi.fn()}
+				budget={current}
+				defaultMonthKey="2026-11"
+			/>,
+		);
+
+		expect(
+			screen.getByRole("heading", { name: "Editar presupuesto" }),
+		).toBeVisible();
+		expect(screen.getByLabelText("Fecha de inicio")).toHaveValue("2026-11-01");
+		expect(screen.getByLabelText("Fecha de fin")).toHaveValue("2026-11-30");
 	});
 
 	test("un BUDGET_ALREADY_CONSUMED se muestra mapeado en el monto sin cerrar", async () => {

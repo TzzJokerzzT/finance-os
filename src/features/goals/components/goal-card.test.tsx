@@ -31,7 +31,7 @@ const COMPLETED_GOAL: SavingsGoalView = {
 	remainingAmount: 0,
 	progressPercent: 100,
 	suggestedMonthlyContribution: null,
-	updatedAt: "2026-09-12T00:00:00.000Z",
+	updatedAt: "2026-09-12T15:00:00.000Z",
 };
 
 describe("GoalCard (S1, S3, S5)", () => {
@@ -122,5 +122,19 @@ describe("GoalCard (S1, S3, S5)", () => {
 			doneCard.getByText("Cerrada el 12 de septiembre de 2026"),
 		).toBeVisible();
 		expect(doneCard.getByText("—")).toBeVisible();
+	});
+
+	test("KAN-328: «Creada el» usa el día local del espacio y no el día UTC", () => {
+		renderWithProviders(
+			<GoalCard
+				goal={{
+					...GOAL_FIXTURE,
+					status: "ACTIVE",
+					createdAt: "2026-12-27T00:55:00.000Z",
+				}}
+			/>,
+		);
+
+		expect(screen.getByText("Creada el 26 de diciembre de 2026")).toBeVisible();
 	});
 });

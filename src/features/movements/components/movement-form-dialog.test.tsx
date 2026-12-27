@@ -194,7 +194,12 @@ function DialogHarness({
 	draft,
 	onSaved,
 }: {
-	defaultType?: "INCOME" | "EXPENSE" | "TRANSFER" | "ADJUSTMENT";
+	defaultType?:
+		| "INCOME"
+		| "EXPENSE"
+		| "TRANSFER"
+		| "ADJUSTMENT"
+		| "CARD_PAYMENT";
 	draft?: Transaction | null;
 	onSaved?: () => void;
 }) {
@@ -313,6 +318,7 @@ describe("MovementFormDialog", () => {
 			"Gasto",
 			"Transferencia",
 			"Ajuste",
+			"Pagar tarjeta",
 		]);
 		expect(
 			screen.getByText(
@@ -333,7 +339,7 @@ describe("MovementFormDialog", () => {
 					accountId: "acc_1",
 					categoryId: "cat_salary",
 					amount: 1500000,
-					occurredAt: "2024-01-15T00:00:00.000Z",
+					occurredAt: "2024-01-15T05:00:00.000Z",
 					description: "Salario de enero",
 					notes: "Bonificación",
 				},
@@ -517,7 +523,7 @@ describe("MovementFormDialog", () => {
 					accountId: "acc_1",
 					categoryId: "cat_market",
 					amount: 250000,
-					occurredAt: "2024-01-16T00:00:00.000Z",
+					occurredAt: "2024-01-16T05:00:00.000Z",
 					description: "Compra semanal",
 				},
 			]),
@@ -622,7 +628,7 @@ describe("MovementFormDialog", () => {
 					accountId: "acc_1",
 					destinationAccountId: "acc_2",
 					amount: 2000000,
-					occurredAt: "2024-01-18T00:00:00.000Z",
+					occurredAt: "2024-01-18T05:00:00.000Z",
 					description: "Anticipo",
 				},
 			]),
@@ -753,7 +759,7 @@ describe("MovementFormDialog", () => {
 				{
 					accountId: "acc_1",
 					amount: 1500000,
-					occurredAt: "2024-12-31T00:00:00.000Z",
+					occurredAt: "2024-12-31T05:00:00.000Z",
 					description: "Compra editada",
 					notes: "sin factura",
 					categoryId: "cat_1",
@@ -854,7 +860,7 @@ describe("MovementFormDialog", () => {
 				{
 					accountId: "acc_1",
 					amount: 1500000,
-					occurredAt: "2024-02-20T00:00:00.000Z",
+					occurredAt: "2024-02-20T05:00:00.000Z",
 					description: "Corrección de saldo",
 				},
 			]),
@@ -915,5 +921,194 @@ describe("MovementFormDialog", () => {
 		await user.click(screen.getByRole("button", { name: "Cancelar" }));
 
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	});
+
+	test("KAN-296: un gasto con tarjeta de crédito se envía a /credit-card/purchase", async () => {
+		const bodies: unknown[] = [];
+		const onSaved = vi.fn();
+
+		mockCommonHandlers();
+		server.use(
+			http.post(
+				apiUrl(
+					`${ACCOUNTS_ENDPOINT}/${ACCOUNT_CREDIT_CARD.id}/credit-card/purchase`,
+				),
+				async ({ request }) => {
+					bodies.push(await request.json());
+					return HttpResponse.json(
+						{
+							status: "success",
+							data: makeTransaction({
+								type: "CREDIT_CARD_PURCHASE",
+								accountId: ACCOUNT_CREDIT_CARD.id,
+							}),
+							message: "Compra con tarjeta registrada correctamente",
+						},
+						{ status: 201 },
+					);
+				},
+			),
+		);
+
+		const user = userEvent.setup();
+		const { queryClient } = renderWithProviders(
+			<DialogHarness defaultType="EXPENSE" onSaved={onSaved} />,
+		);
+		await waitForCatalog(queryClient, "EXPENSE");
+
+		await selectOption(user, /Cuenta/, "Tarjeta viajera");
+		expect(await screen.findByText(/Cupo disponible/)).toBeVisible();
+		await selectOption(user, /Categoría/, /Mercado/);
+		await user.type(screen.getByLabelText("Monto"), "350.000");
+		await fillDate(user, "2024-01-19");
+		await user.type(screen.getByLabelText("Descripción"), "Compra con tarjeta");
+		await user.type(screen.getByLabelText("Nota"), "Con cuotas");
+		await user.click(
+			screen.getByRole("button", { name: "Guardar movimiento" }),
+		);
+
+		await waitFor(() =>
+			expect(bodies).toEqual([
+				{
+					categoryId: "cat_market",
+					amount: 350000,
+					occurredAt: "2024-01-19T05:00:00.000Z",
+					description: "Compra con tarjeta",
+					notes: "Con cuotas",
+				},
+			]),
+		);
+		expect(
+			await screen.findByText("Compra con tarjeta registrada correctamente"),
+		).toBeVisible();
+		expect(onSaved).toHaveBeenCalledTimes(1);
+	});
+
+	test("KAN-296: un CREDIT_LIMIT_EXCEEDED se pinta en Monto sin cerrar el diálogo", async () => {
+		mockCommonHandlers();
+		server.use(
+			http.post(
+				apiUrl(
+					`${ACCOUNTS_ENDPOINT}/${ACCOUNT_CREDIT_CARD.id}/credit-card/purchase`,
+				),
+				() =>
+					HttpResponse.json(
+						{
+							status: "error",
+							data: null,
+							message: "",
+							errors: { code: "CREDIT_LIMIT_EXCEEDED", fields: null },
+						},
+						{ status: 409 },
+					),
+			),
+		);
+
+		const user = userEvent.setup();
+		const { queryClient } = renderWithProviders(
+			<DialogHarness defaultType="EXPENSE" />,
+		);
+		await waitForCatalog(queryClient, "EXPENSE");
+
+		await selectOption(user, /Cuenta/, "Tarjeta viajera");
+		await selectOption(user, /Categoría/, /Mercado/);
+		await user.type(screen.getByLabelText("Monto"), "3.000.000");
+		await fillDate(user, "2024-01-19");
+		await user.type(screen.getByLabelText("Descripción"), "Compra cara");
+		await user.click(
+			screen.getByRole("button", { name: "Guardar movimiento" }),
+		);
+
+		expect(
+			await screen.findByText(
+				"La compra supera el cupo disponible de la tarjeta.",
+			),
+		).toBeVisible();
+		expect(
+			screen.getByRole("heading", { name: "Nuevo movimiento" }),
+		).toBeVisible();
+	});
+
+	test("KAN-296: «Pagar tarjeta» envía el pago a /credit-card/payment", async () => {
+		const bodies: unknown[] = [];
+		const onSaved = vi.fn();
+
+		mockCommonHandlers();
+		server.use(
+			http.post(
+				apiUrl(
+					`${ACCOUNTS_ENDPOINT}/${ACCOUNT_CREDIT_CARD.id}/credit-card/payment`,
+				),
+				async ({ request }) => {
+					bodies.push(await request.json());
+					return HttpResponse.json(
+						{
+							status: "success",
+							data: makeTransaction({
+								type: "CREDIT_CARD_PAYMENT",
+								accountId: ACCOUNT_CREDIT_CARD.id,
+							}),
+							message: "Pago de tarjeta registrado correctamente",
+						},
+						{ status: 201 },
+					);
+				},
+			),
+		);
+
+		const user = userEvent.setup();
+		const { queryClient } = renderWithProviders(
+			<DialogHarness defaultType="CARD_PAYMENT" onSaved={onSaved} />,
+		);
+		await waitForCatalog(queryClient, "EXPENSE");
+
+		expect(screen.getByRole("tab", { name: "Pagar tarjeta" })).toBeVisible();
+		expect(
+			screen.getByText(
+				"Un pago de tarjeta transfiere dinero desde la cuenta de origen hacia la tarjeta: reduce la deuda y el saldo de la cuenta origen.",
+			),
+		).toBeVisible();
+
+		await user.click(
+			screen.getByRole("button", { name: /Tarjeta de crédito/ }),
+		);
+		expect(
+			await screen.findByRole("option", { name: "Tarjeta viajera" }),
+		).toBeVisible();
+		expect(
+			screen.queryByRole("option", { name: "Ahorro principal" }),
+		).toBeNull();
+		await user.click(screen.getByRole("option", { name: "Tarjeta viajera" }));
+
+		await user.click(screen.getByRole("button", { name: /Cuenta de origen/ }));
+		expect(
+			await screen.findByRole("option", { name: "Ahorro principal" }),
+		).toBeVisible();
+		expect(
+			screen.queryByRole("option", { name: "Tarjeta viajera" }),
+		).toBeNull();
+		await user.click(screen.getByRole("option", { name: "Ahorro principal" }));
+
+		await user.type(screen.getByLabelText("Monto"), "200.000");
+		await fillDate(user, "2024-01-20");
+		await user.type(screen.getByLabelText("Descripción"), "Pago tarjeta");
+		await user.click(
+			screen.getByRole("button", { name: "Guardar movimiento" }),
+		);
+
+		await waitFor(() =>
+			expect(bodies).toEqual([
+				{
+					sourceAccountId: "acc_1",
+					amount: 200000,
+					occurredAt: "2024-01-20T05:00:00.000Z",
+					description: "Pago tarjeta",
+				},
+			]),
+		);
+		expect(
+			await screen.findByText("Pago de tarjeta registrado correctamente"),
+		).toBeVisible();
+		expect(onSaved).toHaveBeenCalledTimes(1);
 	});
 });

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import { Button, Money, Panel } from "@/src/components/ui";
 import { useAccounts } from "@/src/features/accounts/hooks/use-accounts";
+import { useTransaction } from "@/src/features/movements/hooks/use-transaction";
 
 import { useGoalContributions } from "../hooks/use-goal-contributions";
 import { GOAL_CONTRIBUTION_KIND_LABELS } from "../utils/constants";
@@ -57,9 +58,62 @@ function signedAmount(item: GoalContributionView): number {
 const HEADERS = [
 	"Fecha",
 	"Cuenta origen",
+	"Cuenta destino",
 	"Movimiento",
 	"Monto aportado",
 ] as const;
+
+/**
+ * Fila del historial: resuelve las cuentas reales desde el movimiento
+ * vinculado (KAN-327). El aporte guarda la cuenta de la meta en `accountId`;
+ * el origen real es la cuenta del movimiento (`accountId` de la transacción) y
+ * el destino es su `destinationAccountId` (la meta en aportes por
+ * transferencia, la cuenta destino en retiros). Si el movimiento no está
+ * disponible se cae a la cuenta del registro.
+ */
+function GoalContributionRow({
+	item,
+	accountNames,
+}: {
+	item: GoalContributionView;
+	accountNames: Map<string, string>;
+}) {
+	const transactionQuery = useTransaction(item.transactionId);
+	const transaction = transactionQuery.data;
+	const sourceAccountId = transaction?.accountId ?? item.accountId;
+	const destinationAccountId = transaction?.destinationAccountId ?? null;
+	const sourceLabel = transactionQuery.isPending
+		? "…"
+		: (accountNames.get(sourceAccountId) ?? sourceAccountId);
+	const destinationLabel = transactionQuery.isPending
+		? "…"
+		: destinationAccountId
+			? (accountNames.get(destinationAccountId) ?? destinationAccountId)
+			: "—";
+
+	return (
+		<tr className="border-t border-border text-text-1">
+			<td className="num whitespace-nowrap px-s-2 py-s-2">
+				{formatDate(item.occurredAt)}
+			</td>
+			<td className="px-s-2 py-s-2">{sourceLabel}</td>
+			<td className="px-s-2 py-s-2">{destinationLabel}</td>
+			<td className="px-s-2 py-s-2">
+				<div className="flex flex-col gap-0.5">
+					<span className="text-text-1">
+						{GOAL_CONTRIBUTION_KIND_LABELS[item.kind] ?? item.kind}
+					</span>
+					<span className="num text-micro text-text-3">
+						{item.transactionId}
+					</span>
+				</div>
+			</td>
+			<td className="num whitespace-nowrap px-s-2 py-s-2 font-medium">
+				<Money value={signedAmount(item)} showSign />
+			</td>
+		</tr>
+	);
+}
 
 /**
  * Historial de aportes y retiros de una meta (S2, S4, S5): tabla con fecha,
@@ -132,30 +186,11 @@ export function GoalContributionsPanel({ goal }: { goal: SavingsGoalView }) {
 						</thead>
 						<tbody>
 							{items.map((item) => (
-								<tr
+								<GoalContributionRow
 									key={item.id}
-									className="border-t border-border text-text-1"
-								>
-									<td className="num whitespace-nowrap px-s-2 py-s-2">
-										{formatDate(item.occurredAt)}
-									</td>
-									<td className="px-s-2 py-s-2">
-										{accountNames.get(item.accountId) ?? item.accountId}
-									</td>
-									<td className="px-s-2 py-s-2">
-										<div className="flex flex-col gap-0.5">
-											<span className="text-text-1">
-												{GOAL_CONTRIBUTION_KIND_LABELS[item.kind] ?? item.kind}
-											</span>
-											<span className="num text-micro text-text-3">
-												{item.transactionId}
-											</span>
-										</div>
-									</td>
-									<td className="num whitespace-nowrap px-s-2 py-s-2 font-medium">
-										<Money value={signedAmount(item)} showSign />
-									</td>
-								</tr>
+									item={item}
+									accountNames={accountNames}
+								/>
 							))}
 						</tbody>
 					</table>
