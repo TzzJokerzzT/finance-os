@@ -3,6 +3,7 @@ import {
 	parseDateOnly,
 	parseIntegerInput,
 } from "@/src/features/accounts/utils/account-schema";
+import { dateOnlyToStartOfDayInstant } from "@/src/utils/zoned-date";
 
 import { parseRatePercentToBps } from "./debt-schema";
 import type {
@@ -35,7 +36,7 @@ function requiredInteger(value: string): number {
 	return parseIntegerInput(value.replace(/\s+/g, "")) ?? 0;
 }
 
-function isoDate(value: string): string {
+function isoDate(value: string, timeZone?: string): string {
 	const trimmed = value.trim();
 
 	if (!trimmed) {
@@ -43,7 +44,7 @@ function isoDate(value: string): string {
 	}
 
 	if (parseDateOnly(trimmed)) {
-		return new Date(`${trimmed}T00:00:00.000Z`).toISOString();
+		return dateOnlyToStartOfDayInstant(trimmed, timeZone) ?? "";
 	}
 
 	const parsed = new Date(trimmed);
@@ -51,7 +52,7 @@ function isoDate(value: string): string {
 	return Number.isNaN(parsed.getTime()) ? "" : parsed.toISOString();
 }
 
-function optionalIsoDate(value: string): string | undefined {
+function optionalIsoDate(value: string, timeZone?: string): string | undefined {
 	const trimmed = value.trim();
 
 	if (!trimmed) {
@@ -59,7 +60,7 @@ function optionalIsoDate(value: string): string | undefined {
 	}
 
 	if (parseDateOnly(trimmed)) {
-		return new Date(`${trimmed}T00:00:00.000Z`).toISOString();
+		return dateOnlyToStartOfDayInstant(trimmed, timeZone) ?? undefined;
 	}
 
 	const parsed = new Date(trimmed);
@@ -74,7 +75,10 @@ function normalizedNotes(value: string): string | null {
 }
 
 /** Valores del formulario → cuerpo exacto de `POST /api/v1/debts` (S10). */
-export function toCreateDebtPayload(values: DebtFormValues): CreateDebtPayload {
+export function toCreateDebtPayload(
+	values: DebtFormValues,
+	timeZone?: string,
+): CreateDebtPayload {
 	const payload: CreateDebtPayload = {
 		name: values.name.trim(),
 		creditor: values.creditor.trim(),
@@ -84,7 +88,7 @@ export function toCreateDebtPayload(values: DebtFormValues): CreateDebtPayload {
 		interestMethod: values.interestMethod,
 		frequency: values.frequency,
 		totalInstallments: requiredInteger(values.totalInstallments),
-		startDate: isoDate(values.startDate),
+		startDate: isoDate(values.startDate, timeZone),
 	};
 
 	const currency = optionalText(values.currency);
@@ -97,7 +101,7 @@ export function toCreateDebtPayload(values: DebtFormValues): CreateDebtPayload {
 		payload.installmentAmount = installmentAmount;
 	}
 
-	const nextDueDate = optionalIsoDate(values.nextDueDate);
+	const nextDueDate = optionalIsoDate(values.nextDueDate, timeZone);
 	if (nextDueDate) {
 		payload.nextDueDate = nextDueDate;
 	}
@@ -144,6 +148,7 @@ export function toUpdateDebtPayload(
 /** Valores del formulario → cuerpo de `POST /api/v1/debts/{id}/payments`. */
 export function toRegisterDebtPaymentPayload(
 	values: DebtPaymentFormValues,
+	timeZone?: string,
 ): RegisterDebtPaymentPayload {
 	const payload: RegisterDebtPaymentPayload = {
 		sourceAccountId: values.sourceAccountId.trim(),
@@ -151,7 +156,7 @@ export function toRegisterDebtPaymentPayload(
 		interestAmount: requiredInteger(values.interestAmount),
 		insuranceAmount: requiredInteger(values.insuranceAmount),
 		feesAmount: requiredInteger(values.feesAmount),
-		occurredAt: isoDate(values.occurredAt),
+		occurredAt: isoDate(values.occurredAt, timeZone),
 	};
 
 	const notes = optionalText(values.notes);

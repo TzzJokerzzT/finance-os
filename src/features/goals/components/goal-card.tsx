@@ -8,6 +8,8 @@ import {
 	formatPercent,
 	Panel,
 } from "@/src/components/ui";
+import { useWorkspaceTimezone } from "@/src/features/workspaces/hooks/use-workspace";
+import { instantToDateOnlyInTimeZone } from "@/src/utils/zoned-date";
 
 import {
 	monthsRemaining,
@@ -65,9 +67,16 @@ function isoDateParts(iso: string): {
 	return { year, month, day };
 }
 
-/** `1 de enero de 2026`, sin depender de la zona horaria. */
-function formatLongDate(iso: string): string {
-	const parts = isoDateParts(iso);
+/**
+ * `1 de enero de 2026`. Los instantes con hora (`createdAt`, `updatedAt`) se
+ * convierten a la fecha local del espacio antes de formatear (KAN-328); las
+ * fechas sin hora se dejan tal cual para no cambiarles el día.
+ */
+function formatLongDate(iso: string, timeZone?: string): string {
+	const dateOnly = iso.includes("T")
+		? (instantToDateOnlyInTimeZone(iso, timeZone) ?? iso)
+		: iso;
+	const parts = isoDateParts(dateOnly);
 
 	if (!parts) {
 		return iso;
@@ -93,10 +102,10 @@ function formatMonthYear(iso: string): string {
 	return monthLabel ? `${monthLabel} de ${parts.year}` : iso;
 }
 
-function targetDateLabel(goal: SavingsGoalView): string {
+function targetDateLabel(goal: SavingsGoalView, timeZone?: string): string {
 	if (goal.status === "COMPLETED") {
 		if (goal.updatedAt) {
-			return `Cerrada el ${formatLongDate(goal.updatedAt)}`;
+			return `Cerrada el ${formatLongDate(goal.updatedAt, timeZone)}`;
 		}
 
 		return goal.targetDate ? formatMonthYear(goal.targetDate) : "—";
@@ -151,6 +160,7 @@ export function GoalCard({
 	onEdit,
 	selected = false,
 }: GoalCardProps) {
+	const timeZone = useWorkspaceTimezone();
 	const progressPercent = Math.min(Math.max(goal.progressPercent, 0), 100);
 	const ringDash = (progressPercent / 100) * RING_CIRCUMFERENCE;
 	const suggestedAmount = resolveSuggestedContribution(goal);
@@ -166,7 +176,7 @@ export function GoalCard({
 					<div className="flex flex-col gap-s-1">
 						<h3 className="text-card text-text-1">{goal.name}</h3>
 						<p className="text-small text-text-3">
-							Creada el {formatLongDate(goal.createdAt)}
+							Creada el {formatLongDate(goal.createdAt, timeZone)}
 						</p>
 					</div>
 					<Badge tone={STATUS_TONE[goal.status]}>
@@ -239,7 +249,7 @@ export function GoalCard({
 					<div className="flex items-baseline justify-between gap-s-3 py-s-2">
 						<dt className="text-small text-text-3">Fecha objetivo</dt>
 						<dd className="text-right text-small text-text-1">
-							{targetDateLabel(goal)}
+							{targetDateLabel(goal, timeZone)}
 						</dd>
 					</div>
 					<div className="flex items-baseline justify-between gap-s-3 py-s-2">

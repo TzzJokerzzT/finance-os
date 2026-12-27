@@ -173,6 +173,37 @@ export interface AdjustBalancePayload {
 	idempotencyKey?: string;
 }
 
+/** Cuerpo de `POST /api/v1/accounts/{id}/credit-card/purchase`. */
+export interface CreateCreditCardPurchasePayload {
+	categoryId: string;
+	amount: number;
+	occurredAt: string;
+	description: string;
+	notes?: string;
+	installments?: number;
+	idempotencyKey?: string;
+}
+
+/** Cuerpo de `POST /api/v1/accounts/{id}/credit-card/payment`. */
+export interface CreateCreditCardPaymentPayload {
+	sourceAccountId: string;
+	amount: number;
+	occurredAt: string;
+	description: string;
+	notes?: string;
+	idempotencyKey?: string;
+}
+
+export interface CreditCardPurchaseVariables {
+	accountId: string;
+	payload: CreateCreditCardPurchasePayload;
+}
+
+export interface CreditCardPaymentVariables {
+	accountId: string;
+	payload: CreateCreditCardPaymentPayload;
+}
+
 export type CategoryType = "INCOME" | "EXPENSE";
 
 export interface Category {
@@ -254,6 +285,17 @@ export interface TransactionFormValues {
 	tags?: string[];
 	idempotencyKey?: string;
 	status?: TransactionStatus;
+}
+
+/** Valores del formulario «Pagar tarjeta». */
+export interface CardPaymentFormValues {
+	cardId: string;
+	sourceAccountId: string;
+	amount: string;
+	occurredAt: string;
+	description: string;
+	notes: string;
+	idempotencyKey?: string;
 }
 
 /** Valores del formulario de ajuste de saldo. */

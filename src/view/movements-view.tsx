@@ -27,6 +27,11 @@ import type {
 	TransactionStatus,
 	TransactionType,
 } from "../features/movements/utils/types";
+import { useWorkspaceTimezone } from "../features/workspaces/hooks/use-workspace";
+import {
+	dateOnlyToEndOfDayInstant,
+	dateOnlyToStartOfDayInstant,
+} from "../utils/zoned-date";
 
 const MOVEMENTS_PATH = "/dashboard/movimientos";
 
@@ -84,16 +89,11 @@ function isDateOnly(value: string): boolean {
 	return /^\d{4}-\d{2}-\d{2}$/.test(value);
 }
 
-function dateStartIso(value: string): string {
-	return new Date(`${value}T00:00:00.000Z`).toISOString();
-}
-
-function dateEndIso(value: string): string {
-	return new Date(`${value}T23:59:59.999Z`).toISOString();
-}
-
 /** Convierte la query de la URL en los parámetros tipados de la API. */
-function toListParams(state: MovementsUrlState): TransactionListParams {
+function toListParams(
+	state: MovementsUrlState,
+	timeZone?: string,
+): TransactionListParams {
 	const params: TransactionListParams = {};
 	const search = state.search.trim();
 
@@ -118,11 +118,17 @@ function toListParams(state: MovementsUrlState): TransactionListParams {
 	}
 
 	if (isDateOnly(state.from)) {
-		params.from = dateStartIso(state.from);
+		const from = dateOnlyToStartOfDayInstant(state.from, timeZone);
+		if (from) {
+			params.from = from;
+		}
 	}
 
 	if (isDateOnly(state.to)) {
-		params.to = dateEndIso(state.to);
+		const to = dateOnlyToEndOfDayInstant(state.to, timeZone);
+		if (to) {
+			params.to = to;
+		}
 	}
 
 	if (isSortBy(state.sortBy)) {
@@ -174,7 +180,8 @@ function MovementsViewContent() {
 	const router = useRouter();
 	const searchParams = useSearchParams();
 	const urlState = readUrlState(searchParams);
-	const listParams = toListParams(urlState);
+	const timeZone = useWorkspaceTimezone();
+	const listParams = toListParams(urlState, timeZone);
 	const transactionsQuery = useTransactions(listParams);
 	const accountsQuery = useAccounts({ includeInactive: true, limit: 100 });
 	const categoriesQuery = useCategories({ includeInactive: true });

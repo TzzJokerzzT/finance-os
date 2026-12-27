@@ -17,6 +17,8 @@ import {
 import { toastQueue } from "@/src/components/ui/toast";
 import { ACCOUNTS_ENDPOINT } from "@/src/features/accounts/services/account-service";
 import type { Account } from "@/src/features/accounts/utils/types";
+import { TRANSACTIONS_ENDPOINT } from "@/src/features/movements/services/transaction-service";
+import { TRANSACTION_FIXTURE as MOVEMENT_TRANSACTION_FIXTURE } from "@/src/features/movements/utils/test-fixtures";
 import {
 	apiUrl,
 	close,
@@ -81,6 +83,23 @@ function listResponse(items: GoalContributionView[]) {
 	});
 }
 
+function transactionResponse(
+	id: string,
+	accountId: string,
+	destinationAccountId: string | null,
+) {
+	return HttpResponse.json({
+		status: "success",
+		data: {
+			...MOVEMENT_TRANSACTION_FIXTURE,
+			id,
+			accountId,
+			destinationAccountId,
+		},
+		message: "Movimiento obtenido correctamente",
+	});
+}
+
 function errorResponse(message: string) {
 	return HttpResponse.json(
 		{
@@ -99,7 +118,12 @@ beforeAll(() => {
 
 beforeEach(() => {
 	vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.financeos.invalid");
-	server.use(http.get(apiUrl(ACCOUNTS_ENDPOINT), () => accountsResponse()));
+	server.use(
+		http.get(apiUrl(ACCOUNTS_ENDPOINT), () => accountsResponse()),
+		http.get(apiUrl(`${TRANSACTIONS_ENDPOINT}/:id`), ({ params }) =>
+			transactionResponse(String(params.id), "acc_1", null),
+		),
+	);
 });
 
 afterEach(() => {
@@ -133,6 +157,7 @@ describe("GoalContributionsPanel (S2, S4, S5, S7)", () => {
 		for (const header of [
 			"Fecha",
 			"Cuenta origen",
+			"Cuenta destino",
 			"Movimiento",
 			"Monto aportado",
 		]) {
@@ -212,5 +237,74 @@ describe("GoalContributionsPanel (S2, S4, S5, S7)", () => {
 		expect(await screen.findByText("1 mar 2026")).toBeVisible();
 		expect(screen.getByText("1 aporte")).toBeVisible();
 		expect(attempts).toBe(2);
+	});
+
+	test("KAN-327: muestra la cuenta de origen real del aporte y el destino del retiro", async () => {
+		const accounts = [
+			{ ...ACCOUNT_SAVINGS, id: "acc_goal", name: "Ahorro QA" },
+			{ ...ACCOUNT_SAVINGS, id: "acc_source", name: "Origen QA" },
+			{ ...ACCOUNT_SAVINGS, id: "acc_dest", name: "Destino QA" },
+		];
+
+		server.use(
+			http.get(apiUrl(ACCOUNTS_ENDPOINT), () =>
+				HttpResponse.json({
+					status: "success",
+					data: {
+						items: accounts,
+						pagination: { total: accounts.length, limit: 100, offset: 0 },
+					},
+					message: "Cuentas obtenidas correctamente",
+				}),
+			),
+			http.get(apiUrl(CONTRIBUTIONS_ENDPOINT), () =>
+				listResponse([
+					{
+						...GOAL_CONTRIBUTION_FIXTURE,
+						id: "contrib_real",
+						transactionId: "tx_transfer",
+						accountId: "acc_goal",
+						amount: 300000,
+					},
+					{
+						...GOAL_WITHDRAWAL_FIXTURE,
+						id: "withdraw_real",
+						transactionId: "tx_withdrawal",
+						accountId: "acc_goal",
+						amount: 100000,
+					},
+				]),
+			),
+			http.get(apiUrl(`${TRANSACTIONS_ENDPOINT}/tx_transfer`), () =>
+				transactionResponse("tx_transfer", "acc_source", "acc_goal"),
+			),
+			http.get(apiUrl(`${TRANSACTIONS_ENDPOINT}/tx_withdrawal`), () =>
+				transactionResponse("tx_withdrawal", "acc_goal", "acc_dest"),
+			),
+		);
+
+		renderWithProviders(
+			<GoalContributionsPanel
+				goal={{ ...GOAL_FIXTURE, accountId: "acc_goal" }}
+			/>,
+		);
+
+		await screen.findByRole("table");
+		await waitFor(() => {
+			const rows = within(screen.getByRole("table")).getAllByRole("row");
+
+			expect(within(rows[1]).getAllByRole("cell")[1]).toHaveTextContent(
+				"Origen QA",
+			);
+			expect(within(rows[1]).getAllByRole("cell")[2]).toHaveTextContent(
+				"Ahorro QA",
+			);
+			expect(within(rows[2]).getAllByRole("cell")[1]).toHaveTextContent(
+				"Ahorro QA",
+			);
+			expect(within(rows[2]).getAllByRole("cell")[2]).toHaveTextContent(
+				"Destino QA",
+			);
+		});
 	});
 });

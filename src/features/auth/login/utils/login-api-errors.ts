@@ -1,5 +1,6 @@
 import { isAxiosError } from "axios";
 
+import { IGNORED_ERROR_KEYS } from "@/src/utils/constants";
 import { NETWORK_MESSAGE } from "@/src/utils/error-default-message";
 
 import { FIELD_ALIASES } from "./constants";
@@ -96,7 +97,16 @@ function collectFieldErrors(
 		return;
 	}
 
+	// Si el backend envía errores anidados en `errors.fields`, los procesamos ahí.
+	if (isRecord(errors.fields)) {
+		collectFieldErrors(errors.fields, fieldErrors, extraMessages);
+	}
+
 	for (const [key, value] of Object.entries(errors)) {
+		if (key === "fields" || IGNORED_ERROR_KEYS.has(key.toLowerCase())) {
+			continue;
+		}
+
 		const message = firstMessage(value);
 		if (message) {
 			addMessage(fieldErrors, extraMessages, key, message);

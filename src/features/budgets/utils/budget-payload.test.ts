@@ -40,8 +40,8 @@ describe("toCreateBudgetPayload", () => {
 			categoryId: "cat_1",
 			name: "Alimentación",
 			periodType: "MONTHLY",
-			startDate: "2026-11-01T00:00:00.000Z",
-			endDate: "2026-11-30T23:59:59.999Z",
+			startDate: "2026-11-01T05:00:00.000Z",
+			endDate: "2026-12-01T04:59:59.999Z",
 			limitAmount: 1500000,
 			rolloverEnabled: true,
 			allowNegativeRollover: false,
@@ -56,8 +56,8 @@ describe("toCreateBudgetPayload", () => {
 			endDate: "2026-11-15",
 		});
 
-		expect(payload.startDate).toBe("2026-11-15T00:00:00.000Z");
-		expect(payload.endDate).toBe("2026-11-15T23:59:59.999Z");
+		expect(payload.startDate).toBe("2026-11-15T05:00:00.000Z");
+		expect(payload.endDate).toBe("2026-11-16T04:59:59.999Z");
 	});
 
 	test("acepta espacios en el monto y omite umbrales vacíos", () => {
@@ -75,12 +75,12 @@ describe("toCreateBudgetPayload", () => {
 	test("infiere un timestamp ISO si la fecha ya viene como ISO", () => {
 		const payload = toCreateBudgetPayload({
 			...VALUES,
-			startDate: "2026-11-01T00:00:00.000Z",
-			endDate: "2026-11-30T23:59:59.999Z",
+			startDate: "2026-11-01T05:00:00.000Z",
+			endDate: "2026-12-01T04:59:59.999Z",
 		});
 
-		expect(payload.startDate).toBe("2026-11-01T00:00:00.000Z");
-		expect(payload.endDate).toBe("2026-11-30T23:59:59.999Z");
+		expect(payload.startDate).toBe("2026-11-01T05:00:00.000Z");
+		expect(payload.endDate).toBe("2026-12-01T04:59:59.999Z");
 	});
 
 	test("no muta los valores del formulario", () => {

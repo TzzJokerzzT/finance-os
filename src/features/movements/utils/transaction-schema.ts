@@ -177,6 +177,29 @@ export const transactionSchema = v.pipe(
 	),
 );
 
+const cardIdSchema = v.pipe(
+	v.string("Selecciona la tarjeta de crédito."),
+	v.trim(),
+	v.nonEmpty("Selecciona la tarjeta de crédito."),
+);
+
+const sourceAccountIdSchema = v.pipe(
+	v.string("Selecciona la cuenta de origen."),
+	v.trim(),
+	v.nonEmpty("Selecciona la cuenta de origen."),
+);
+
+/** Formulario «Pagar tarjeta»: tarjeta, cuenta de origen y datos del pago. */
+export const cardPaymentSchema = v.object({
+	cardId: cardIdSchema,
+	sourceAccountId: sourceAccountIdSchema,
+	amount: amountSchema,
+	occurredAt: occurredAtSchema,
+	description: descriptionSchema,
+	notes: optionalTrimmedString,
+	idempotencyKey: optionalTrimmedString,
+});
+
 /** Formulario de ajuste de saldo con justificación. */
 export const adjustmentSchema = v.object({
 	accountId: accountIdSchema,

@@ -18,29 +18,38 @@ import {
 import { showToast } from "@/src/components/ui/toast";
 import { useAccounts } from "@/src/features/accounts/hooks/use-accounts";
 import { parseIntegerInput } from "@/src/features/accounts/utils/account-schema";
+import { useWorkspaceTimezone } from "@/src/features/workspaces/hooks/use-workspace";
+import { dateOnlyToStartOfDayInstant } from "@/src/utils/zoned-date";
 
 import { useAdjustBalance } from "../hooks/use-adjust-balance";
 import { useCategories } from "../hooks/use-categories";
 import { useCreateTransaction } from "../hooks/use-create-transaction";
+import { useCreditCardPayment } from "../hooks/use-credit-card-payment";
+import { useCreditCardPurchase } from "../hooks/use-credit-card-purchase";
 import { useTransactions } from "../hooks/use-transactions";
 import { useUpdateDraftTransaction } from "../hooks/use-update-draft-transaction";
 import {
 	DEFAULT_ADJUSTMENT_FORM_VALUES,
+	DEFAULT_CARD_PAYMENT_FORM_VALUES,
 	DEFAULT_TRANSACTION_FORM_VALUES,
 	TRANSACTION_TYPE_LABELS,
 } from "../utils/constants";
 import { toTransactionApiError } from "../utils/transaction-api-errors";
 import {
 	toAdjustBalancePayload,
+	toCreateCreditCardPaymentPayload,
+	toCreateCreditCardPurchasePayload,
 	toCreateTransactionPayload,
 	toUpdateDraftPayload,
 } from "../utils/transaction-payload";
 import {
 	adjustmentSchema,
+	cardPaymentSchema,
 	transactionSchema,
 } from "../utils/transaction-schema";
 import type {
 	AdjustmentFormValues,
+	CardPaymentFormValues,
 	CategoryTreeNode,
 	CreateTransactionType,
 	Transaction,
@@ -52,7 +61,12 @@ import type {
 /** Activa la advertencia de sobregiro en transferencias (S3). */
 export const OVERDRAFT_WARNING_ENABLED = true;
 
-export type MovementFormType = "INCOME" | "EXPENSE" | "TRANSFER" | "ADJUSTMENT";
+export type MovementFormType =
+	| "INCOME"
+	| "EXPENSE"
+	| "TRANSFER"
+	| "ADJUSTMENT"
+	| "CARD_PAYMENT";
 
 export interface MovementFormDialogProps {
 	open: boolean;
@@ -67,7 +81,16 @@ const TAB_TYPES: readonly MovementFormType[] = [
 	"EXPENSE",
 	"TRANSFER",
 	"ADJUSTMENT",
+	"CARD_PAYMENT",
 ];
+
+const TAB_LABELS: Record<MovementFormType, string> = {
+	INCOME: TRANSACTION_TYPE_LABELS.INCOME,
+	EXPENSE: TRANSACTION_TYPE_LABELS.EXPENSE,
+	TRANSFER: TRANSACTION_TYPE_LABELS.TRANSFER,
+	ADJUSTMENT: TRANSACTION_TYPE_LABELS.ADJUSTMENT,
+	CARD_PAYMENT: "Pagar tarjeta",
+};
 
 const INCOME_HELP =
 	"Un ingreso suma al saldo de la cuenta elegida y se registra en Salario o Freelance.";
@@ -77,6 +100,10 @@ const TRANSFER_HELP =
 	"Una transferencia genera un asiento débito en el destino y un crédito en el origen: no cambia los totales de ingreso ni de gasto.";
 const ADJUSTMENT_HELP =
 	"Un ajuste corrige un descuadre sin tocar ingresos ni gastos. Acepta signo menos (−) para reducciones.";
+const CARD_PAYMENT_HELP =
+	"Un pago de tarjeta transfiere dinero desde la cuenta de origen hacia la tarjeta: reduce la deuda y el saldo de la cuenta origen.";
+const CREDIT_CARD_PURCHASE_HELP =
+	"Compra con tarjeta de crédito: suma a la deuda de la tarjeta y consume el presupuesto de la categoría.";
 const COMMON_AMOUNT_HELP =
 	"El monto debe ser distinto de cero y admite separadores de miles; en gasto e ingreso se escribe en positivo. En una transferencia, origen y destino no pueden coincidir.";
 
@@ -98,8 +125,18 @@ const ADJUSTMENT_FORM_FIELDS = [
 	"occurredAt",
 ] as const;
 
+const CARD_PAYMENT_FORM_FIELDS = [
+	"cardId",
+	"sourceAccountId",
+	"amount",
+	"occurredAt",
+	"description",
+	"notes",
+] as const;
+
 type TransactionFormInput = InferInput<typeof transactionSchema>;
 type AdjustmentFormInput = InferInput<typeof adjustmentSchema>;
+type CardPaymentFormInput = InferInput<typeof cardPaymentSchema>;
 
 function todayDateOnly(): string {
 	const now = new Date();
@@ -129,7 +166,9 @@ function buildTransactionDefaults(
 	draft?: Transaction | null,
 ): TransactionFormValues {
 	const transactionType: CreateTransactionType =
-		initialType === "ADJUSTMENT" ? "INCOME" : initialType;
+		initialType === "ADJUSTMENT" || initialType === "CARD_PAYMENT"
+			? "INCOME"
+			: initialType;
 
 	if (draft && draft.type !== "ADJUSTMENT") {
 		return {
@@ -150,6 +189,13 @@ function buildTransactionDefaults(
 	return {
 		...DEFAULT_TRANSACTION_FORM_VALUES,
 		type: transactionType,
+		occurredAt: todayDateOnly(),
+	};
+}
+
+function buildCardPaymentDefaults(): CardPaymentFormValues {
+	return {
+		...DEFAULT_CARD_PAYMENT_FORM_VALUES,
 		occurredAt: todayDateOnly(),
 	};
 }
@@ -225,6 +271,7 @@ function MovementFormDialogContent({
 	const [transactionDefaults] = useState(() =>
 		buildTransactionDefaults(initialType, draft),
 	);
+	const [cardPaymentDefaults] = useState(() => buildCardPaymentDefaults());
 	const [adjustmentDefaults] = useState(() => buildAdjustmentDefaults(draft));
 
 	const transactionForm = useForm<
@@ -235,6 +282,16 @@ function MovementFormDialogContent({
 		resolver: valibotResolver(transactionSchema),
 		criteriaMode: "all",
 		defaultValues: transactionDefaults,
+	});
+
+	const cardPaymentForm = useForm<
+		CardPaymentFormInput,
+		unknown,
+		CardPaymentFormValues
+	>({
+		resolver: valibotResolver(cardPaymentSchema),
+		criteriaMode: "all",
+		defaultValues: cardPaymentDefaults,
 	});
 
 	const adjustmentForm = useForm<
@@ -254,10 +311,15 @@ function MovementFormDialogContent({
 
 	const createTransaction = useCreateTransaction();
 	const updateDraftTransaction = useUpdateDraftTransaction();
+	const purchaseCard = useCreditCardPurchase();
+	const payCard = useCreditCardPayment();
+	const timeZone = useWorkspaceTimezone();
 	const adjustBalance = useAdjustBalance();
 	const isBusy =
 		createTransaction.isPending ||
 		updateDraftTransaction.isPending ||
+		purchaseCard.isPending ||
+		payCard.isPending ||
 		adjustBalance.isPending;
 
 	useEffect(() => {
@@ -273,6 +335,10 @@ function MovementFormDialogContent({
 		() => activeAccounts.filter((account) => account.type !== "CREDIT_CARD"),
 		[activeAccounts],
 	);
+	const creditCardAccounts = useMemo(
+		() => activeAccounts.filter((account) => account.type === "CREDIT_CARD"),
+		[activeAccounts],
+	);
 	const activeAccountOptions = useMemo(
 		() => asAccountOptions(activeAccounts),
 		[activeAccounts],
@@ -280,6 +346,10 @@ function MovementFormDialogContent({
 	const transferAccountOptions = useMemo(
 		() => asAccountOptions(transferAccounts),
 		[transferAccounts],
+	);
+	const creditCardOptions = useMemo(
+		() => asAccountOptions(creditCardAccounts),
+		[creditCardAccounts],
 	);
 
 	const expenseTree = useMemo(
@@ -332,7 +402,25 @@ function MovementFormDialogContent({
 	}, [recentExpenseQuery.data, categoriesQuery.data]);
 
 	const transactionValues = transactionForm.watch();
+	const cardPaymentValues = cardPaymentForm.watch();
 	const adjustmentValues = adjustmentForm.watch();
+
+	const selectedCard =
+		creditCardAccounts.find(
+			(account) => account.id === cardPaymentValues.cardId,
+		) ?? null;
+	const cardPaymentSourceAccounts = useMemo(
+		() =>
+			transferAccounts.filter(
+				(account) =>
+					!selectedCard || account.currency === selectedCard.currency,
+			),
+		[transferAccounts, selectedCard],
+	);
+	const cardPaymentSourceOptions = useMemo(
+		() => asAccountOptions(cardPaymentSourceAccounts),
+		[cardPaymentSourceAccounts],
+	);
 
 	const originAccount =
 		activeAccounts.find(
@@ -376,6 +464,11 @@ function MovementFormDialogContent({
 			return;
 		}
 
+		if (nextType === "CARD_PAYMENT") {
+			cardPaymentForm.clearErrors();
+			return;
+		}
+
 		transactionForm.setValue("type", nextType as CreateTransactionType);
 		transactionForm.clearErrors();
 	};
@@ -391,7 +484,7 @@ function MovementFormDialogContent({
 	const showServerError = (
 		error: unknown,
 		fallback: string,
-		kind: "transaction" | "adjustment",
+		kind: "transaction" | "adjustment" | "card-payment",
 	) => {
 		const apiError = normalizeApiError(error);
 		const unknownMessages: string[] = [];
@@ -404,6 +497,19 @@ function MovementFormDialogContent({
 				)
 			) {
 				adjustmentForm.setError(field as FieldPath<AdjustmentFormInput>, {
+					type: "server",
+					message,
+				});
+				continue;
+			}
+
+			if (
+				kind === "card-payment" &&
+				CARD_PAYMENT_FORM_FIELDS.includes(
+					field as (typeof CARD_PAYMENT_FORM_FIELDS)[number],
+				)
+			) {
+				cardPaymentForm.setError(field as FieldPath<CardPaymentFormInput>, {
 					type: "server",
 					message,
 				});
@@ -443,7 +549,9 @@ function MovementFormDialogContent({
 		}
 
 		const nextType: CreateTransactionType =
-			activeType === "ADJUSTMENT" ? "INCOME" : activeType;
+			activeType === "ADJUSTMENT" || activeType === "CARD_PAYMENT"
+				? "INCOME"
+				: activeType;
 		const normalizedValues: TransactionFormValues = {
 			...values,
 			type: nextType,
@@ -451,7 +559,10 @@ function MovementFormDialogContent({
 
 		if (draft) {
 			updateDraftTransaction.mutate(
-				{ id: draft.id, payload: toUpdateDraftPayload(normalizedValues) },
+				{
+					id: draft.id,
+					payload: toUpdateDraftPayload(normalizedValues, timeZone),
+				},
 				{
 					onSuccess: () => {
 						showToast("Cambios guardados correctamente", "success");
@@ -469,19 +580,54 @@ function MovementFormDialogContent({
 			return;
 		}
 
-		createTransaction.mutate(toCreateTransactionPayload(normalizedValues), {
-			onSuccess: () => {
-				showToast("Movimiento creado correctamente", "success");
-				onSaved?.();
-				onOpenChange(false);
+		const selectedAccount =
+			activeAccounts.find((account) => account.id === values.accountId) ?? null;
+		if (
+			!draft &&
+			nextType === "EXPENSE" &&
+			selectedAccount?.type === "CREDIT_CARD"
+		) {
+			purchaseCard.mutate(
+				{
+					accountId: selectedAccount.id,
+					payload: toCreateCreditCardPurchasePayload(
+						normalizedValues,
+						timeZone,
+					),
+				},
+				{
+					onSuccess: () => {
+						showToast("Compra con tarjeta registrada correctamente", "success");
+						onSaved?.();
+						onOpenChange(false);
+					},
+					onError: (error) =>
+						showServerError(
+							error,
+							"No pudimos registrar la compra con tarjeta.",
+							"transaction",
+						),
+				},
+			);
+			return;
+		}
+
+		createTransaction.mutate(
+			toCreateTransactionPayload(normalizedValues, timeZone),
+			{
+				onSuccess: () => {
+					showToast("Movimiento creado correctamente", "success");
+					onSaved?.();
+					onOpenChange(false);
+				},
+				onError: (error) =>
+					showServerError(
+						error,
+						"No pudimos crear el movimiento.",
+						"transaction",
+					),
 			},
-			onError: (error) =>
-				showServerError(
-					error,
-					"No pudimos crear el movimiento.",
-					"transaction",
-				),
-		});
+		);
 	};
 
 	const onAdjustmentSubmit = (values: AdjustmentFormValues) => {
@@ -497,10 +643,11 @@ function MovementFormDialogContent({
 			};
 
 			const occurredAt = values.occurredAt.trim();
-			if (occurredAt) {
-				payload.occurredAt = new Date(
-					`${occurredAt}T00:00:00.000Z`,
-				).toISOString();
+			const instant = occurredAt
+				? dateOnlyToStartOfDayInstant(occurredAt, timeZone)
+				: null;
+			if (instant) {
+				payload.occurredAt = instant;
 			}
 
 			updateDraftTransaction.mutate(
@@ -525,7 +672,7 @@ function MovementFormDialogContent({
 		adjustBalance.mutate(
 			{
 				accountId: values.accountId,
-				payload: toAdjustBalancePayload(values),
+				payload: toAdjustBalancePayload(values, timeZone),
 			},
 			{
 				onSuccess: () => {
@@ -543,11 +690,42 @@ function MovementFormDialogContent({
 		);
 	};
 
+	const onCardPaymentSubmit = (values: CardPaymentFormValues) => {
+		if (isBusy) {
+			return;
+		}
+
+		payCard.mutate(
+			{
+				accountId: values.cardId.trim(),
+				payload: toCreateCreditCardPaymentPayload(values, timeZone),
+			},
+			{
+				onSuccess: () => {
+					showToast("Pago de tarjeta registrado correctamente", "success");
+					onSaved?.();
+					onOpenChange(false);
+				},
+				onError: (error) =>
+					showServerError(
+						error,
+						"No pudimos registrar el pago de la tarjeta.",
+						"card-payment",
+					),
+			},
+		);
+	};
+
 	const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 
 		if (activeType === "ADJUSTMENT") {
 			void adjustmentForm.handleSubmit(onAdjustmentSubmit)(event);
+			return;
+		}
+
+		if (activeType === "CARD_PAYMENT") {
+			void cardPaymentForm.handleSubmit(onCardPaymentSubmit)(event);
 			return;
 		}
 
@@ -664,7 +842,7 @@ function MovementFormDialogContent({
 											id={type}
 											isDisabled={Boolean(draft) && activeType !== type}
 										>
-											{TRANSACTION_TYPE_LABELS[type]}
+											{TAB_LABELS[type]}
 											<Tabs.Indicator />
 										</Tabs.Tab>
 									))}
@@ -765,6 +943,13 @@ function MovementFormDialogContent({
 									/>
 								</div>
 
+								{originAccount?.type === "CREDIT_CARD" ? (
+									<p className="rounded-input border border-border px-s-3 py-s-2 text-small text-text-2">
+										{CREDIT_CARD_PURCHASE_HELP} Cupo disponible:{" "}
+										{formatCop(originAccount.availableCredit ?? 0)}.
+									</p>
+								) : null}
+
 								{frequentCategories.length > 0 ? (
 									<div className="flex flex-col gap-s-2">
 										<p className="text-micro text-text-2">
@@ -840,6 +1025,127 @@ function MovementFormDialogContent({
 								</div>
 								<div className="grid gap-s-4 sm:grid-cols-2">
 									{renderTransactionDetails()}
+								</div>
+							</Tabs.Panel>
+
+							<Tabs.Panel
+								id="CARD_PAYMENT"
+								className="flex flex-col gap-s-4 pt-s-4"
+							>
+								<p className="text-small text-text-2">{CARD_PAYMENT_HELP}</p>
+								<div className="grid gap-s-4 sm:grid-cols-2">
+									<Controller
+										control={cardPaymentForm.control}
+										name="cardId"
+										render={({ field, fieldState }) => (
+											<Select
+												label="Tarjeta de crédito"
+												name={field.name}
+												placeholder="Selecciona la tarjeta"
+												options={creditCardOptions}
+												value={field.value ?? ""}
+												onValueChange={(value) => {
+													if (typeof value === "string") {
+														field.onChange(value);
+													}
+												}}
+												error={fieldState.error?.message}
+												isDisabled={isBusy}
+											/>
+										)}
+									/>
+									<Controller
+										control={cardPaymentForm.control}
+										name="sourceAccountId"
+										render={({ field, fieldState }) => (
+											<Select
+												label="Cuenta de origen"
+												name={field.name}
+												placeholder="Selecciona la cuenta de origen"
+												options={cardPaymentSourceOptions}
+												value={field.value ?? ""}
+												onValueChange={(value) => {
+													if (typeof value === "string") {
+														field.onChange(value);
+													}
+												}}
+												error={fieldState.error?.message}
+												isDisabled={isBusy}
+											/>
+										)}
+									/>
+								</div>
+
+								{creditCardAccounts.length === 0 ? (
+									<p className="text-small text-text-2">
+										No tienes tarjetas de crédito activas.
+									</p>
+								) : null}
+
+								<div className="grid gap-s-4 sm:grid-cols-2">
+									<Controller
+										control={cardPaymentForm.control}
+										name="amount"
+										render={({ field, fieldState }) => (
+											<TextField
+												label="Monto"
+												name={field.name}
+												inputMode="numeric"
+												placeholder="0"
+												value={field.value ?? ""}
+												onChange={field.onChange}
+												error={fieldState.error?.message}
+												isDisabled={isBusy}
+											/>
+										)}
+									/>
+									<Controller
+										control={cardPaymentForm.control}
+										name="occurredAt"
+										render={({ field, fieldState }) => (
+											<TextField
+												label="Fecha"
+												name={field.name}
+												placeholder="AAAA-MM-DD"
+												hint="Formato AAAA-MM-DD."
+												value={field.value ?? ""}
+												onChange={field.onChange}
+												error={fieldState.error?.message}
+												isDisabled={isBusy}
+											/>
+										)}
+									/>
+									<Controller
+										control={cardPaymentForm.control}
+										name="description"
+										render={({ field, fieldState }) => (
+											<TextField
+												label="Descripción"
+												name={field.name}
+												placeholder="Pago de tarjeta"
+												value={field.value ?? ""}
+												onChange={field.onChange}
+												error={fieldState.error?.message}
+												isDisabled={isBusy}
+											/>
+										)}
+									/>
+									<Controller
+										control={cardPaymentForm.control}
+										name="notes"
+										render={({ field, fieldState }) => (
+											<TextField
+												label="Nota"
+												name={field.name}
+												placeholder="Opcional"
+												hint="Opcional."
+												value={field.value ?? ""}
+												onChange={field.onChange}
+												error={fieldState.error?.message}
+												isDisabled={isBusy}
+											/>
+										)}
+									/>
 								</div>
 							</Tabs.Panel>
 

@@ -47,7 +47,7 @@ describe("toCreateSavingsGoalPayload", () => {
 			name: "Viaje a Japón",
 			description: "Ahorro para el viaje",
 			targetAmount: 5000000,
-			targetDate: "2027-07-01T00:00:00.000Z",
+			targetDate: "2027-07-01T05:00:00.000Z",
 			priority: "HIGH",
 		});
 	});
@@ -80,7 +80,7 @@ describe("toUpdateSavingsGoalPayload", () => {
 			name: "Viaje a Japón",
 			description: "Ahorro para el viaje",
 			targetAmount: 5000000,
-			targetDate: "2027-07-01T00:00:00.000Z",
+			targetDate: "2027-07-01T05:00:00.000Z",
 			priority: "HIGH",
 		});
 		expect(payload).not.toHaveProperty("accountId");
@@ -147,7 +147,7 @@ describe("toCreateGoalContributionPayload", () => {
 	test("traduce el aporte con cuenta origen, monto y fecha ISO", () => {
 		expect(toCreateGoalContributionPayload(CONTRIBUTION_VALUES)).toEqual({
 			amount: 200000,
-			occurredAt: "2026-03-01T00:00:00.000Z",
+			occurredAt: "2026-03-01T05:00:00.000Z",
 			sourceAccountId: "acc_1",
 			notes: "Aporte marzo",
 			idempotencyKey: "idem_1",
@@ -164,7 +164,7 @@ describe("toCreateGoalContributionPayload", () => {
 
 		expect(payload).toEqual({
 			amount: 200000,
-			occurredAt: "2026-03-01T00:00:00.000Z",
+			occurredAt: "2026-03-01T05:00:00.000Z",
 			sourceAccountId: "acc_1",
 			transactionId: "tx_1",
 		});
@@ -175,7 +175,7 @@ describe("toCreateGoalWithdrawalPayload", () => {
 	test("traduce el retiro con cuenta destino opcional y fecha ISO", () => {
 		expect(toCreateGoalWithdrawalPayload(WITHDRAWAL_VALUES)).toEqual({
 			amount: 150000,
-			occurredAt: "2026-04-01T00:00:00.000Z",
+			occurredAt: "2026-04-01T05:00:00.000Z",
 			destinationAccountId: "acc_2",
 			notes: "Retiro parcial",
 			idempotencyKey: "idem_2",
@@ -192,7 +192,7 @@ describe("toCreateGoalWithdrawalPayload", () => {
 
 		expect(payload).toEqual({
 			amount: 150000,
-			occurredAt: "2026-04-01T00:00:00.000Z",
+			occurredAt: "2026-04-01T05:00:00.000Z",
 		});
 	});
 });

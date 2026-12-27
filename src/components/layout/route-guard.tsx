@@ -19,6 +19,44 @@ function isUnauthorized(error: unknown): boolean {
 	return isAxiosError(error) && error.response?.status === 401;
 }
 
+function isRateLimited(error: unknown): boolean {
+	return isAxiosError(error) && error.response?.status === 429;
+}
+
+const RATE_LIMITED_MESSAGE =
+	"Hiciste demasiadas solicitudes. Espera un momento y vuelve a intentarlo.";
+const DEFAULT_RETRY_AFTER_SECONDS = 60;
+
+/** Segundos de `Retry-After` (cabecera expuesta en CORS) si es válida. */
+export function retryAfterSeconds(error: unknown): number | null {
+	if (!isRateLimited(error) || !isAxiosError(error)) {
+		return null;
+	}
+
+	const headers = error.response?.headers as
+		| { get?: (name: string) => unknown; [key: string]: unknown }
+		| undefined;
+	const raw =
+		typeof headers?.get === "function"
+			? headers.get("retry-after")
+			: (headers?.["retry-after"] ?? headers?.["Retry-After"]);
+	const seconds = Number(raw);
+
+	return Number.isFinite(seconds) && seconds >= 1 ? Math.ceil(seconds) : null;
+}
+
+/** Espera antes de reintentar: `Retry-After` si existe o 60 s por defecto. */
+function rateLimitWaitSeconds(error: unknown): number {
+	return retryAfterSeconds(error) ?? DEFAULT_RETRY_AFTER_SECONDS;
+}
+
+interface RouteGuardFailure {
+	scope: "session" | "prefetch";
+	rateLimited: boolean;
+	/** Instante (ms) hasta el que no se puede reintentar tras un 429. */
+	blockedUntilMs: number;
+}
+
 /**
  * Guarda de rutas privadas: no revela el contenido del dashboard hasta tener
  * una sesión activa y las consultas iniciales del panel resueltas.
@@ -40,7 +78,8 @@ export function RouteGuard({
 	const { isPending, isError, isSuccess, error, refetch } = useCurrentUser();
 	const unauthorized = isError && isUnauthorized(error);
 	const [retrying, setRetrying] = useState(false);
-	const [failure, setFailure] = useState<"session" | "prefetch" | null>(null);
+	const [failure, setFailure] = useState<RouteGuardFailure | null>(null);
+	const [remainingSeconds, setRemainingSeconds] = useState(0);
 
 	const dashboardQueries = useQueries({
 		queries: prefetchQueries.map(({ queryKey, queryFn }) => ({
@@ -55,6 +94,12 @@ export function RouteGuard({
 		isSuccess && dashboardQueries.some((query) => query.isPending);
 	const prefetchFailed =
 		isSuccess && dashboardQueries.some((query) => query.isError);
+	const prefetchError = dashboardQueries.find((query) => query.isError)?.error;
+	const prefetchRateLimited =
+		prefetchError !== undefined && isRateLimited(prefetchError);
+	const prefetchWaitSeconds = prefetchRateLimited
+		? rateLimitWaitSeconds(prefetchError)
+		: 0;
 
 	useEffect(() => {
 		if (unauthorized) {
@@ -66,14 +111,73 @@ export function RouteGuard({
 	// vuelo (TanStack Query pasa la consulta a `pending` y limpia `isError`).
 	useEffect(() => {
 		if (isError) {
-			setFailure("session");
-		} else if (prefetchFailed) {
-			setFailure("prefetch");
+			const rateLimited = isRateLimited(error);
+			const waitSeconds = rateLimited ? rateLimitWaitSeconds(error) : 0;
+			// El mensaje y el bloqueo se fijan juntos: si se separan en dos
+			// efectos hay un render con el 429 visible y «Reintentar» activo.
+			setFailure({
+				scope: "session",
+				rateLimited,
+				blockedUntilMs: rateLimited ? Date.now() + waitSeconds * 1_000 : 0,
+			});
+			setRemainingSeconds(waitSeconds);
+			return;
 		}
-	}, [isError, prefetchFailed]);
+
+		if (prefetchFailed) {
+			setFailure({
+				scope: "prefetch",
+				rateLimited: prefetchRateLimited,
+				blockedUntilMs: prefetchRateLimited
+					? Date.now() + prefetchWaitSeconds * 1_000
+					: 0,
+			});
+			setRemainingSeconds(prefetchWaitSeconds);
+		}
+	}, [
+		isError,
+		error,
+		prefetchFailed,
+		prefetchRateLimited,
+		prefetchWaitSeconds,
+	]);
+
+	const blockedUntilMs = failure?.rateLimited ? failure.blockedUntilMs : 0;
+
+	useEffect(() => {
+		if (blockedUntilMs <= 0) {
+			setRemainingSeconds(0);
+			return;
+		}
+
+		const update = (): boolean => {
+			const left = Math.max(
+				0,
+				Math.ceil((blockedUntilMs - Date.now()) / 1_000),
+			);
+			setRemainingSeconds(left);
+
+			return left <= 0;
+		};
+
+		if (update()) {
+			return;
+		}
+
+		const timer = setInterval(() => {
+			if (update()) {
+				clearInterval(timer);
+			}
+		}, 1_000);
+
+		return () => clearInterval(timer);
+	}, [blockedUntilMs]);
+
+	const retryBlocked = remainingSeconds > 0;
+	const retryWaitSecondsLeft = remainingSeconds;
 
 	const retry = () => {
-		if (retrying) {
+		if (retrying || retryBlocked) {
 			return;
 		}
 
@@ -99,17 +203,31 @@ export function RouteGuard({
 	}
 
 	if (isError || prefetchFailed || retrying) {
-		const panelFailure = failure ?? (prefetchFailed ? "prefetch" : "session");
+		const panelFailure: RouteGuardFailure = failure ?? {
+			scope: prefetchFailed ? "prefetch" : "session",
+			rateLimited: prefetchRateLimited,
+			blockedUntilMs: 0,
+		};
+		const failureMessage = panelFailure.rateLimited
+			? RATE_LIMITED_MESSAGE
+			: panelFailure.scope === "session"
+				? "No pudimos cargar tu sesión."
+				: "No pudimos cargar los datos del panel.";
 
 		return (
 			<div className="grid min-h-svh place-items-center bg-app px-s-5">
 				<Panel className="flex w-full max-w-sm flex-col items-center gap-s-4 text-center">
-					<p className="text-body text-text-2">
-						{panelFailure === "session"
-							? "No pudimos cargar tu sesión."
-							: "No pudimos cargar los datos del panel."}
-					</p>
-					<Button onClick={retry} isLoading={retrying} isDisabled={retrying}>
+					<p className="text-body text-text-2">{failureMessage}</p>
+					{retryBlocked ? (
+						<p className="text-small text-text-3">
+							Podrás reintentar en {retryWaitSecondsLeft} s.
+						</p>
+					) : null}
+					<Button
+						onClick={retry}
+						isLoading={retrying}
+						isDisabled={retrying || retryBlocked}
+					>
 						{retrying ? "Reintentando…" : "Reintentar"}
 					</Button>
 				</Panel>

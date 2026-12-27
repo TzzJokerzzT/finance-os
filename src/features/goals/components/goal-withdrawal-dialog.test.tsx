@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 // @vitest-environment-options {"url": "https://api.financeos.invalid/login"}
 
 import type { QueryClient } from "@tanstack/react-query";
@@ -230,7 +232,7 @@ describe("GoalWithdrawalDialog (S4, S5, S7)", () => {
 		await waitFor(() => expect(bodies).toHaveLength(1));
 		expect(bodies[0]).toEqual({
 			amount: 200000,
-			occurredAt: "2026-04-01T00:00:00.000Z",
+			occurredAt: "2026-04-01T05:00:00.000Z",
 			destinationAccountId: "acc_1",
 			notes: "Retiro parcial",
 			idempotencyKey: expect.any(String),
@@ -266,7 +268,7 @@ describe("GoalWithdrawalDialog (S4, S5, S7)", () => {
 		await waitFor(() => expect(bodies).toHaveLength(1));
 		expect(bodies[0]).toEqual({
 			amount: 200000,
-			occurredAt: "2026-04-01T00:00:00.000Z",
+			occurredAt: "2026-04-01T05:00:00.000Z",
 			idempotencyKey: expect.any(String),
 		});
 	});
@@ -382,5 +384,49 @@ describe("GoalWithdrawalDialog (S4, S5, S7)", () => {
 		await waitFor(() => expect(bodies).toHaveLength(2));
 		expect(bodies[1].idempotencyKey).toBe(bodies[0].idempotencyKey);
 		nowSpy.mockRestore();
+	});
+
+	test("KAN-295: al cerrar no queda ninguna capa montada y la página sigue usable", async () => {
+		const outsideClick = vi.fn();
+
+		function Harness() {
+			const [open, setOpen] = useState(true);
+
+			return (
+				<>
+					<button type="button" onClick={outsideClick}>
+						Ir a otra sección
+					</button>
+					<GoalWithdrawalDialog
+						goal={GOAL_FIXTURE}
+						open={open}
+						onOpenChange={setOpen}
+					/>
+				</>
+			);
+		}
+
+		const user = userEvent.setup();
+		renderWithProviders(<Harness />);
+
+		expect(
+			screen.getByRole("heading", { name: "Registrar retiro" }),
+		).toBeVisible();
+		await user.click(screen.getByRole("button", { name: "Cancelar" }));
+
+		await waitFor(() =>
+			expect(
+				screen.queryByRole("heading", { name: "Registrar retiro" }),
+			).toBeNull(),
+		);
+		await waitFor(() => {
+			expect(
+				document.body.querySelector('[data-slot="modal-backdrop"]'),
+			).toBeNull();
+			expect(document.body.querySelector('[data-exiting="true"]')).toBeNull();
+		});
+
+		await user.click(screen.getByRole("button", { name: "Ir a otra sección" }));
+		expect(outsideClick).toHaveBeenCalledTimes(1);
 	});
 });

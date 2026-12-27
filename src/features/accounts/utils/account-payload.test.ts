@@ -28,7 +28,7 @@ describe("toCreateAccountPayload", () => {
 			institution: "Bancolombia",
 			currency: "COP",
 			initialBalance: 1500000,
-			openedAt: "2024-12-31T00:00:00.000Z",
+			openedAt: "2024-12-31T05:00:00.000Z",
 		});
 		expect(Object.keys(payload).sort()).toEqual([
 			"currency",

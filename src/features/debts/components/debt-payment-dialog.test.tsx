@@ -325,7 +325,7 @@ describe("DebtPaymentDialog (S2, S6, S9, S11)", () => {
 			interestAmount: 40000,
 			insuranceAmount: 10000,
 			feesAmount: 5000,
-			occurredAt: "2026-03-01T00:00:00.000Z",
+			occurredAt: "2026-03-01T05:00:00.000Z",
 			idempotencyKey: expect.any(String),
 		});
 		expect(
@@ -482,5 +482,49 @@ describe("DebtPaymentDialog (S2, S6, S9, S11)", () => {
 		await waitFor(() => expect(bodies).toHaveLength(2));
 		expect(bodies[0].idempotencyKey).toBeTruthy();
 		expect(bodies[1].idempotencyKey).toBe(bodies[0].idempotencyKey);
+	});
+
+	test("KAN-295: al cerrar no queda ninguna capa montada y la página sigue usable", async () => {
+		const outsideClick = vi.fn();
+
+		function Harness() {
+			const [open, setOpen] = useState(true);
+
+			return (
+				<>
+					<button type="button" onClick={outsideClick}>
+						Ir a otra sección
+					</button>
+					<DebtPaymentDialog
+						debt={DEBT_FIXTURE}
+						open={open}
+						onOpenChange={setOpen}
+					/>
+				</>
+			);
+		}
+
+		const user = userEvent.setup();
+		renderWithProviders(<Harness />);
+
+		expect(
+			screen.getByRole("heading", { name: "Registrar pago" }),
+		).toBeVisible();
+		await user.click(screen.getByRole("button", { name: "Cancelar" }));
+
+		await waitFor(() =>
+			expect(
+				screen.queryByRole("heading", { name: "Registrar pago" }),
+			).toBeNull(),
+		);
+		await waitFor(() => {
+			expect(
+				document.body.querySelector('[data-slot="modal-backdrop"]'),
+			).toBeNull();
+			expect(document.body.querySelector('[data-exiting="true"]')).toBeNull();
+		});
+
+		await user.click(screen.getByRole("button", { name: "Ir a otra sección" }));
+		expect(outsideClick).toHaveBeenCalledTimes(1);
 	});
 });
