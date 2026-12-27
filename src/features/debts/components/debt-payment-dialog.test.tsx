@@ -483,4 +483,48 @@ describe("DebtPaymentDialog (S2, S6, S9, S11)", () => {
 		expect(bodies[0].idempotencyKey).toBeTruthy();
 		expect(bodies[1].idempotencyKey).toBe(bodies[0].idempotencyKey);
 	});
+
+	test("KAN-295: al cerrar no queda ninguna capa montada y la página sigue usable", async () => {
+		const outsideClick = vi.fn();
+
+		function Harness() {
+			const [open, setOpen] = useState(true);
+
+			return (
+				<>
+					<button type="button" onClick={outsideClick}>
+						Ir a otra sección
+					</button>
+					<DebtPaymentDialog
+						debt={DEBT_FIXTURE}
+						open={open}
+						onOpenChange={setOpen}
+					/>
+				</>
+			);
+		}
+
+		const user = userEvent.setup();
+		renderWithProviders(<Harness />);
+
+		expect(
+			screen.getByRole("heading", { name: "Registrar pago" }),
+		).toBeVisible();
+		await user.click(screen.getByRole("button", { name: "Cancelar" }));
+
+		await waitFor(() =>
+			expect(
+				screen.queryByRole("heading", { name: "Registrar pago" }),
+			).toBeNull(),
+		);
+		await waitFor(() => {
+			expect(
+				document.body.querySelector('[data-slot="modal-backdrop"]'),
+			).toBeNull();
+			expect(document.body.querySelector('[data-exiting="true"]')).toBeNull();
+		});
+
+		await user.click(screen.getByRole("button", { name: "Ir a otra sección" }));
+		expect(outsideClick).toHaveBeenCalledTimes(1);
+	});
 });

@@ -418,19 +418,23 @@ export function DebtPaymentDialog({
 		onOpenChange(next);
 	};
 
+	// Sin `open` no se monta nada (KAN-295): dejar el backdrop montado mientras
+	// el contenido se desmonta deja una capa invisible que bloquea la página.
+	if (!open) {
+		return null;
+	}
+
 	return (
-		<Modal.Backdrop isOpen={open} onOpenChange={handleBackdropOpenChange}>
-			{open ? (
-				<DebtPaymentDialogContent
-					key={debt.id}
-					debt={debt}
-					onOpenChange={onOpenChange}
-					onSaved={onSaved}
-					onBusyChange={(busy) => {
-						busyRef.current = busy;
-					}}
-				/>
-			) : null}
+		<Modal.Backdrop isOpen onOpenChange={handleBackdropOpenChange}>
+			<DebtPaymentDialogContent
+				key={debt.id}
+				debt={debt}
+				onOpenChange={onOpenChange}
+				onSaved={onSaved}
+				onBusyChange={(busy) => {
+					busyRef.current = busy;
+				}}
+			/>
 		</Modal.Backdrop>
 	);
 }

@@ -522,4 +522,49 @@ describe("GoalContributionDialog (S2, S4, S5, S7)", () => {
 		expect(bodies[1].idempotencyKey).toBe(bodies[0].idempotencyKey);
 		nowSpy.mockRestore();
 	});
+
+	test("KAN-295: al cerrar no queda ninguna capa montada y la página sigue usable", async () => {
+		const outsideClick = vi.fn();
+
+		function Harness() {
+			const [open, setOpen] = useState(true);
+
+			return (
+				<>
+					<button type="button" onClick={outsideClick}>
+						Ir a otra sección
+					</button>
+					<GoalContributionDialog
+						open={open}
+						onOpenChange={setOpen}
+						goals={[GOAL_FIXTURE]}
+						defaultGoalId={GOAL_FIXTURE.id}
+					/>
+				</>
+			);
+		}
+
+		const user = userEvent.setup();
+		renderWithProviders(<Harness />);
+
+		expect(
+			screen.getByRole("heading", { name: "Registrar aporte" }),
+		).toBeVisible();
+		await user.click(screen.getByRole("button", { name: "Cancelar" }));
+
+		await waitFor(() =>
+			expect(
+				screen.queryByRole("heading", { name: "Registrar aporte" }),
+			).toBeNull(),
+		);
+		await waitFor(() => {
+			expect(
+				document.body.querySelector('[data-slot="modal-backdrop"]'),
+			).toBeNull();
+			expect(document.body.querySelector('[data-exiting="true"]')).toBeNull();
+		});
+
+		await user.click(screen.getByRole("button", { name: "Ir a otra sección" }));
+		expect(outsideClick).toHaveBeenCalledTimes(1);
+	});
 });
