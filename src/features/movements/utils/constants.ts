@@ -1,5 +1,6 @@
 import type {
 	AdjustmentFormValues,
+	CardPaymentFormValues,
 	CategoryFormValues,
 	CategoryType,
 	CreateTransactionType,
@@ -130,6 +131,15 @@ export const DEFAULT_TRANSACTION_FORM_VALUES: TransactionFormValues = {
 	accountId: "",
 	destinationAccountId: "",
 	categoryId: "",
+	amount: "",
+	occurredAt: "",
+	description: "",
+	notes: "",
+};
+
+export const DEFAULT_CARD_PAYMENT_FORM_VALUES: CardPaymentFormValues = {
+	cardId: "",
+	sourceAccountId: "",
 	amount: "",
 	occurredAt: "",
 	description: "",

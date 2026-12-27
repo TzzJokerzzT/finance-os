@@ -95,6 +95,21 @@ const CODE_RULES: Record<string, CodeRule> = {
 		field: "parentId",
 		message: "No puedes mover una categoría dentro de su propia rama.",
 	},
+	CREDIT_LIMIT_EXCEEDED: {
+		field: "amount",
+		message: "La compra supera el cupo disponible de la tarjeta.",
+	},
+	CREDIT_PAYMENT_EXCEEDS_DEBT: {
+		field: "amount",
+		message: "El pago no puede superar la deuda actual de la tarjeta.",
+	},
+	NOT_A_CREDIT_CARD: {
+		message: "La cuenta indicada no es una tarjeta de crédito.",
+	},
+	CREDIT_CARD_SOURCE_NOT_ALLOWED: {
+		field: "sourceAccountId",
+		message: "La cuenta de origen no puede ser una tarjeta de crédito.",
+	},
 	FILE_TOO_LARGE: {
 		message: "El archivo supera el tamaño máximo permitido.",
 	},

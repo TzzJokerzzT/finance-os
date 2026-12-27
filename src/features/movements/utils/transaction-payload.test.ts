@@ -2,12 +2,15 @@ import { describe, expect, test } from "vitest";
 
 import {
 	toAdjustBalancePayload,
+	toCreateCreditCardPaymentPayload,
+	toCreateCreditCardPurchasePayload,
 	toCreateTransactionPayload,
 	toReverseTransactionPayload,
 	toUpdateDraftPayload,
 } from "./transaction-payload";
 import type {
 	AdjustmentFormValues,
+	CardPaymentFormValues,
 	ReverseTransactionFormValues,
 	TransactionFormValues,
 } from "./types";
@@ -245,5 +248,57 @@ describe("toAdjustBalancePayload", () => {
 				idempotencyKey: "  adj-1  ",
 			}),
 		).toMatchObject({ idempotencyKey: "adj-1" });
+	});
+});
+
+describe("toCreateCreditCardPurchasePayload (KAN-296)", () => {
+	test("traduce la compra al contrato de /credit-card/purchase sin cuenta ni tipo", () => {
+		const payload = toCreateCreditCardPurchasePayload(VALUES, "America/Bogota");
+
+		expect(payload).toEqual({
+			categoryId: "cat_1",
+			amount: 1500000,
+			occurredAt: "2024-12-31T05:00:00.000Z",
+			description: "Compra de mercado",
+			notes: "sin factura",
+		});
+		expect(payload).not.toHaveProperty("accountId");
+		expect(payload).not.toHaveProperty("type");
+		expect(payload).not.toHaveProperty("destinationAccountId");
+	});
+
+	test("omite notas e idempotencia vacías", () => {
+		const payload = toCreateCreditCardPurchasePayload(
+			{ ...VALUES, notes: "  ", idempotencyKey: "  " },
+			"America/Bogota",
+		);
+
+		expect(payload).not.toHaveProperty("notes");
+		expect(payload).not.toHaveProperty("idempotencyKey");
+	});
+});
+
+describe("toCreateCreditCardPaymentPayload (KAN-296)", () => {
+	const PAYMENT: CardPaymentFormValues = {
+		cardId: "acc_3",
+		sourceAccountId: "  acc_1  ",
+		amount: "200.000",
+		occurredAt: "2026-04-01",
+		description: "  Pago tarjeta  ",
+		notes: "  ",
+		idempotencyKey: "",
+	};
+
+	test("traduce el pago al contrato de /credit-card/payment", () => {
+		const payload = toCreateCreditCardPaymentPayload(PAYMENT, "America/Bogota");
+
+		expect(payload).toEqual({
+			sourceAccountId: "acc_1",
+			amount: 200000,
+			occurredAt: "2026-04-01T05:00:00.000Z",
+			description: "Pago tarjeta",
+		});
+		expect(payload).not.toHaveProperty("cardId");
+		expect(payload).not.toHaveProperty("notes");
 	});
 });

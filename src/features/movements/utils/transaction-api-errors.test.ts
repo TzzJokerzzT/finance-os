@@ -402,6 +402,70 @@ describe("toTransactionApiError · códigos de adjuntos", () => {
 	});
 });
 
+describe("toTransactionApiError · códigos de tarjeta de crédito", () => {
+	const CASES: Array<{
+		code: string;
+		status: number;
+		fieldErrors: Record<string, string>;
+		message: string | undefined;
+	}> = [
+		{
+			code: "CREDIT_LIMIT_EXCEEDED",
+			status: 409,
+			fieldErrors: {
+				amount: "La compra supera el cupo disponible de la tarjeta.",
+			},
+			message: undefined,
+		},
+		{
+			code: "CREDIT_PAYMENT_EXCEEDS_DEBT",
+			status: 409,
+			fieldErrors: {
+				amount: "El pago no puede superar la deuda actual de la tarjeta.",
+			},
+			message: undefined,
+		},
+		{
+			code: "NOT_A_CREDIT_CARD",
+			status: 400,
+			fieldErrors: {},
+			message: "La cuenta indicada no es una tarjeta de crédito.",
+		},
+		{
+			code: "CREDIT_CARD_SOURCE_NOT_ALLOWED",
+			status: 400,
+			fieldErrors: {
+				sourceAccountId:
+					"La cuenta de origen no puede ser una tarjeta de crédito.",
+			},
+			message: undefined,
+		},
+	];
+
+	test.each(CASES)("traduce $code en español", ({
+		code,
+		status,
+		fieldErrors,
+		message,
+	}) => {
+		const result = toTransactionApiError({
+			isAxiosError: true,
+			response: {
+				status,
+				data: {
+					status: "error",
+					data: null,
+					message: "",
+					errors: { code, fields: null },
+				},
+			},
+		});
+
+		expect(result.fieldErrors).toEqual(fieldErrors);
+		expect(result.message).toBe(message);
+	});
+});
+
 describe("toTransactionApiError · estados HTTP", () => {
 	test("un 400 sin mensaje del backend explica qué revisar", () => {
 		const result = toTransactionApiError({

@@ -7,6 +7,9 @@ import { dateOnlyToStartOfDayInstant } from "@/src/utils/zoned-date";
 import type {
 	AdjustBalancePayload,
 	AdjustmentFormValues,
+	CardPaymentFormValues,
+	CreateCreditCardPaymentPayload,
+	CreateCreditCardPurchasePayload,
 	CreateTransactionPayload,
 	ReverseTransactionFormValues,
 	ReverseTransactionPayload,
@@ -141,6 +144,56 @@ export function toAdjustBalancePayload(
 	const occurredAt = optionalIsoDate(values.occurredAt, timeZone);
 	if (occurredAt) {
 		payload.occurredAt = occurredAt;
+	}
+
+	const idempotencyKey = optionalText(values.idempotencyKey ?? "");
+	if (idempotencyKey) {
+		payload.idempotencyKey = idempotencyKey;
+	}
+
+	return payload;
+}
+
+/** Valores del formulario → cuerpo de compra con tarjeta de crédito. */
+export function toCreateCreditCardPurchasePayload(
+	values: TransactionFormValues,
+	timeZone?: string,
+): CreateCreditCardPurchasePayload {
+	const payload: CreateCreditCardPurchasePayload = {
+		categoryId: values.categoryId.trim(),
+		amount: requiredInteger(values.amount),
+		occurredAt: optionalIsoDate(values.occurredAt, timeZone) ?? "",
+		description: values.description.trim(),
+	};
+
+	const notes = optionalText(values.notes);
+	if (notes) {
+		payload.notes = notes;
+	}
+
+	const idempotencyKey = optionalText(values.idempotencyKey ?? "");
+	if (idempotencyKey) {
+		payload.idempotencyKey = idempotencyKey;
+	}
+
+	return payload;
+}
+
+/** Valores del formulario → cuerpo de pago de tarjeta de crédito. */
+export function toCreateCreditCardPaymentPayload(
+	values: CardPaymentFormValues,
+	timeZone?: string,
+): CreateCreditCardPaymentPayload {
+	const payload: CreateCreditCardPaymentPayload = {
+		sourceAccountId: values.sourceAccountId.trim(),
+		amount: requiredInteger(values.amount),
+		occurredAt: optionalIsoDate(values.occurredAt, timeZone) ?? "",
+		description: values.description.trim(),
+	};
+
+	const notes = optionalText(values.notes);
+	if (notes) {
+		payload.notes = notes;
 	}
 
 	const idempotencyKey = optionalText(values.idempotencyKey ?? "");
