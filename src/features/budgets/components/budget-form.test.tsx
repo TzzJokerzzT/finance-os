@@ -401,4 +401,27 @@ describe("BudgetFormDialog (S1, S5, S8, S9)", () => {
 		expect(screen.getByLabelText("Monto asignado")).toBeVisible();
 		expect(onOpenChange).not.toHaveBeenCalledWith(false);
 	});
+
+	test("KAN-297: el cuerpo del diálogo se desplaza y el pie queda fijo", async () => {
+		renderWithProviders(
+			<BudgetFormDialog
+				open
+				onOpenChange={() => undefined}
+				defaultMonthKey="2026-11"
+			/>,
+		);
+
+		const dialog = await screen.findByRole("dialog");
+		const form = dialog.querySelector("form");
+		const body = dialog.querySelector('[data-slot="modal-body"]');
+
+		expect(form).toHaveClass(
+			"max-h-[calc(100dvh-2rem)]",
+			"min-h-0",
+			"flex-1",
+			"flex-col",
+		);
+		expect(body).toHaveClass("overflow-y-auto", "min-h-0", "flex-1");
+		expect(dialog.querySelector('[data-slot="modal-footer"]')).not.toBeNull();
+	});
 });

@@ -139,7 +139,7 @@ export function ReverseMovementDialog({
 						onSubmit={handleSubmit(onSubmit)}
 						noValidate
 						aria-busy={isBusy}
-						className="flex flex-col gap-s-4"
+						className="flex min-h-0 max-h-[calc(100dvh-2rem)] flex-1 flex-col gap-s-4"
 					>
 						<Modal.Header>
 							<Modal.Heading>Revertir movimiento</Modal.Heading>
@@ -150,7 +150,7 @@ export function ReverseMovementDialog({
 								{CONFIRMATION_COPY}
 							</p>
 						</Modal.Header>
-						<Modal.Body>
+						<Modal.Body className="min-h-0 flex-1 overflow-y-auto">
 							<Controller
 								control={control}
 								name="reason"
