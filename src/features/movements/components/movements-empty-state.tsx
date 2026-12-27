@@ -18,8 +18,8 @@ export function MovementsEmptyState({ onClear }: MovementsEmptyStateProps) {
 		>
 			<h3 className="text-card text-text-1">Ningún movimiento coincide</h3>
 			<p className="max-w-md text-body text-text-2">
-				Los filtros activos no devuelven resultados en noviembre. Ajusta el
-				rango de fechas o empieza de nuevo.
+				Los filtros activos no devuelven resultados en el periodo seleccionado.
+				Ajusta el rango de fechas o empieza de nuevo.
 			</p>
 			<Button type="button" tone="secondary" onClick={onClear}>
 				Limpiar filtros
