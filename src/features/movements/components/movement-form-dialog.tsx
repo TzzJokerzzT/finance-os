@@ -820,7 +820,7 @@ function MovementFormDialogContent({
 					noValidate
 					aria-busy={isBusy}
 					onSubmit={handleFormSubmit}
-					className="flex flex-col"
+					className="flex min-h-0 max-h-[calc(100dvh-2rem)] flex-1 flex-col"
 				>
 					<Modal.Header>
 						<Modal.Heading>
@@ -828,7 +828,7 @@ function MovementFormDialogContent({
 						</Modal.Heading>
 					</Modal.Header>
 
-					<Modal.Body className="flex flex-col gap-s-4">
+					<Modal.Body className="flex min-h-0 flex-1 flex-col gap-s-4 overflow-y-auto">
 						<Tabs
 							className="w-full"
 							selectedKey={activeType}
