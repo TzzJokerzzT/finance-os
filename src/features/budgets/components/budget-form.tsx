@@ -355,7 +355,7 @@ function BudgetFormDialogContent({
 					noValidate
 					aria-busy={isBusy}
 					onSubmit={handleSubmit(onSubmit)}
-					className="flex flex-col"
+					className="flex min-h-0 max-h-[calc(100dvh-2rem)] flex-1 flex-col"
 				>
 					<Modal.Header>
 						<Modal.Heading>
@@ -363,7 +363,7 @@ function BudgetFormDialogContent({
 						</Modal.Heading>
 					</Modal.Header>
 
-					<Modal.Body className="flex flex-col gap-s-4">
+					<Modal.Body className="flex min-h-0 flex-1 flex-col gap-s-4 overflow-y-auto">
 						{!isEdit ? (
 							<p className="text-small text-text-2">
 								Asigna un monto a una categoría. El progreso se calcula con los

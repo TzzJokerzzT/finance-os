@@ -474,7 +474,7 @@ describe("MovementsView", () => {
 		).toBeVisible();
 		expect(
 			screen.getByText(
-				"Los filtros activos no devuelven resultados en noviembre. Ajusta el rango de fechas o empieza de nuevo.",
+				"Los filtros activos no devuelven resultados en el periodo seleccionado. Ajusta el rango de fechas o empieza de nuevo.",
 			),
 		).toBeVisible();
 

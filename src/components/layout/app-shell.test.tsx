@@ -106,9 +106,7 @@ describe("AppShell", () => {
 		expect(
 			within(header).getByRole("heading", { level: 1, name: "Panel" }),
 		).toBeInTheDocument();
-		expect(
-			within(header).getByText("Resumen de noviembre"),
-		).toBeInTheDocument();
+		expect(within(header).getByText("Resumen financiero")).toBeInTheDocument();
 
 		expect(
 			within(header).getByRole("searchbox", { name: "Buscar movimientos" }),

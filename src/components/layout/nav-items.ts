@@ -29,7 +29,7 @@ export const PRIMARY_NAV_ITEMS: readonly AppNavItem[] = [
 		href: "/dashboard",
 		label: "Panel",
 		icon: LayoutGrid,
-		subtitle: "Resumen de noviembre",
+		subtitle: "Resumen financiero",
 	},
 	{ href: "/dashboard/cuentas", label: "Cuentas", icon: Wallet },
 	{
